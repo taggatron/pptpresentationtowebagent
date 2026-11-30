@@ -21,6 +21,8 @@ import {
   finishFirestoreSession,
   getFirestoreDeckAnalytics,
   getFirestoreAllDecksAverage,
+  saveFirestoreSlideNotes,
+  getFirestoreDeckNotes,
   LESSON_PHASE_BENCHMARKS
 } from "./firebase-firestore.js";
 
@@ -38,6 +40,8 @@ window.FirebaseBridge = {
   finishFirestoreSession,
   getFirestoreDeckAnalytics,
   getFirestoreAllDecksAverage,
+  saveFirestoreSlideNotes,
+  getFirestoreDeckNotes,
   LESSON_PHASE_BENCHMARKS
 };
 

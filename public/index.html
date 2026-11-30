@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/styles.css?v=slidesorter2">
+  <link rel="stylesheet" href="/css/styles.css?v=presenterview1">
 </head>
 <body class="theme-light presenter-mode">
   <nav class="skip-links" aria-label="Skip navigation">
@@ -21,6 +21,91 @@
     <a href="#viSettingsModal" id="skipToViSettingsLink" class="skip-link">Skip to accessibility settings</a>
   </nav>
   <div id="app" class="app-container">
+    <!-- Dual-Screen PowerPoint-Style Presenter View Top Console Bar -->
+    <header id="presenterTopBar" class="presenter-top-bar hidden" role="toolbar" aria-label="Presenter View controls">
+      <div class="pv-top-left">
+        <div id="pvConnectionPill" class="pv-connection-pill is-standby" aria-live="polite">
+          <span class="pv-live-dot" aria-hidden="true"></span>
+          <span id="pvConnectionText">Single Screen Preview</span>
+        </div>
+        <button
+          id="pvLaunchAudienceBtn"
+          class="pv-top-btn pv-top-btn-accent"
+          type="button"
+          title="Open synced audience window on the external display"
+        >
+          <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="3" width="16" height="11" rx="2" />
+            <path d="M7 17h6M10 14v3" />
+          </svg>
+          <span id="pvLaunchAudienceBtnText">Project to 2nd Screen</span>
+        </button>
+        <span id="pvDeckTitle" class="pv-deck-title" title=""></span>
+      </div>
+
+      <div class="pv-top-center">
+        <div class="pv-timer-cluster" aria-label="Elapsed presentation timer">
+          <span id="pvTimerDisplay" class="pv-timer-readout" aria-live="off">00:00:00</span>
+          <button id="pvTimerToggleBtn" class="pv-icon-btn" type="button" title="Pause or resume timer" aria-label="Pause presentation timer">⏸</button>
+          <button id="pvTimerResetBtn" class="pv-icon-btn" type="button" title="Reset presentation timer" aria-label="Reset presentation timer">↺</button>
+        </div>
+        <span class="pv-top-divider" aria-hidden="true"></span>
+        <div class="pv-clock-cluster" title="Current local time">
+          <span class="pv-clock-icon" aria-hidden="true">🕒</span>
+          <span id="pvClockDisplay" class="pv-clock-readout">--:--</span>
+        </div>
+        <span class="pv-top-divider" aria-hidden="true"></span>
+        <div id="pvCognitivePill" class="pv-cognitive-pill rag-low" title="Current slide cognitive processing estimate">
+          <span class="pv-cog-dot" aria-hidden="true"></span>
+          <span id="pvCognitiveText">~30–45s</span>
+        </div>
+      </div>
+
+      <div class="pv-top-right">
+        <button
+          id="pvBlackScreenBtn"
+          class="pv-top-btn"
+          type="button"
+          aria-pressed="false"
+          title="Black out audience display (B)"
+        >
+          <span aria-hidden="true">◼</span>
+          <span>Black Screen</span>
+        </button>
+        <button
+          id="pvFilmstripToggleBtn"
+          class="pv-top-btn is-active"
+          type="button"
+          aria-pressed="true"
+          title="Show or hide slide filmstrip"
+        >
+          <span aria-hidden="true">▤</span>
+          <span>Slides</span>
+        </button>
+        <label class="pv-auto-toggle" title="Automatically open Presenter View when starting a slideshow across two screens">
+          <input type="checkbox" id="pvAutoOpenCheckbox">
+          <span>Auto on 2 screens</span>
+        </label>
+        <button
+          id="pvExitPresenterViewBtn"
+          class="pv-top-btn"
+          type="button"
+          title="Return laptop window to Standard View (keeps external screen running)"
+        >
+          <span>Standard View</span>
+        </button>
+        <button
+          id="pvEndSlideshowBtn"
+          class="pv-top-btn pv-top-btn-danger hidden"
+          type="button"
+          title="End slideshow and close external screen"
+        >
+          <span aria-hidden="true">■</span>
+          <span>End Show</span>
+        </button>
+      </div>
+    </header>
+
     <header class="app-header">
       <div class="header-left">
         <div class="brand" aria-label="Vibe Deck Agent">
@@ -176,6 +261,24 @@
               </button>
 
               <button
+                id="settingsPresenterViewBtn"
+                class="settings-dropdown-item"
+                type="button"
+                role="menuitem"
+                title="Open PowerPoint-style Presenter View with Notes (Shift+P)"
+                aria-label="Open PowerPoint-style Presenter View with notes and next slide preview"
+              >
+                <span class="settings-item-icon-box presenter-view-box" aria-hidden="true">
+                  <span class="settings-item-icon">🖥️</span>
+                </span>
+                <span class="settings-item-text">
+                  <span class="settings-item-title">Presenter View &amp; Notes</span>
+                  <span class="settings-item-desc" id="settingsPresenterViewDesc">Notes, timer &amp; next slide on laptop</span>
+                </span>
+                <kbd class="settings-shortcut-badge">Shift+P</kbd>
+              </button>
+
+              <button
                 id="settingsSlideSorterBtn"
                 class="settings-dropdown-item"
                 type="button"
@@ -299,6 +402,30 @@
       </div>
     </header>
 
+    <!-- Dual-Screen Presenter Option Banner (Shown on laptop when displaying across 2 screens) -->
+    <div id="dualScreenPromptBar" class="dual-screen-prompt-bar hidden" role="region" aria-label="Dual screen presenter mode option">
+      <div class="dual-screen-prompt-left">
+        <span class="dual-screen-live-dot" aria-hidden="true"></span>
+        <span class="dual-screen-prompt-text" id="dualScreenPromptText">
+          <strong>2nd Screen Active</strong> — Put this laptop window into Presenter View for speaker notes, timer &amp; next slide preview.
+        </span>
+      </div>
+      <div class="dual-screen-prompt-actions">
+        <label class="dual-screen-auto-label" title="Always open Presenter View automatically when projecting to a second screen">
+          <input type="checkbox" id="dualScreenAutoCheckbox">
+          <span>Always auto-open</span>
+        </label>
+        <button id="enterPresenterViewFromBannerBtn" class="btn-dual-presenter-cta" type="button">
+          <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="3" width="16" height="11" rx="2" />
+            <path d="M11 3v11M11 8.5h7M7 17h6M10 14v3" />
+          </svg>
+          <span>Enter Presenter View</span>
+        </button>
+        <button id="dismissDualScreenBannerBtn" class="dual-screen-dismiss-btn" type="button" title="Hide this prompt (Presenter View remains available in toolbar)" aria-label="Dismiss dual screen presenter prompt">&times;</button>
+      </div>
+    </div>
+
     <main class="main-content">
       <section class="slide-stage" id="slideStage" aria-label="Presentation stage">
         <div class="slide-wrapper" id="slideWrapper">
@@ -413,6 +540,22 @@
               </span>
             </button>
             <button
+              id="presenterViewBtn"
+              class="btn-zoom presenter-view-trigger-btn"
+              type="button"
+              aria-pressed="false"
+              title="Presenter View with speaker notes &amp; next slide preview (Shift+P)"
+              aria-label="Toggle PowerPoint-style Presenter View"
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2.5" y="3.5" width="19" height="13" rx="2" />
+                <path d="M13.5 3.5v13" />
+                <path d="M13.5 10h8" />
+                <path d="M8.5 20.5h7M12 16.5v4" />
+              </svg>
+              <span id="presenterViewDualDot" class="pv-dual-screen-dot hidden" aria-hidden="true"></span>
+            </button>
+            <button
               id="fullscreenBtn"
               class="btn-zoom zoom-fullscreen-btn"
               type="button"
@@ -498,7 +641,101 @@
           </div>
           <div id="answerLiveRegion" class="sr-only" aria-live="polite"></div>
         </div>
+
+        <!-- Blank Screen Warning Ribbon inside Presenter View -->
+        <button id="pvBlankedNotice" class="pv-blanked-notice hidden" type="button" title="Click or press B to resume audience display">
+          <span aria-hidden="true">◼</span>
+          <span id="pvBlankedNoticeText">Audience display is blanked (Black Screen) — Click or press B to resume</span>
+        </button>
+
+        <!-- Presenter View Stage Navigation Bar -->
+        <div id="presenterStageControls" class="presenter-stage-controls hidden" role="toolbar" aria-label="Presenter slide navigation">
+          <div class="pv-nav-cluster">
+            <button id="pvPrevSlideBtn" class="pv-nav-btn" type="button" title="Previous slide (←)">
+              <span aria-hidden="true">‹</span>
+              <span>Prev</span>
+            </button>
+            <div class="pv-slide-counter" aria-live="polite">
+              <span class="pv-counter-label">Slide</span>
+              <strong id="pvCurrentSlideNum">1</strong>
+              <span class="pv-counter-sep">of</span>
+              <span id="pvTotalSlidesNum">1</span>
+              <span id="pvSlideHiddenTag" class="pv-hidden-slide-tag hidden" title="This slide is hidden from the audience display">⊘ Hidden</span>
+            </div>
+            <button id="pvNextSlideBtn" class="pv-nav-btn pv-nav-btn-primary" type="button" title="Next slide (→ or Space)">
+              <span>Next</span>
+              <span aria-hidden="true">›</span>
+            </button>
+          </div>
+          <div class="pv-stage-quick-meta">
+            <span id="pvCurrentSlideTitle" class="pv-current-slide-title"></span>
+          </div>
+        </div>
+
+        <!-- Presenter View Horizontal Filmstrip -->
+        <div id="presenterFilmstrip" class="presenter-filmstrip hidden" role="list" aria-label="Jump to slide"></div>
       </section>
+
+      <!-- PowerPoint-Style Presenter View Right Pane (Next Slide + Presenter Notes) -->
+      <aside id="presenterSidePane" class="presenter-side-pane hidden" aria-label="Next slide preview and presenter notes">
+        <section id="pvNextSlideSection" class="pv-next-slide-section" aria-label="Next slide preview">
+          <div class="pv-pane-header">
+            <span id="pvNextSlideLabel" class="pv-pane-kicker">Next Slide</span>
+            <span id="pvNextSlideMeta" class="pv-pane-meta">Slide 2</span>
+          </div>
+          <button
+            id="pvNextSlidePreviewBtn"
+            class="pv-next-preview-card"
+            type="button"
+            title="Click to advance to the next step or slide"
+            aria-label="Advance to next slide preview"
+          >
+            <img id="pvNextSlideImg" class="pv-next-preview-img" src="" alt="Next slide preview">
+            <div id="pvNextSlideEndState" class="pv-next-end-state hidden">
+              <span class="pv-end-icon" aria-hidden="true">✓</span>
+              <strong>End of Presentation</strong>
+              <span>No more visible slides remaining</span>
+            </div>
+            <span id="pvNextSlideBadge" class="pv-next-type-badge hidden"></span>
+          </button>
+          <p id="pvNextSlideTitle" class="pv-next-slide-title"></p>
+        </section>
+
+        <section id="pvNotesSection" class="pv-notes-section" aria-label="Presenter notes">
+          <div class="pv-notes-header">
+            <div class="pv-notes-title-group">
+              <span class="pv-pane-kicker">Presenter Notes</span>
+              <span id="pvNotesSlideBadge" class="pv-notes-slide-badge">Slide 1</span>
+            </div>
+            <div class="pv-notes-tools">
+              <span id="pvNotesSaveStatus" class="pv-notes-save-status is-saved" aria-live="polite">Saved</span>
+              <div class="pv-font-size-group" role="group" aria-label="Presenter notes text size">
+                <button id="pvNotesFontDecBtn" class="pv-mini-btn" type="button" title="Decrease notes text size" aria-label="Decrease presenter notes font size">A−</button>
+                <span id="pvNotesFontSizeLabel" class="pv-font-size-label">18px</span>
+                <button id="pvNotesFontIncBtn" class="pv-mini-btn" type="button" title="Increase notes text size" aria-label="Increase presenter notes font size">A+</button>
+              </div>
+              <button id="pvReadNotesBtn" class="pv-mini-btn" type="button" title="Read presenter notes aloud" aria-label="Read presenter notes aloud">🔊</button>
+            </div>
+          </div>
+
+          <textarea
+            id="presenterNotesTextarea"
+            class="pv-notes-textarea"
+            spellcheck="true"
+            placeholder="Type presenter notes, key teacher questions, timing cues, or misconceptions for this slide… Notes autosave automatically."
+            aria-label="Presenter notes for current slide"
+          ></textarea>
+
+          <div class="pv-notes-footer">
+            <span id="pvNotesMeta" class="pv-notes-meta">No notes yet</span>
+            <div class="pv-notes-cues" role="group" aria-label="Insert quick presenter cue">
+              <button type="button" class="pv-cue-chip" data-note-cue="• Ask class: ">+ Question</button>
+              <button type="button" class="pv-cue-chip" data-note-cue="• Timing (2 min): ">+ Timing</button>
+              <button type="button" class="pv-cue-chip" data-note-cue="• Check misconception: ">+ Check</button>
+            </div>
+          </div>
+        </section>
+      </aside>
 
       <aside class="sidebar" id="sidebar" aria-label="Presentation sidebar">
         <div class="sidebar-header">
@@ -636,6 +873,33 @@
       </aside>
     </main>
 
+    <!-- Collapsible PowerPoint-Style Notes Drawer for Standard View -->
+    <section id="normalNotesDrawer" class="normal-notes-drawer hidden" aria-label="Slide presenter notes">
+      <div class="normal-notes-header">
+        <div class="normal-notes-title-group">
+          <span class="normal-notes-icon" aria-hidden="true">📝</span>
+          <strong>Presenter Notes</strong>
+          <span id="normalNotesSlideBadge" class="normal-notes-slide-badge">Slide 1</span>
+          <span id="normalNotesSaveStatus" class="pv-notes-save-status is-saved" aria-live="polite">Saved</span>
+        </div>
+        <div class="normal-notes-actions">
+          <span id="normalNotesMeta" class="normal-notes-meta">No notes yet</span>
+          <button id="normalNotesOpenPresenterBtn" class="btn btn-outline-small normal-notes-pv-btn" type="button" title="Open full PowerPoint-style Presenter View (Shift+P)">
+            🖥️ Open Presenter View
+          </button>
+          <button id="normalNotesCloseBtn" class="close-btn normal-notes-close-btn" type="button" title="Collapse presenter notes" aria-label="Collapse presenter notes">&times;</button>
+        </div>
+      </div>
+      <textarea
+        id="normalNotesTextarea"
+        class="normal-notes-textarea"
+        rows="3"
+        spellcheck="true"
+        placeholder="Click to add presenter notes for this slide (shown privately in Presenter View when presenting across two screens)…"
+        aria-label="Slide presenter notes"
+      ></textarea>
+    </section>
+
     <footer class="app-footer">
       <div class="progress-bar-container">
         <div
@@ -670,14 +934,28 @@
           </button>
         </div>
 
-        <div class="keyboard-hints">
-          <span class="key-tag">←</span> <span class="key-tag">→</span> slides
-          <span class="hint-separator">·</span>
-          <span class="key-tag">↑</span> <span class="key-tag">↓</span> reveals
-          <span class="hint-separator">·</span>
-          <span class="key-tag">K</span> video
-          <span class="hint-separator">·</span>
-          click an answer to reveal
+        <div class="footer-right-group">
+          <button
+            id="normalNotesToggleBtn"
+            class="footer-notes-btn"
+            type="button"
+            aria-expanded="false"
+            aria-controls="normalNotesDrawer"
+            title="Show or edit presenter notes for this slide"
+          >
+            <span aria-hidden="true">📝</span>
+            <span>Notes</span>
+            <span id="normalNotesIndicatorDot" class="notes-present-dot hidden" aria-hidden="true"></span>
+          </button>
+          <div class="keyboard-hints">
+            <span class="key-tag">←</span> <span class="key-tag">→</span> slides
+            <span class="hint-separator">·</span>
+            <span class="key-tag">↑</span> <span class="key-tag">↓</span> reveals
+            <span class="hint-separator">·</span>
+            <span class="key-tag">K</span> video
+            <span class="hint-separator">·</span>
+            click an answer to reveal
+          </div>
         </div>
       </div>
     </footer>
@@ -1125,6 +1403,9 @@
     <span>Click anywhere for full screen (F)</span>
   </div>
 
+  <!-- Audience Screen Blank Overlay (PowerPoint Black/White Screen via B/W on Presenter View) -->
+  <div id="audienceBlankOverlay" class="audience-blank-overlay hidden" aria-hidden="true"></div>
+
   <!-- Sets Modal -->
   <div id="setsModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="setsModalTitle">
     <div class="modal-card">
@@ -1487,6 +1768,6 @@
   </dialog>
 
   <script src="/js/firebase-init.js" type="module"></script>
-  <script src="/js/app.js?v=slidesorter2" type="module"></script>
+  <script src="/js/app.js?v=presenterview1" type="module"></script>
 </body>
 </html>

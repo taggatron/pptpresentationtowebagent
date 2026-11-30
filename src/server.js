@@ -760,10 +760,12 @@ async function saveManifestFile(manifestPath, manifest) {
   try {
     await fs.writeFile(temporaryPath, `${JSON.stringify(manifest, null, 2)}\n`);
     await fs.rename(temporaryPath, manifestPath);
+    return true;
   } catch (error) {
     await fs.unlink(temporaryPath).catch(() => {});
     if (error.code === "EROFS" || error.code === "EACCES") {
       console.warn(`[Server] Read-only filesystem (${error.code}), skipped disk write for ${manifestPath}`);
+      return false;
     } else {
       throw error;
     }
@@ -1789,6 +1791,82 @@ export function createApp({
       res.status(error.statusCode || 500).json({ error: error.message });
     }
   });
+
+  app.get("/api/decks/:deckId/notes", async (req, res) => {
+    try {
+      const { manifest } = await readManifest(decksDir, req.params.deckId);
+      const notesBySlide = {};
+      for (const slide of manifest.slides || []) {
+        const text = typeof slide.speakerNotes === "string"
+          ? slide.speakerNotes
+          : typeof slide.notes === "string"
+            ? slide.notes
+            : "";
+        notesBySlide[String(slide.number)] = {
+          speakerNotes: text,
+          notesUpdatedAt: slide.notesUpdatedAt || null
+        };
+      }
+      res.json({
+        success: true,
+        deckId: manifest.id || req.params.deckId,
+        notesBySlide
+      });
+    } catch (error) {
+      if (error.code === "ENOENT") {
+        return res.status(404).json({ error: "Deck not found" });
+      }
+      res.status(error.statusCode || 500).json({ error: error.message });
+    }
+  });
+
+  const handleSaveSlideNotes = async (req, res) => {
+    try {
+      const { manifestPath, manifest } = await readManifest(decksDir, req.params.deckId);
+      const sNum = Number.parseInt(req.params.slideNum, 10);
+      if (!Number.isInteger(sNum) || sNum < 1) {
+        return res.status(400).json({ error: `Invalid slide number: ${req.params.slideNum}` });
+      }
+
+      const slide = (manifest.slides || []).find((candidate) => Number(candidate.number) === sNum);
+      if (!slide) {
+        return res.status(404).json({ error: `Slide ${req.params.slideNum} not found` });
+      }
+
+      const rawNotes = req.body?.speakerNotes !== undefined ? req.body.speakerNotes : req.body?.notes;
+      if (typeof rawNotes !== "string") {
+        return res.status(400).json({ error: "speakerNotes (or notes) string is required." });
+      }
+      if (rawNotes.length > 50000) {
+        return res.status(400).json({ error: "Presenter notes exceed the 50,000 character limit." });
+      }
+
+      const normalizedNotes = rawNotes.replace(/\r\n/g, "\n");
+      const notesUpdatedAt = new Date().toISOString();
+      slide.speakerNotes = normalizedNotes;
+      slide.notes = normalizedNotes;
+      slide.notesUpdatedAt = notesUpdatedAt;
+
+      const persistedToDisk = await saveManifestFile(manifestPath, manifest);
+      res.json({
+        success: true,
+        persistedToDisk,
+        deckId: manifest.id || req.params.deckId,
+        slideNum: slide.number,
+        speakerNotes: normalizedNotes,
+        notes: normalizedNotes,
+        notesUpdatedAt
+      });
+    } catch (error) {
+      if (error.code === "ENOENT") {
+        return res.status(404).json({ error: "Deck not found" });
+      }
+      res.status(error.statusCode || 500).json({ error: error.message });
+    }
+  };
+
+  app.post("/api/decks/:deckId/slides/:slideNum/notes", handleSaveSlideNotes);
+  app.put("/api/decks/:deckId/slides/:slideNum/notes", handleSaveSlideNotes);
 
   app.post("/api/convert", async (req, res) => {
     try {

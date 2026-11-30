@@ -345,3 +345,61 @@ export async function getFirestoreAllDecksAverage() {
     return null;
   }
 }
+
+/**
+ * Save presenter notes for a specific deck slide in Cloud Firestore
+ */
+export async function saveFirestoreSlideNotes(deckId, slideNumber, speakerNotes) {
+  if (!isUserAuthorized() || !deckId) return null;
+  const user = getCurrentAuthUser();
+
+  try {
+    const safeSlideNum = Number(slideNumber);
+    if (!Number.isInteger(safeSlideNum) || safeSlideNum < 1) return null;
+    const docId = `${deckId}__slide_${safeSlideNum}`;
+    const noteRef = doc(db, "presenter_notes", docId);
+    const updatedAt = new Date().toISOString();
+    const payload = {
+      id: docId,
+      deckId,
+      slideNumber: safeSlideNum,
+      speakerNotes: typeof speakerNotes === "string" ? speakerNotes : "",
+      userEmail: user?.email || "danielptagg@googlemail.com",
+      updatedAt
+    };
+    await setDoc(noteRef, payload, { merge: true });
+    return payload;
+  } catch (err) {
+    console.warn("[Firestore] Failed to save presenter notes:", err.message);
+    return null;
+  }
+}
+
+/**
+ * Fetch all presenter notes stored in Cloud Firestore for a given deck
+ */
+export async function getFirestoreDeckNotes(deckId) {
+  if (!isUserAuthorized() || !deckId) return null;
+
+  try {
+    const notesCol = collection(db, "presenter_notes");
+    const q = query(notesCol, where("deckId", "==", deckId));
+    const snapshot = await getDocs(q);
+    if (snapshot.empty) return {};
+
+    const notesBySlide = {};
+    snapshot.forEach((docSnap) => {
+      const data = docSnap.data();
+      if (data && Number.isInteger(Number(data.slideNumber))) {
+        notesBySlide[String(data.slideNumber)] = {
+          speakerNotes: typeof data.speakerNotes === "string" ? data.speakerNotes : "",
+          updatedAt: data.updatedAt || null
+        };
+      }
+    });
+    return notesBySlide;
+  } catch (err) {
+    console.warn("[Firestore] Error loading presenter notes:", err.message);
+    return null;
+  }
+}

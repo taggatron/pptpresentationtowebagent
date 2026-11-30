@@ -113,6 +113,91 @@ const fullscreenBtn = document.getElementById("fullscreenBtn");
 const startSlideshowBtn = document.getElementById("startSlideshowBtn");
 const presentationDisplayBadge = document.getElementById("presentationDisplayBadge");
 let presentationWindowRef = null;
+
+// Dual-Screen PowerPoint-Style Presenter View & Persistent Notes State + DOM Refs
+const PRESENTER_AUTO_OPEN_KEY = "vibe_deck_auto_presenter_view";
+const PRESENTER_NOTES_FONT_KEY = "vibe_deck_pv_notes_font_size";
+const PRESENTER_FILMSTRIP_KEY = "vibe_deck_pv_filmstrip_visible";
+let dualPresenterViewActive = false;
+let isAudienceWindowConnected = false;
+let isExternalDisplayDetected = false;
+let dualScreenBannerDismissed = false;
+let audienceBlankMode = "none"; // "none" | "black" | "white"
+let presenterFilmstripVisible = true;
+let presenterAutoOpenOnDualScreen = false;
+let presenterNotesFontSize = 18;
+let presenterTimerElapsedMs = 0;
+let presenterTimerRunning = false;
+let presenterTimerStartedAt = null;
+let presenterTimerInterval = null;
+let presenterClockInterval = null;
+let normalNotesDrawerOpen = false;
+let isReadingPresenterNotes = false;
+const presenterNotesSaveTimers = new Map();
+const presenterNotesPendingPayloads = new Map();
+const presenterNotesDirtyKeys = new Set();
+
+const presenterTopBar = document.getElementById("presenterTopBar");
+const pvConnectionPill = document.getElementById("pvConnectionPill");
+const pvConnectionText = document.getElementById("pvConnectionText");
+const pvLaunchAudienceBtn = document.getElementById("pvLaunchAudienceBtn");
+const pvLaunchAudienceBtnText = document.getElementById("pvLaunchAudienceBtnText");
+const pvDeckTitle = document.getElementById("pvDeckTitle");
+const pvTimerDisplay = document.getElementById("pvTimerDisplay");
+const pvTimerToggleBtn = document.getElementById("pvTimerToggleBtn");
+const pvTimerResetBtn = document.getElementById("pvTimerResetBtn");
+const pvClockDisplay = document.getElementById("pvClockDisplay");
+const pvCognitivePill = document.getElementById("pvCognitivePill");
+const pvCognitiveText = document.getElementById("pvCognitiveText");
+const pvBlackScreenBtn = document.getElementById("pvBlackScreenBtn");
+const pvFilmstripToggleBtn = document.getElementById("pvFilmstripToggleBtn");
+const pvAutoOpenCheckbox = document.getElementById("pvAutoOpenCheckbox");
+const pvExitPresenterViewBtn = document.getElementById("pvExitPresenterViewBtn");
+const pvEndSlideshowBtn = document.getElementById("pvEndSlideshowBtn");
+const dualScreenPromptBar = document.getElementById("dualScreenPromptBar");
+const dualScreenPromptText = document.getElementById("dualScreenPromptText");
+const dualScreenAutoCheckbox = document.getElementById("dualScreenAutoCheckbox");
+const enterPresenterViewFromBannerBtn = document.getElementById("enterPresenterViewFromBannerBtn");
+const dismissDualScreenBannerBtn = document.getElementById("dismissDualScreenBannerBtn");
+const presenterViewBtn = document.getElementById("presenterViewBtn");
+const presenterViewDualDot = document.getElementById("presenterViewDualDot");
+const settingsPresenterViewBtn = document.getElementById("settingsPresenterViewBtn");
+const pvBlankedNotice = document.getElementById("pvBlankedNotice");
+const pvBlankedNoticeText = document.getElementById("pvBlankedNoticeText");
+const presenterStageControls = document.getElementById("presenterStageControls");
+const pvPrevSlideBtn = document.getElementById("pvPrevSlideBtn");
+const pvNextSlideBtn = document.getElementById("pvNextSlideBtn");
+const pvCurrentSlideNum = document.getElementById("pvCurrentSlideNum");
+const pvTotalSlidesNum = document.getElementById("pvTotalSlidesNum");
+const pvSlideHiddenTag = document.getElementById("pvSlideHiddenTag");
+const pvCurrentSlideTitle = document.getElementById("pvCurrentSlideTitle");
+const presenterFilmstrip = document.getElementById("presenterFilmstrip");
+const presenterSidePane = document.getElementById("presenterSidePane");
+const pvNextSlideLabel = document.getElementById("pvNextSlideLabel");
+const pvNextSlideMeta = document.getElementById("pvNextSlideMeta");
+const pvNextSlidePreviewBtn = document.getElementById("pvNextSlidePreviewBtn");
+const pvNextSlideImg = document.getElementById("pvNextSlideImg");
+const pvNextSlideEndState = document.getElementById("pvNextSlideEndState");
+const pvNextSlideBadge = document.getElementById("pvNextSlideBadge");
+const pvNextSlideTitle = document.getElementById("pvNextSlideTitle");
+const pvNotesSlideBadge = document.getElementById("pvNotesSlideBadge");
+const pvNotesSaveStatus = document.getElementById("pvNotesSaveStatus");
+const pvNotesFontDecBtn = document.getElementById("pvNotesFontDecBtn");
+const pvNotesFontIncBtn = document.getElementById("pvNotesFontIncBtn");
+const pvNotesFontSizeLabel = document.getElementById("pvNotesFontSizeLabel");
+const pvReadNotesBtn = document.getElementById("pvReadNotesBtn");
+const presenterNotesTextarea = document.getElementById("presenterNotesTextarea");
+const pvNotesMeta = document.getElementById("pvNotesMeta");
+const normalNotesDrawer = document.getElementById("normalNotesDrawer");
+const normalNotesSlideBadge = document.getElementById("normalNotesSlideBadge");
+const normalNotesSaveStatus = document.getElementById("normalNotesSaveStatus");
+const normalNotesMeta = document.getElementById("normalNotesMeta");
+const normalNotesOpenPresenterBtn = document.getElementById("normalNotesOpenPresenterBtn");
+const normalNotesCloseBtn = document.getElementById("normalNotesCloseBtn");
+const normalNotesTextarea = document.getElementById("normalNotesTextarea");
+const normalNotesToggleBtn = document.getElementById("normalNotesToggleBtn");
+const normalNotesIndicatorDot = document.getElementById("normalNotesIndicatorDot");
+const audienceBlankOverlay = document.getElementById("audienceBlankOverlay");
 const analyticsModalBtn = document.getElementById("analyticsModalBtn");
 const analyticsModal = document.getElementById("analyticsModal");
 const closeAnalyticsModalBtn = document.getElementById("closeAnalyticsModalBtn");
@@ -879,8 +964,10 @@ function updateStageControls(slide) {
   const currentBuild = currentBuildForSlide(slide);
   const hasVideo = currentBuild?.kind === "video" || Boolean(slideVideo && !slideVideo.classList.contains("hidden") && slideVideo.src);
   // In student mode, serial build steps are teacher-only and hidden, so only answer reveals or video controls can be shown.
-  // In presenter mode, build steps, answers, or video controls allow controls.
-  const hasComponentsToHideOrReveal = presenterMode ? (hasBuilds || hasAnswers || hasVideo) : (hasAnswers || hasVideo);
+  // In presenter mode (or dual-screen Presenter View on laptop), build steps, answers, or video controls allow controls.
+  const hasComponentsToHideOrReveal = (presenterMode || dualPresenterViewActive)
+    ? (hasBuilds || hasAnswers || hasVideo)
+    : (hasAnswers || hasVideo);
 
   qaControls?.classList.toggle("hidden", !hasComponentsToHideOrReveal);
   videoControlsGroup?.classList.toggle("hidden", !hasVideo || isPresentationWindow);
@@ -1824,6 +1911,7 @@ function renderSlideStage(slide = currentDeck?.slides[currentSlideIndex]) {
 
   if (shouldRenderDirectWebEmbed(slide)) {
     renderWebEmbed(slide);
+    if (typeof renderPresenterNextPreview === "function") renderPresenterNextPreview();
     return;
   }
 
@@ -1837,6 +1925,7 @@ function renderSlideStage(slide = currentDeck?.slides[currentSlideIndex]) {
     renderWebEmbed(slide, { preserveSequenceControls: true });
     updateStageControls(slide);
     renderEditTargetSelection();
+    if (typeof renderPresenterNextPreview === "function") renderPresenterNextPreview();
     return;
   }
 
@@ -1851,6 +1940,7 @@ function renderSlideStage(slide = currentDeck?.slides[currentSlideIndex]) {
   updateStageControls(slide);
   if (typeof renderComponentEditorPanel === "function") renderComponentEditorPanel();
   if (typeof renderStageCognitiveGuide === "function") renderStageCognitiveGuide(slide);
+  if (typeof renderPresenterNextPreview === "function") renderPresenterNextPreview();
 }
 
 function moveMediaBuildStep(slide, direction) {
@@ -3453,14 +3543,16 @@ function initSlideshowSync() {
   if (isPresentationWindow) {
     // Force student mode on the audience presentation display
     presenterMode = false;
-    document.body.classList.remove("presenter-mode");
+    dualPresenterViewActive = false;
+    document.body.classList.remove("presenter-mode", "dual-presenter-view");
     document.body.classList.add("student-mode");
     document.body.classList.add("slideshow-display");
 
     // Immediately trigger fullscreen attempt in presentation window
     requestPresentationFullscreen();
 
-    // Request initial state from controller
+    // Notify any laptop controller window that the audience display is ready and request initial state
+    broadcastSlideshowMessage({ type: "PRESENTATION_READY" });
     broadcastSlideshowMessage({ type: "REQUEST_STATE" });
   }
 }
@@ -3523,6 +3615,7 @@ function broadcastSlideshowSync(type = "SYNC_STATE", extra = {}) {
     videoCurrentTime: isVideo && slideVideo ? slideVideo.currentTime : 0,
     interactiveUrl: embedUrl,
     interactiveState: interactiveState,
+    blankMode: audienceBlankMode,
     ...extra
   });
 }
@@ -3602,6 +3695,10 @@ function handleSlideshowSyncMessage(event) {
             });
           }
 
+          if (typeof data.blankMode === "string") {
+            applyAudienceBlankOverlay(data.blankMode);
+          }
+
           if (typeof data.videoPlaying === "boolean" && slideVideo && !slideVideo.classList.contains("hidden")) {
             if (Number.isFinite(data.videoCurrentTime)) {
               try {
@@ -3638,6 +3735,7 @@ function handleSlideshowSyncMessage(event) {
         break;
       }
 
+      case "BUILD_UPDATE":
       case "BUILD_STEP": {
         if (Number.isFinite(data.slideIndex) && data.slideIndex !== currentSlideIndex) {
           if (!currentDeck?.slides?.[data.slideIndex]?.hidden) {
@@ -3650,6 +3748,16 @@ function handleSlideshowSyncMessage(event) {
           currentMediaBuildStep = data.mediaBuildStep;
         }
         renderSlideStage();
+        break;
+      }
+
+      case "SCREEN_BLANK": {
+        applyAudienceBlankOverlay(data.mode || "none");
+        break;
+      }
+
+      case "PING_PRESENTATION": {
+        broadcastSlideshowMessage({ type: "PRESENTATION_READY" });
         break;
       }
 
@@ -3701,7 +3809,13 @@ function handleSlideshowSyncMessage(event) {
   } else {
     // MacBook presenter view
     switch (data.type) {
+      case "PRESENTATION_READY":
+        setAudienceWindowConnected(true);
+        broadcastSlideshowSync("SYNC_STATE");
+        break;
+
       case "REQUEST_STATE":
+        setAudienceWindowConnected(true);
         broadcastSlideshowSync("SYNC_STATE");
         break;
 
@@ -3755,6 +3869,8 @@ function handleSlideshowSyncMessage(event) {
       case "PRESENTATION_CLOSED":
         setSlideshowButtonActive(false);
         presentationWindowRef = null;
+        setAudienceWindowConnected(false);
+        setAudienceBlankMode("none", { broadcast: false });
         stopSlideshowTracking({ finishSession: true });
         break;
     }
@@ -5794,6 +5910,1003 @@ function triggerAnalyticsExport(format = "json", scope = "current") {
 }
 
 
+/* ==========================================================================
+   Dual-Screen PowerPoint-Style Presenter View & Persistent Presenter Notes
+   ========================================================================== */
+
+function getSlideNotesText(slide) {
+  if (!slide) return "";
+  if (typeof slide.speakerNotes === "string") return slide.speakerNotes;
+  if (typeof slide.notes === "string") return slide.notes;
+  return "";
+}
+
+function getLocalNotesStorageKey(deckId) {
+  return `vibe_deck_presenter_notes_${deckId}`;
+}
+
+function readLocalNotesMap(deckId) {
+  if (!deckId || typeof localStorage === "undefined") return {};
+  try {
+    const raw = localStorage.getItem(getLocalNotesStorageKey(deckId));
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeLocalNotesMap(deckId, notesMap) {
+  if (!deckId || typeof localStorage === "undefined") return;
+  try {
+    localStorage.setItem(getLocalNotesStorageKey(deckId), JSON.stringify(notesMap || {}));
+  } catch {}
+}
+
+function syncLocalNotesCacheFromDeck(deck) {
+  if (!deck?.id || !Array.isArray(deck.slides)) return;
+  const nextMap = {};
+  deck.slides.forEach((slide) => {
+    const text = getSlideNotesText(slide);
+    if (text || slide.notesUpdatedAt) {
+      nextMap[String(slide.number)] = {
+        text,
+        updatedAt: slide.notesUpdatedAt || new Date().toISOString()
+      };
+    }
+  });
+  writeLocalNotesMap(deck.id, nextMap);
+}
+
+function parseTimestampMs(iso) {
+  if (!iso) return 0;
+  const ms = Date.parse(iso);
+  return Number.isFinite(ms) ? ms : 0;
+}
+
+function hydrateDeckNotes(deck) {
+  if (!deck?.id || !Array.isArray(deck.slides)) return;
+  const localMap = readLocalNotesMap(deck.id);
+
+  // Layer 1: Merge localStorage notes when newer than manifest or when manifest is empty
+  deck.slides.forEach((slide) => {
+    const key = String(slide.number);
+    const localEntry = localMap[key];
+    const manifestText = getSlideNotesText(slide);
+    if (localEntry && typeof localEntry.text === "string") {
+      const localTs = parseTimestampMs(localEntry.updatedAt);
+      const manifestTs = parseTimestampMs(slide.notesUpdatedAt);
+      const shouldPreferLocal =
+        (localTs > manifestTs) ||
+        (!manifestText && localEntry.text.length > 0 && manifestTs === 0);
+      if (shouldPreferLocal) {
+        slide.speakerNotes = localEntry.text;
+        slide.notes = localEntry.text;
+        if (localEntry.updatedAt) slide.notesUpdatedAt = localEntry.updatedAt;
+      }
+    }
+  });
+
+  // Layer 2: Background merge from Cloud Firestore when authenticated
+  const targetDeckId = deck.id;
+  if (
+    typeof window !== "undefined" &&
+    window.FirebaseBridge?.isUserAuthorized?.() &&
+    typeof window.FirebaseBridge?.getFirestoreDeckNotes === "function"
+  ) {
+    window.FirebaseBridge.getFirestoreDeckNotes(targetDeckId)
+      .then((cloudMap) => {
+        if (!cloudMap || !currentDeck || currentDeck.id !== targetDeckId) return;
+        let activeSlideUpdated = false;
+        const mergedLocal = readLocalNotesMap(targetDeckId);
+
+        currentDeck.slides.forEach((slide, idx) => {
+          const key = String(slide.number);
+          const dirtyKey = `${targetDeckId}::${slide.number}`;
+          if (presenterNotesDirtyKeys.has(dirtyKey)) return;
+
+          const cloudEntry = cloudMap[key];
+          if (!cloudEntry || typeof cloudEntry.speakerNotes !== "string") return;
+
+          const cloudTs = parseTimestampMs(cloudEntry.updatedAt);
+          const currentTs = parseTimestampMs(slide.notesUpdatedAt);
+          const currentText = getSlideNotesText(slide);
+          if (cloudTs > currentTs || (!currentText && cloudEntry.speakerNotes.length > 0 && currentTs === 0)) {
+            slide.speakerNotes = cloudEntry.speakerNotes;
+            slide.notes = cloudEntry.speakerNotes;
+            slide.notesUpdatedAt = cloudEntry.updatedAt || slide.notesUpdatedAt;
+            mergedLocal[key] = {
+              text: cloudEntry.speakerNotes,
+              updatedAt: cloudEntry.updatedAt || new Date().toISOString()
+            };
+            if (idx === currentSlideIndex) {
+              activeSlideUpdated = true;
+            }
+          }
+        });
+
+        writeLocalNotesMap(targetDeckId, mergedLocal);
+        if (activeSlideUpdated) {
+          renderCurrentSlideNotes();
+        }
+        if (dualPresenterViewActive) {
+          renderPresenterFilmstrip();
+        }
+      })
+      .catch(() => {});
+  }
+}
+
+function setNotesSaveStatus(state, label) {
+  const pills = [pvNotesSaveStatus, normalNotesSaveStatus].filter(Boolean);
+  pills.forEach((pill) => {
+    pill.classList.remove("is-saved", "is-saving", "is-local");
+    if (state === "saving") pill.classList.add("is-saving");
+    else if (state === "local") pill.classList.add("is-local");
+    else pill.classList.add("is-saved");
+    pill.textContent = label;
+  });
+}
+
+function formatNotesMetaSummary(text) {
+  const trimmed = String(text || "").trim();
+  if (!trimmed) return "No notes yet";
+  const words = trimmed.split(/\s+/).filter(Boolean).length;
+  const estSeconds = Math.max(5, Math.round((words / 135) * 60));
+  const mins = Math.floor(estSeconds / 60);
+  const secs = estSeconds % 60;
+  const durStr = mins > 0 ? `~${mins}m ${String(secs).padStart(2, "0")}s spoken` : `~${secs}s spoken`;
+  return `${words} ${words === 1 ? "word" : "words"} · ${durStr}`;
+}
+
+function updateNotesIndicatorsForCurrentSlide(text) {
+  const summary = formatNotesMetaSummary(text);
+  if (pvNotesMeta) pvNotesMeta.textContent = summary;
+  if (normalNotesMeta) normalNotesMeta.textContent = summary;
+
+  const hasNotes = String(text || "").trim().length > 0;
+  if (normalNotesIndicatorDot) {
+    normalNotesIndicatorDot.classList.toggle("hidden", !hasNotes);
+  }
+
+  // Update active filmstrip note indicator dot without full re-render
+  if (presenterFilmstrip) {
+    const activeThumb = presenterFilmstrip.querySelector?.(`.pv-filmstrip-item[data-slide-index="${currentSlideIndex}"]`);
+    if (activeThumb) {
+      let dot = activeThumb.querySelector(".pv-filmstrip-note-dot");
+      if (hasNotes && !dot) {
+        dot = document.createElement("span");
+        dot.className = "pv-filmstrip-note-dot";
+        dot.title = "Has presenter notes";
+        activeThumb.appendChild(dot);
+      } else if (!hasNotes && dot) {
+        dot.remove();
+      }
+    }
+  }
+}
+
+function renderCurrentSlideNotes() {
+  if (!currentDeck?.slides?.[currentSlideIndex]) return;
+  const slide = currentDeck.slides[currentSlideIndex];
+  const slideLabel = `Slide ${slide.number || currentSlideIndex + 1}`;
+  const notesText = getSlideNotesText(slide);
+
+  if (pvNotesSlideBadge) pvNotesSlideBadge.textContent = slideLabel;
+  if (normalNotesSlideBadge) normalNotesSlideBadge.textContent = slideLabel;
+
+  if (presenterNotesTextarea && presenterNotesTextarea.value !== notesText) {
+    presenterNotesTextarea.value = notesText;
+  }
+  if (normalNotesTextarea && normalNotesTextarea.value !== notesText) {
+    normalNotesTextarea.value = notesText;
+  }
+
+  updateNotesIndicatorsForCurrentSlide(notesText);
+  const dirtyKey = `${currentDeck.id}::${slide.number}`;
+  if (!presenterNotesDirtyKeys.has(dirtyKey)) {
+    setNotesSaveStatus("saved", "Saved");
+  }
+}
+
+async function persistPresenterNotesJob(deckId, slideNumber, notesText) {
+  if (!deckId || !Number.isInteger(Number(slideNumber))) return;
+  const jobKey = `${deckId}::${slideNumber}`;
+  presenterNotesPendingPayloads.delete(jobKey);
+
+  let persistedToServer = false;
+  let persistedToCloud = false;
+
+  if (typeof fetch === "function") {
+    try {
+      const res = await fetch(
+        `/api/decks/${encodeURIComponent(deckId)}/slides/${encodeURIComponent(slideNumber)}/notes`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ speakerNotes: notesText })
+        }
+      );
+      if (res.ok) {
+        const data = await res.json().catch(() => ({}));
+        persistedToServer = data.persistedToDisk !== false;
+      }
+    } catch (err) {
+      console.warn("[Presenter Notes] Server save skipped or failed:", err?.message || err);
+    }
+  }
+
+  if (
+    typeof window !== "undefined" &&
+    window.FirebaseBridge?.isUserAuthorized?.() &&
+    typeof window.FirebaseBridge?.saveFirestoreSlideNotes === "function"
+  ) {
+    try {
+      const cloudRes = await window.FirebaseBridge.saveFirestoreSlideNotes(deckId, slideNumber, notesText);
+      if (cloudRes) persistedToCloud = true;
+    } catch (err) {
+      console.warn("[Presenter Notes] Firestore save warning:", err?.message || err);
+    }
+  }
+
+  // Only clear dirty flag & update badge if no newer edit arrived while saving
+  if (!presenterNotesPendingPayloads.has(jobKey)) {
+    presenterNotesDirtyKeys.delete(jobKey);
+    const activeSlide = currentDeck?.slides?.[currentSlideIndex];
+    if (currentDeck?.id === deckId && Number(activeSlide?.number) === Number(slideNumber)) {
+      if (persistedToServer && persistedToCloud) {
+        setNotesSaveStatus("saved", "Saved & synced");
+      } else if (persistedToServer) {
+        setNotesSaveStatus("saved", "Saved");
+      } else if (persistedToCloud) {
+        setNotesSaveStatus("saved", "Cloud synced");
+      } else {
+        setNotesSaveStatus("local", "Saved locally");
+      }
+    }
+  }
+}
+
+function flushPendingNotesSaves() {
+  for (const [jobKey, timer] of presenterNotesSaveTimers.entries()) {
+    clearTimeout(timer);
+    presenterNotesSaveTimers.delete(jobKey);
+    const payload = presenterNotesPendingPayloads.get(jobKey);
+    if (payload) {
+      persistPresenterNotesJob(payload.deckId, payload.slideNumber, payload.notesText);
+    }
+  }
+}
+
+function handlePresenterNotesInput(newText, sourceTextarea = null) {
+  if (!currentDeck?.slides?.[currentSlideIndex]) return;
+  const slide = currentDeck.slides[currentSlideIndex];
+  const deckId = currentDeck.id;
+  const slideNumber = Number(slide.number) || currentSlideIndex + 1;
+  const normalized = String(newText ?? "").replace(/\r\n/g, "\n");
+  const nowIso = new Date().toISOString();
+
+  slide.speakerNotes = normalized;
+  slide.notes = normalized;
+  slide.notesUpdatedAt = nowIso;
+
+  // Mirror across Presenter View & Standard View textareas
+  if (presenterNotesTextarea && sourceTextarea !== presenterNotesTextarea) {
+    presenterNotesTextarea.value = normalized;
+  }
+  if (normalNotesTextarea && sourceTextarea !== normalNotesTextarea) {
+    normalNotesTextarea.value = normalized;
+  }
+
+  // Layer 1: Immediate localStorage write-through
+  const localMap = readLocalNotesMap(deckId);
+  localMap[String(slideNumber)] = { text: normalized, updatedAt: nowIso };
+  writeLocalNotesMap(deckId, localMap);
+
+  updateNotesIndicatorsForCurrentSlide(normalized);
+  setNotesSaveStatus("saving", "Saving…");
+
+  // Layer 2 & 3: Debounced save to Express manifest API + Cloud Firestore
+  const jobKey = `${deckId}::${slideNumber}`;
+  presenterNotesDirtyKeys.add(jobKey);
+  presenterNotesPendingPayloads.set(jobKey, { deckId, slideNumber, notesText: normalized });
+
+  if (presenterNotesSaveTimers.has(jobKey)) {
+    clearTimeout(presenterNotesSaveTimers.get(jobKey));
+  }
+  const timerId = setTimeout(() => {
+    presenterNotesSaveTimers.delete(jobKey);
+    const payload = presenterNotesPendingPayloads.get(jobKey);
+    if (payload) {
+      persistPresenterNotesJob(payload.deckId, payload.slideNumber, payload.notesText);
+    }
+  }, 450);
+  presenterNotesSaveTimers.set(jobKey, timerId);
+}
+
+function setPresenterNotesFontSize(px) {
+  presenterNotesFontSize = clamp(Math.round(Number(px) || 18), 13, 32);
+  if (document.body?.style?.setProperty) {
+    document.body.style.setProperty("--pv-notes-font-size", `${presenterNotesFontSize}px`);
+  }
+  if (pvNotesFontSizeLabel) {
+    pvNotesFontSizeLabel.textContent = `${presenterNotesFontSize}px`;
+  }
+  try {
+    localStorage.setItem(PRESENTER_NOTES_FONT_KEY, String(presenterNotesFontSize));
+  } catch {}
+}
+
+function insertPresenterNoteCue(cueText) {
+  if (!presenterNotesTextarea || !cueText) return;
+  const current = presenterNotesTextarea.value || "";
+  const needsNewline = current.length > 0 && !current.endsWith("\n");
+  const insertion = `${needsNewline ? "\n" : ""}${cueText}`;
+  const start = typeof presenterNotesTextarea.selectionStart === "number"
+    ? presenterNotesTextarea.selectionStart
+    : current.length;
+  const end = typeof presenterNotesTextarea.selectionEnd === "number"
+    ? presenterNotesTextarea.selectionEnd
+    : current.length;
+  const prefix = current.slice(0, start);
+  const suffix = current.slice(end);
+  const smartInsert = prefix.length > 0 && !prefix.endsWith("\n") ? `\n${cueText}` : cueText;
+  const updated = `${prefix}${smartInsert}${suffix}`;
+  presenterNotesTextarea.value = updated;
+  presenterNotesTextarea.focus?.();
+  const caretPos = prefix.length + smartInsert.length;
+  try {
+    presenterNotesTextarea.setSelectionRange?.(caretPos, caretPos);
+  } catch {}
+  handlePresenterNotesInput(updated, presenterNotesTextarea);
+}
+
+function toggleReadPresenterNotesAloud() {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  if (isReadingPresenterNotes && window.speechSynthesis.speaking) {
+    window.speechSynthesis.cancel();
+    isReadingPresenterNotes = false;
+    pvReadNotesBtn?.classList.remove("is-speaking");
+    return;
+  }
+  const slide = currentDeck?.slides?.[currentSlideIndex];
+  const notesText = getSlideNotesText(slide).trim();
+  if (!notesText) return;
+  try {
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(notesText);
+    utterance.rate = 1.0;
+    utterance.onend = () => {
+      isReadingPresenterNotes = false;
+      pvReadNotesBtn?.classList.remove("is-speaking");
+    };
+    utterance.onerror = () => {
+      isReadingPresenterNotes = false;
+      pvReadNotesBtn?.classList.remove("is-speaking");
+    };
+    isReadingPresenterNotes = true;
+    pvReadNotesBtn?.classList.add("is-speaking");
+    window.speechSynthesis.speak(utterance);
+  } catch {
+    isReadingPresenterNotes = false;
+  }
+}
+
+function toggleNormalNotesDrawer(forceOpen) {
+  if (isPresentationWindow) return;
+  normalNotesDrawerOpen = typeof forceOpen === "boolean" ? forceOpen : !normalNotesDrawerOpen;
+  normalNotesDrawer?.classList.toggle("hidden", !normalNotesDrawerOpen);
+  normalNotesToggleBtn?.setAttribute("aria-expanded", String(normalNotesDrawerOpen));
+  if (normalNotesDrawerOpen) {
+    renderCurrentSlideNotes();
+    normalNotesTextarea?.focus?.();
+  }
+}
+
+/* --- PowerPoint Presenter View Timer & Wall Clock --- */
+
+function formatPresenterElapsed(ms) {
+  const totalSec = Math.max(0, Math.floor(ms / 1000));
+  const hrs = Math.floor(totalSec / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec % 60;
+  return `${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+}
+
+function getCurrentPresenterElapsedMs() {
+  if (presenterTimerRunning && presenterTimerStartedAt !== null) {
+    return presenterTimerElapsedMs + (Date.now() - presenterTimerStartedAt);
+  }
+  return presenterTimerElapsedMs;
+}
+
+function updatePresenterTimerDisplay() {
+  if (pvTimerDisplay) {
+    pvTimerDisplay.textContent = formatPresenterElapsed(getCurrentPresenterElapsedMs());
+    pvTimerDisplay.classList.toggle("is-paused", !presenterTimerRunning && presenterTimerElapsedMs > 0);
+  }
+  if (pvTimerToggleBtn) {
+    pvTimerToggleBtn.textContent = presenterTimerRunning ? "⏸" : "▶";
+    pvTimerToggleBtn.setAttribute("title", presenterTimerRunning ? "Pause timer" : "Resume timer");
+    pvTimerToggleBtn.setAttribute("aria-label", presenterTimerRunning ? "Pause presentation timer" : "Resume presentation timer");
+  }
+}
+
+function updatePresenterClockDisplay() {
+  if (!pvClockDisplay) return;
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, "0");
+  const mm = String(now.getMinutes()).padStart(2, "0");
+  pvClockDisplay.textContent = `${hh}:${mm}`;
+}
+
+function ensurePresenterClockTicker() {
+  updatePresenterClockDisplay();
+  updatePresenterTimerDisplay();
+  if (!presenterClockInterval) {
+    presenterClockInterval = setInterval(() => {
+      updatePresenterClockDisplay();
+      if (presenterTimerRunning) updatePresenterTimerDisplay();
+    }, 1000);
+  }
+}
+
+function startPresenterTimer() {
+  if (!presenterTimerRunning) {
+    presenterTimerStartedAt = Date.now();
+    presenterTimerRunning = true;
+  }
+  ensurePresenterClockTicker();
+}
+
+function pausePresenterTimer() {
+  if (presenterTimerRunning && presenterTimerStartedAt !== null) {
+    presenterTimerElapsedMs += Date.now() - presenterTimerStartedAt;
+    presenterTimerStartedAt = null;
+    presenterTimerRunning = false;
+  }
+  updatePresenterTimerDisplay();
+}
+
+function togglePresenterTimer() {
+  if (presenterTimerRunning) pausePresenterTimer();
+  else startPresenterTimer();
+}
+
+function resetPresenterTimer() {
+  presenterTimerElapsedMs = 0;
+  presenterTimerStartedAt = presenterTimerRunning ? Date.now() : null;
+  updatePresenterTimerDisplay();
+}
+
+/* --- Next Slide / Next Build Preview & Filmstrip --- */
+
+function getNextPresenterPreview(deck = currentDeck, slideIdx = currentSlideIndex, buildStep = currentMediaBuildStep) {
+  if (!deck?.slides?.length) return { kind: "end" };
+  const slide = deck.slides[slideIdx];
+  if (!slide) return { kind: "end" };
+
+  // 1. Check if current slide still has unshown progressive build steps
+  const buildSteps = getStageBuildSteps(slide);
+  if (buildSteps.length > 0 && buildStep < buildSteps.length) {
+    const nextBuild = buildSteps[buildStep];
+    const stepNum = buildStep + 1;
+    return {
+      kind: "build",
+      stepNumber: stepNum,
+      totalSteps: buildSteps.length,
+      imageUrl: nextBuild?.imageUrl || nextBuild?.posterUrl || slide.imageUrl || "",
+      title: nextBuild?.label || `Build step ${stepNum}`,
+      badge: nextBuild?.kind === "video" ? "▶ Next: Video" : `Build ${stepNum}/${buildSteps.length}`,
+      metaLabel: `Step ${stepNum} of ${buildSteps.length}`
+    };
+  }
+
+  // 2. Otherwise find the next visible slide (skipping hidden slides)
+  let skippedHiddenCount = 0;
+  for (let i = slideIdx + 1; i < deck.slides.length; i++) {
+    const candidate = deck.slides[i];
+    if (candidate?.hidden) {
+      skippedHiddenCount++;
+      continue;
+    }
+    const candidateBuilds = getStageBuildSteps(candidate);
+    const previewImg = candidateBuilds.length > 0
+      ? (candidateBuilds[0].imageUrl || candidateBuilds[0].posterUrl || candidate.imageUrl || "")
+      : (candidate.imageUrl || "");
+    let badge = "";
+    if (skippedHiddenCount > 0) {
+      badge = `Skipping ${skippedHiddenCount} hidden`;
+    } else if (candidate.webEmbed?.url) {
+      badge = "Interactive";
+    } else if (candidate.interactiveType === "question_reveal" || candidate.interactiveType === "starter_qa_grid") {
+      badge = "Click-to-Reveal";
+    }
+    return {
+      kind: "slide",
+      slideIndex: i,
+      slideNumber: candidate.number || i + 1,
+      imageUrl: previewImg,
+      title: candidate.title || `Slide ${candidate.number || i + 1}`,
+      skippedHiddenCount,
+      badge,
+      metaLabel: `Slide ${candidate.number || i + 1}`
+    };
+  }
+
+  return { kind: "end" };
+}
+
+function renderPresenterNextPreview() {
+  const preview = getNextPresenterPreview();
+
+  if (preview.kind === "end") {
+    if (pvNextSlideLabel) pvNextSlideLabel.textContent = "Up Next";
+    if (pvNextSlideMeta) pvNextSlideMeta.textContent = "End";
+    if (pvNextSlideImg) pvNextSlideImg.classList.add("hidden");
+    if (pvNextSlideEndState) pvNextSlideEndState.classList.remove("hidden");
+    if (pvNextSlideBadge) pvNextSlideBadge.classList.add("hidden");
+    if (pvNextSlideTitle) pvNextSlideTitle.textContent = "Final slide in this lesson";
+    if (pvNextSlidePreviewBtn) pvNextSlidePreviewBtn.disabled = true;
+    return;
+  }
+
+  if (pvNextSlidePreviewBtn) pvNextSlidePreviewBtn.disabled = false;
+  if (pvNextSlideEndState) pvNextSlideEndState.classList.add("hidden");
+  if (pvNextSlideLabel) {
+    pvNextSlideLabel.textContent = preview.kind === "build" ? "Next Build Step" : "Next Slide";
+  }
+  if (pvNextSlideMeta) pvNextSlideMeta.textContent = preview.metaLabel;
+  if (pvNextSlideImg) {
+    if (preview.imageUrl) {
+      pvNextSlideImg.src = preview.imageUrl;
+      pvNextSlideImg.alt = preview.title;
+      pvNextSlideImg.classList.remove("hidden");
+    } else {
+      pvNextSlideImg.classList.add("hidden");
+    }
+  }
+  if (pvNextSlideBadge) {
+    if (preview.badge) {
+      pvNextSlideBadge.textContent = preview.badge;
+      pvNextSlideBadge.classList.remove("hidden");
+    } else {
+      pvNextSlideBadge.classList.add("hidden");
+    }
+  }
+  if (pvNextSlideTitle) pvNextSlideTitle.textContent = preview.title;
+}
+
+function advanceFromNextPreviewCard() {
+  const preview = getNextPresenterPreview();
+  if (preview.kind === "build") {
+    advanceMediaBuildStep();
+  } else if (preview.kind === "slide") {
+    renderSlide(preview.slideIndex);
+  }
+}
+
+function renderPresenterFilmstrip() {
+  if (!presenterFilmstrip || !currentDeck?.slides) return;
+  presenterFilmstrip.innerHTML = "";
+
+  currentDeck.slides.forEach((slide, idx) => {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = `pv-filmstrip-item${idx === currentSlideIndex ? " is-current" : ""}${slide.hidden ? " is-hidden-slide" : ""}`;
+    item.setAttribute("role", "listitem");
+    item.dataset.slideIndex = String(idx);
+    const notesText = getSlideNotesText(slide).trim();
+    item.title = `Slide ${slide.number || idx + 1}: ${slide.title || ""}${slide.hidden ? " (Hidden from audience)" : ""}${notesText ? " · Has notes" : ""}`;
+    item.setAttribute("aria-label", item.title);
+
+    const img = document.createElement("img");
+    img.src = slide.imageUrl || "";
+    img.alt = "";
+    img.loading = "lazy";
+    item.appendChild(img);
+
+    const num = document.createElement("span");
+    num.className = "pv-filmstrip-num";
+    num.textContent = String(idx + 1);
+    item.appendChild(num);
+
+    if (slide.hidden) {
+      const hiddenBadge = document.createElement("span");
+      hiddenBadge.className = "pv-filmstrip-hidden-badge";
+      hiddenBadge.textContent = "⊘";
+      hiddenBadge.title = "Hidden from audience display";
+      item.appendChild(hiddenBadge);
+    }
+
+    if (notesText) {
+      const dot = document.createElement("span");
+      dot.className = "pv-filmstrip-note-dot";
+      dot.title = "Has presenter notes";
+      item.appendChild(dot);
+    }
+
+    item.addEventListener("click", () => {
+      renderSlide(idx);
+    });
+
+    presenterFilmstrip.appendChild(item);
+  });
+
+  scrollActiveFilmstripItemIntoView();
+}
+
+function scrollActiveFilmstripItemIntoView() {
+  if (!presenterFilmstrip) return;
+  const items = presenterFilmstrip.querySelectorAll?.(".pv-filmstrip-item") || [];
+  items.forEach((el, idx) => {
+    el.classList.toggle("is-current", idx === currentSlideIndex);
+    if (idx === currentSlideIndex && typeof el.scrollIntoView === "function") {
+      try {
+        el.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+      } catch {}
+    }
+  });
+}
+
+function setPresenterFilmstripVisible(visible) {
+  presenterFilmstripVisible = Boolean(visible);
+  document.body?.classList?.toggle("pv-filmstrip-hidden", !presenterFilmstripVisible);
+  pvFilmstripToggleBtn?.classList?.toggle("is-active", presenterFilmstripVisible);
+  pvFilmstripToggleBtn?.setAttribute("aria-pressed", String(presenterFilmstripVisible));
+  try {
+    localStorage.setItem(PRESENTER_FILMSTRIP_KEY, presenterFilmstripVisible ? "1" : "0");
+  } catch {}
+}
+
+/* --- Audience Screen Blank (PowerPoint B / W) --- */
+
+function applyAudienceBlankOverlay(mode = "none") {
+  audienceBlankMode = mode === "black" || mode === "white" ? mode : "none";
+  if (!audienceBlankOverlay) return;
+  if (isPresentationWindow) {
+    audienceBlankOverlay.classList.toggle("hidden", audienceBlankMode === "none");
+    audienceBlankOverlay.classList.toggle("is-white", audienceBlankMode === "white");
+  }
+}
+
+function setAudienceBlankMode(mode = "none", { broadcast = true } = {}) {
+  const normalized = mode === "black" || mode === "white" ? mode : "none";
+  audienceBlankMode = normalized;
+
+  if (pvBlackScreenBtn) {
+    const isBlanked = normalized !== "none";
+    pvBlackScreenBtn.classList.toggle("is-active", isBlanked);
+    pvBlackScreenBtn.setAttribute("aria-pressed", String(isBlanked));
+  }
+
+  if (pvBlankedNotice) {
+    pvBlankedNotice.classList.toggle("hidden", !dualPresenterViewActive || normalized === "none");
+    if (pvBlankedNoticeText && normalized !== "none") {
+      const label = normalized === "white" ? "White Screen" : "Black Screen";
+      pvBlankedNoticeText.textContent = `Audience display is blanked (${label}) — Click or press B to resume`;
+    }
+  }
+
+  if (broadcast && !isPresentationWindow) {
+    broadcastSlideshowMessage({
+      type: "SCREEN_BLANK",
+      mode: normalized
+    });
+  }
+}
+
+function toggleAudienceBlankMode(targetMode = "black") {
+  const nextMode = audienceBlankMode === targetMode ? "none" : targetMode;
+  setAudienceBlankMode(nextMode, { broadcast: true });
+}
+
+/* --- Dual-Screen Detection & Presenter View Lifecycle --- */
+
+function setPresenterAutoOpenPreference(enabled) {
+  presenterAutoOpenOnDualScreen = Boolean(enabled);
+  if (pvAutoOpenCheckbox) pvAutoOpenCheckbox.checked = presenterAutoOpenOnDualScreen;
+  if (dualScreenAutoCheckbox) dualScreenAutoCheckbox.checked = presenterAutoOpenOnDualScreen;
+  try {
+    localStorage.setItem(PRESENTER_AUTO_OPEN_KEY, presenterAutoOpenOnDualScreen ? "1" : "0");
+  } catch {}
+}
+
+function detectExternalDisplay() {
+  if (isPresentationWindow) return false;
+  const extended = Boolean(typeof window !== "undefined" && window.screen?.isExtended);
+  isExternalDisplayDetected = extended;
+  updateDualScreenPresenceUI();
+  return extended;
+}
+
+function setAudienceWindowConnected(connected) {
+  if (isPresentationWindow) return;
+  const wasConnected = isAudienceWindowConnected;
+  isAudienceWindowConnected = Boolean(connected);
+  if (isAudienceWindowConnected && !wasConnected) {
+    dualScreenBannerDismissed = false;
+  }
+  updateDualScreenPresenceUI();
+}
+
+function updateDualScreenPresenceUI() {
+  if (isPresentationWindow) return;
+  const hasLiveAudience = Boolean(isAudienceWindowConnected || (presentationWindowRef && !presentationWindowRef.closed));
+  const hasDualScreenContext = hasLiveAudience || isExternalDisplayDetected;
+
+  if (presenterViewBtn) {
+    presenterViewBtn.classList.toggle("has-dual-screen", hasDualScreenContext);
+    presenterViewBtn.classList.toggle("is-active", dualPresenterViewActive);
+    presenterViewBtn.setAttribute("aria-pressed", String(dualPresenterViewActive));
+    presenterViewBtn.setAttribute(
+      "title",
+      hasLiveAudience
+        ? "Switch laptop window into PowerPoint-style Presenter View (2nd screen live · Shift+P)"
+        : isExternalDisplayDetected
+          ? "Presenter View with notes & next slide (2nd display detected · Shift+P)"
+          : "Presenter View with speaker notes & next slide preview (Shift+P)"
+    );
+  }
+  if (presenterViewDualDot) {
+    presenterViewDualDot.classList.toggle("hidden", !hasDualScreenContext);
+  }
+
+  // Show dual-screen option banner on laptop when showing across 2 screens and not already in Presenter View
+  const shouldShowPromptBanner =
+    !dualPresenterViewActive &&
+    !dualScreenBannerDismissed &&
+    (hasLiveAudience || isExternalDisplayDetected);
+
+  if (dualScreenPromptBar) {
+    dualScreenPromptBar.classList.toggle("hidden", !shouldShowPromptBanner);
+  }
+  if (dualScreenPromptText && shouldShowPromptBanner) {
+    dualScreenPromptText.innerHTML = hasLiveAudience
+      ? "<strong>Live on 2nd Screen</strong> — Switch this laptop window into Presenter View for speaker notes, timer &amp; next slide preview."
+      : "<strong>2nd Display Detected</strong> — Open Presenter View on your laptop for speaker notes, timer &amp; synced audience projection.";
+  }
+
+  // Update Presenter View top bar connection status & action buttons
+  if (pvConnectionPill && pvConnectionText) {
+    pvConnectionPill.classList.toggle("is-live", hasLiveAudience);
+    pvConnectionPill.classList.toggle("is-standby", !hasLiveAudience);
+    pvConnectionText.textContent = hasLiveAudience
+      ? "Live on 2nd Screen"
+      : isExternalDisplayDetected
+        ? "2nd Screen Ready"
+        : "Laptop Presenter Mode";
+  }
+  if (pvLaunchAudienceBtn && pvLaunchAudienceBtnText) {
+    pvLaunchAudienceBtnText.textContent = hasLiveAudience
+      ? "Focus 2nd Screen"
+      : "Project to 2nd Screen";
+    pvLaunchAudienceBtn.classList.toggle("pv-top-btn-accent", !hasLiveAudience);
+  }
+  if (pvEndSlideshowBtn) {
+    pvEndSlideshowBtn.classList.toggle("hidden", !hasLiveAudience && !isSlideshowActive());
+  }
+}
+
+function updatePresenterStageUI() {
+  if (!currentDeck?.slides) return;
+  const slide = currentDeck.slides[currentSlideIndex];
+  const total = currentDeck.slides.length;
+
+  if (pvDeckTitle) {
+    const title = currentDeck.title || currentDeck.id || "";
+    pvDeckTitle.textContent = title;
+    pvDeckTitle.title = title;
+  }
+  if (pvCurrentSlideNum) pvCurrentSlideNum.textContent = String(currentSlideIndex + 1);
+  if (pvTotalSlidesNum) pvTotalSlidesNum.textContent = String(total);
+  if (pvCurrentSlideTitle) {
+    pvCurrentSlideTitle.textContent = slide?.title || `Slide ${currentSlideIndex + 1}`;
+  }
+  if (pvSlideHiddenTag) {
+    pvSlideHiddenTag.classList.toggle("hidden", !slide?.hidden);
+  }
+  if (pvPrevSlideBtn && prevBtn) pvPrevSlideBtn.disabled = prevBtn.disabled;
+  if (pvNextSlideBtn && nextBtn) pvNextSlideBtn.disabled = nextBtn.disabled;
+
+  if (pvCognitivePill && pvCognitiveText) {
+    const rag = getRagStatus(slide?.cognitiveGuide);
+    pvCognitivePill.classList.remove("rag-low", "rag-medium", "rag-high");
+    pvCognitivePill.classList.add(rag.class);
+    pvCognitiveText.textContent = slide?.cognitiveGuide
+      ? `~${slide.cognitiveGuide.timeGuideDisplay}`
+      : "~30–45s";
+    pvCognitivePill.setAttribute(
+      "title",
+      slide?.cognitiveGuide
+        ? `Cognitive Load: ${rag.label} (~${slide.cognitiveGuide.timeGuideDisplay}, VCI: ${slide.cognitiveGuide.vciScore})`
+        : "Current slide cognitive processing estimate"
+    );
+  }
+
+  if (pvBlankedNotice) {
+    pvBlankedNotice.classList.toggle("hidden", !dualPresenterViewActive || audienceBlankMode === "none");
+  }
+
+  updateDualScreenPresenceUI();
+  renderPresenterNextPreview();
+  renderCurrentSlideNotes();
+  scrollActiveFilmstripItemIntoView();
+}
+
+function enterDualPresenterView({ startTimer = true } = {}) {
+  if (isPresentationWindow) return false;
+  dualPresenterViewActive = true;
+  document.body.classList.add("dual-presenter-view");
+  presenterTopBar?.classList.remove("hidden");
+  presenterSidePane?.classList.remove("hidden");
+  presenterStageControls?.classList.remove("hidden");
+  presenterFilmstrip?.classList.remove("hidden");
+  dualScreenPromptBar?.classList.add("hidden");
+  normalNotesDrawer?.classList.add("hidden");
+  normalNotesDrawerOpen = false;
+  normalNotesToggleBtn?.setAttribute("aria-expanded", "false");
+
+  setPresenterFilmstripVisible(presenterFilmstripVisible);
+  setPresenterNotesFontSize(presenterNotesFontSize);
+  ensurePresenterClockTicker();
+  if (startTimer && !presenterTimerRunning && presenterTimerElapsedMs === 0) {
+    startPresenterTimer();
+  }
+
+  if (currentDeck?.slides?.[currentSlideIndex]) {
+    updateStageControls(currentDeck.slides[currentSlideIndex]);
+  }
+  renderPresenterFilmstrip();
+  updatePresenterStageUI();
+  return true;
+}
+
+function exitDualPresenterView({ keepSlideshowRunning = true } = {}) {
+  if (isPresentationWindow) return false;
+  flushPendingNotesSaves();
+  dualPresenterViewActive = false;
+  document.body.classList.remove("dual-presenter-view");
+  presenterTopBar?.classList.add("hidden");
+  presenterSidePane?.classList.add("hidden");
+  presenterStageControls?.classList.add("hidden");
+  presenterFilmstrip?.classList.add("hidden");
+  pvBlankedNotice?.classList.add("hidden");
+
+  if (!keepSlideshowRunning) {
+    pausePresenterTimer();
+  }
+  if (currentDeck?.slides?.[currentSlideIndex]) {
+    updateStageControls(currentDeck.slides[currentSlideIndex]);
+  }
+  updateDualScreenPresenceUI();
+  return true;
+}
+
+function toggleDualPresenterView() {
+  if (isPresentationWindow) return false;
+  if (dualPresenterViewActive) {
+    return exitDualPresenterView({ keepSlideshowRunning: true });
+  }
+  return enterDualPresenterView({ startTimer: true });
+}
+
+async function launchAudienceWindowForPresenter() {
+  if (isPresentationWindow) return;
+  if (presentationWindowRef && !presentationWindowRef.closed) {
+    try {
+      presentationWindowRef.focus?.();
+      presentationWindowRef.postMessage({ type: "REQUEST_FULLSCREEN" }, "*");
+    } catch {}
+    broadcastSlideshowSync("SYNC_STATE");
+    return;
+  }
+
+  // Try to locate a secondary display via Window Management API or screen.isExtended
+  let secondaryScreen = null;
+  if (typeof window.getScreenDetails === "function") {
+    try {
+      const screenDetails = await window.getScreenDetails();
+      if (screenDetails?.screens?.length > 1) {
+        secondaryScreen =
+          screenDetails.screens.find((s) => s !== screenDetails.currentScreen) ||
+          screenDetails.screens.find((s) => !s.isPrimary) ||
+          screenDetails.screens[1];
+      }
+    } catch {}
+  }
+  if (!secondaryScreen && window.screen?.isExtended) {
+    secondaryScreen = {
+      availLeft: window.screen.availWidth,
+      availTop: 0,
+      availWidth: window.screen.availWidth,
+      availHeight: window.screen.availHeight
+    };
+  }
+
+  // Even if browser doesn't expose isExtended (e.g. Safari/AirPlay), still open a clean synced audience popup window
+  const left = secondaryScreen?.availLeft ?? secondaryScreen?.left ?? 80;
+  const top = secondaryScreen?.availTop ?? secondaryScreen?.top ?? 60;
+  const width = secondaryScreen?.availWidth ?? secondaryScreen?.width ?? Math.min(1280, window.screen?.availWidth || 1280);
+  const height = secondaryScreen?.availHeight ?? secondaryScreen?.height ?? Math.min(720, window.screen?.availHeight || 720);
+  const features = `popup=yes,left=${left},top=${top},width=${width},height=${height},menubar=no,toolbar=no,location=no,status=no,resizable=yes`;
+  const presentationUrl = `${window.location.origin}${window.location.pathname}?presentation=1&fullscreen=1&deck=${encodeURIComponent(currentDeck?.id || "")}&slide=${currentSlideIndex}`;
+
+  presentationWindowRef = window.open(presentationUrl, "VibeDeckPresentationWindow", features);
+  if (presentationWindowRef) {
+    startSlideshowTracking();
+    setSlideshowButtonActive(true);
+    setAudienceWindowConnected(true);
+    startPresenterTimer();
+
+    const triggerChildFullscreen = () => {
+      try {
+        if (presentationWindowRef && !presentationWindowRef.closed) {
+          presentationWindowRef.postMessage({ type: "REQUEST_FULLSCREEN" }, "*");
+        }
+      } catch {}
+    };
+
+    presentationWindowRef.addEventListener?.("load", async () => {
+      triggerChildFullscreen();
+      if (secondaryScreen) {
+        try {
+          if (presentationWindowRef.document?.documentElement?.requestFullscreen) {
+            await presentationWindowRef.document.documentElement.requestFullscreen({ screen: secondaryScreen });
+          }
+        } catch {}
+      }
+      broadcastSlideshowSync("SYNC_STATE");
+    });
+
+    setTimeout(() => broadcastSlideshowSync("SYNC_STATE"), 400);
+    setTimeout(() => broadcastSlideshowSync("SYNC_STATE"), 1000);
+
+    const closeWatcher = setInterval(() => {
+      if (!presentationWindowRef || presentationWindowRef.closed) {
+        clearInterval(closeWatcher);
+        presentationWindowRef = null;
+        setSlideshowButtonActive(false);
+        setAudienceWindowConnected(false);
+        setAudienceBlankMode("none", { broadcast: false });
+        stopSlideshowTracking({ finishSession: true });
+      }
+    }, 1000);
+  }
+}
+
+function initDualScreenPresenterView() {
+  if (isPresentationWindow) return;
+
+  try {
+    presenterAutoOpenOnDualScreen = localStorage.getItem(PRESENTER_AUTO_OPEN_KEY) === "1";
+    const savedFont = Number.parseInt(localStorage.getItem(PRESENTER_NOTES_FONT_KEY) || "18", 10);
+    if (Number.isFinite(savedFont)) presenterNotesFontSize = clamp(savedFont, 13, 32);
+    const savedFilmstrip = localStorage.getItem(PRESENTER_FILMSTRIP_KEY);
+    if (savedFilmstrip === "0") presenterFilmstripVisible = false;
+  } catch {}
+
+  setPresenterAutoOpenPreference(presenterAutoOpenOnDualScreen);
+  setPresenterNotesFontSize(presenterNotesFontSize);
+  setPresenterFilmstripVisible(presenterFilmstripVisible);
+  detectExternalDisplay();
+
+  // Monitor external screen connect/disconnect when supported by Chromium
+  try {
+    window.screen?.addEventListener?.("change", () => {
+      detectExternalDisplay();
+    });
+  } catch {}
+
+  // Probe for an already-open synced audience display after channels finish initializing
+  setTimeout(() => {
+    if (!isPresentationWindow && slideshowChannel) {
+      broadcastSlideshowMessage({ type: "PING_PRESENTATION" });
+    }
+  }, 180);
+}
+
 function isSlideshowActive() {
   const hasExtWindow = Boolean(presentationWindowRef && !presentationWindowRef.closed);
   const isFS = Boolean(document.fullscreenElement || document.webkitIsFullScreen);
@@ -5804,6 +6917,9 @@ function isSlideshowActive() {
 
 async function stopSlideshow() {
   if (isPresentationWindow) return;
+
+  // Clear audience blackout state
+  setAudienceBlankMode("none", { broadcast: true });
 
   // 1. Close secondary presentation window on extended screen if open
   if (presentationWindowRef) {
@@ -5816,6 +6932,7 @@ async function stopSlideshow() {
     }
     presentationWindowRef = null;
   }
+  setAudienceWindowConnected(false);
 
   // Broadcast presentation closed and close command to ensure presentation window closes
   try {
@@ -5828,7 +6945,12 @@ async function stopSlideshow() {
   // 2. Stop live analytics tracking and finalize session
   await stopSlideshowTracking({ finishSession: true });
 
-  // 3. Exit fullscreen if the main presenter window was in fullscreen
+  // 3. Exit dual-screen Presenter View cleanly when ending slideshow
+  if (dualPresenterViewActive) {
+    exitDualPresenterView({ keepSlideshowRunning: false });
+  }
+
+  // 4. Exit fullscreen if the main presenter window was in fullscreen
   if (document.fullscreenElement || document.webkitIsFullScreen) {
     try {
       if (document.exitFullscreen) {
@@ -5839,7 +6961,7 @@ async function stopSlideshow() {
     } catch (_) {}
   }
 
-  // 4. Reset the slideshow button to inactive green play state
+  // 5. Reset the slideshow button to inactive green play state
   setSlideshowButtonActive(false);
 }
 
@@ -5923,6 +7045,17 @@ async function startSlideshow() {
 
     if (presentationWindowRef) {
       setSlideshowButtonActive(true);
+      isExternalDisplayDetected = true;
+      setAudienceWindowConnected(true);
+      resetPresenterTimer();
+      startPresenterTimer();
+
+      if (presenterAutoOpenOnDualScreen && !dualPresenterViewActive) {
+        enterDualPresenterView({ startTimer: true });
+      } else {
+        dualScreenBannerDismissed = false;
+        updateDualScreenPresenceUI();
+      }
 
       const triggerChildFullscreen = () => {
         try {
@@ -5964,6 +7097,8 @@ async function startSlideshow() {
           clearInterval(closeWatcher);
           presentationWindowRef = null;
           setSlideshowButtonActive(false);
+          setAudienceWindowConnected(false);
+          setAudienceBlankMode("none", { broadcast: false });
           stopSlideshowTracking({ finishSession: true });
         }
       }, 1000);
@@ -5989,6 +7124,7 @@ async function init() {
   initVisualImpairmentMode();
   initSettingsDropdown();
   initMlpExport();
+  initDualScreenPresenterView();
   initSlideshowSync();
   setupEventListeners();
   initWelcomeModal();
@@ -6203,7 +7339,9 @@ async function loadDeck(deckId, initialSlideIndex = 0) {
     if (!response.ok) throw new Error(`Deck ${deckId} could not be loaded.`);
     const loadedDeck = await response.json();
     if (loadSessionToken !== deckSessionToken) return;
+    flushPendingNotesSaves();
     currentDeck = loadedDeck;
+    hydrateDeckNotes(currentDeck);
     answerStates = {};
     answerRevealOrder = {};
     activeInteractiveStateByUrl = {};
@@ -6249,6 +7387,9 @@ async function loadDeck(deckId, initialSlideIndex = 0) {
     progressBar.setAttribute("aria-valuemax", String(currentDeck.totalSlides));
 
     renderThumbnails();
+    if (!isPresentationWindow) {
+      renderPresenterFilmstrip();
+    }
     const safeSlideIndex = Math.min(
       Math.max(0, initialSlideIndex),
       (currentDeck.slides?.length || 1) - 1
@@ -6350,6 +7491,10 @@ function getRagStatus(cognitiveGuide) {
 
 function renderSlide(index) {
   if (!currentDeck || index < 0 || index >= currentDeck.slides.length) return;
+
+  if (index !== currentSlideIndex && !isPresentationWindow) {
+    flushPendingNotesSaves();
+  }
 
   if (slideAutoAdvanceTimer) {
     clearTimeout(slideAutoAdvanceTimer);
@@ -6506,6 +7651,7 @@ function renderSlide(index) {
   if (activeSidebarTab === "editor") renderComponentEditorPanel();
   renderSelectedTargetSummary();
   if (!isPresentationWindow) {
+    updatePresenterStageUI();
     broadcastSlideshowSync("SLIDE_CHANGE");
   }
 }
@@ -7156,6 +8302,10 @@ async function toggleHideSlide(index) {
   if (slideHiddenBadge && currentSlideIndex === index) {
     slideHiddenBadge.classList.toggle("hidden", !slide.hidden);
   }
+  if (!isPresentationWindow) {
+    renderPresenterFilmstrip();
+    updatePresenterStageUI();
+  }
 
   setSlideOrderFeedback("saving", '<span aria-hidden="true">⏳</span><span>Saving…</span>');
 
@@ -7205,7 +8355,9 @@ async function deleteSlide(index) {
     currentSlideIndex = currentDeck.slides.length - 1;
   }
 
+  syncLocalNotesCacheFromDeck(currentDeck);
   renderThumbnails();
+  if (!isPresentationWindow) renderPresenterFilmstrip();
   renderSlide(currentSlideIndex);
 
   setSlideOrderFeedback("saving", '<span aria-hidden="true">⏳</span><span>Deleting…</span>');
@@ -7243,7 +8395,12 @@ async function moveSlideOrder(fromIndex, toIndex) {
   const newActiveIndex = currentDeck.slides.indexOf(currentActiveSlide);
   currentSlideIndex = newActiveIndex >= 0 ? newActiveIndex : 0;
 
+  syncLocalNotesCacheFromDeck(currentDeck);
   renderThumbnails();
+  if (!isPresentationWindow) {
+    renderPresenterFilmstrip();
+    updatePresenterStageUI();
+  }
   updateActiveThumbnail(currentSlideIndex);
   if (currentSlideNum) currentSlideNum.textContent = String(currentSlideIndex + 1);
   if (totalSlidesNum) totalSlidesNum.textContent = String(currentDeck.slides.length);
@@ -8546,6 +9703,110 @@ function setupEventListeners() {
 
   startSlideshowBtn?.addEventListener("click", handleSlideshowToggle);
 
+  // Dual-Screen Presenter View & Persistent Notes Event Listeners
+  presenterViewBtn?.addEventListener("click", () => {
+    toggleDualPresenterView();
+  });
+  settingsPresenterViewBtn?.addEventListener("click", () => {
+    const sMenu = document.getElementById("settingsDropdownMenu");
+    const sBtn = document.getElementById("settingsDropdownBtn");
+    sMenu?.classList.add("hidden");
+    sBtn?.setAttribute("aria-expanded", "false");
+    sBtn?.classList.remove("active");
+    toggleDualPresenterView();
+  });
+  enterPresenterViewFromBannerBtn?.addEventListener("click", () => {
+    enterDualPresenterView({ startTimer: true });
+  });
+  dismissDualScreenBannerBtn?.addEventListener("click", () => {
+    dualScreenBannerDismissed = true;
+    dualScreenPromptBar?.classList.add("hidden");
+  });
+  dualScreenAutoCheckbox?.addEventListener("change", (event) => {
+    setPresenterAutoOpenPreference(Boolean(event.target.checked));
+  });
+  pvAutoOpenCheckbox?.addEventListener("change", (event) => {
+    setPresenterAutoOpenPreference(Boolean(event.target.checked));
+  });
+  pvExitPresenterViewBtn?.addEventListener("click", () => {
+    exitDualPresenterView({ keepSlideshowRunning: true });
+  });
+  pvEndSlideshowBtn?.addEventListener("click", () => {
+    stopSlideshow();
+  });
+  pvLaunchAudienceBtn?.addEventListener("click", () => {
+    launchAudienceWindowForPresenter();
+  });
+  pvBlackScreenBtn?.addEventListener("click", () => {
+    toggleAudienceBlankMode("black");
+  });
+  pvBlankedNotice?.addEventListener("click", () => {
+    setAudienceBlankMode("none", { broadcast: true });
+  });
+  pvFilmstripToggleBtn?.addEventListener("click", () => {
+    setPresenterFilmstripVisible(!presenterFilmstripVisible);
+  });
+  pvTimerToggleBtn?.addEventListener("click", () => {
+    togglePresenterTimer();
+  });
+  pvTimerResetBtn?.addEventListener("click", () => {
+    resetPresenterTimer();
+  });
+  pvPrevSlideBtn?.addEventListener("click", goToPreviousSlide);
+  pvNextSlideBtn?.addEventListener("click", goToNextSlide);
+  pvNextSlidePreviewBtn?.addEventListener("click", advanceFromNextPreviewCard);
+
+  pvNotesFontDecBtn?.addEventListener("click", () => {
+    setPresenterNotesFontSize(presenterNotesFontSize - 2);
+  });
+  pvNotesFontIncBtn?.addEventListener("click", () => {
+    setPresenterNotesFontSize(presenterNotesFontSize + 2);
+  });
+  pvReadNotesBtn?.addEventListener("click", toggleReadPresenterNotesAloud);
+
+  presenterNotesTextarea?.addEventListener("input", (event) => {
+    handlePresenterNotesInput(event.target.value, presenterNotesTextarea);
+  });
+  presenterNotesTextarea?.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      presenterNotesTextarea.blur?.();
+    }
+  });
+  presenterNotesTextarea?.addEventListener("blur", () => {
+    flushPendingNotesSaves();
+  });
+
+  normalNotesTextarea?.addEventListener("input", (event) => {
+    handlePresenterNotesInput(event.target.value, normalNotesTextarea);
+  });
+  normalNotesTextarea?.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      normalNotesTextarea.blur?.();
+    }
+  });
+  normalNotesTextarea?.addEventListener("blur", () => {
+    flushPendingNotesSaves();
+  });
+
+  normalNotesToggleBtn?.addEventListener("click", () => {
+    toggleNormalNotesDrawer();
+  });
+  normalNotesCloseBtn?.addEventListener("click", () => {
+    toggleNormalNotesDrawer(false);
+  });
+  normalNotesOpenPresenterBtn?.addEventListener("click", () => {
+    enterDualPresenterView({ startTimer: true });
+  });
+
+  document.querySelectorAll?.(".pv-cue-chip")?.forEach((chip) => {
+    chip.addEventListener("click", () => {
+      const cue = chip.getAttribute("data-note-cue") || "";
+      insertPresenterNoteCue(cue);
+    });
+  });
+
   document.addEventListener("fullscreenchange", updateFullscreenClass);
   document.addEventListener("webkitfullscreenchange", updateFullscreenClass);
 
@@ -8567,8 +9828,24 @@ function setupEventListeners() {
     }
   });
 
-  // Browser / window close: flush current dwell and finalize session
+  // Browser / window close: flush pending notes saves, current dwell and finalize session
   window.addEventListener("pagehide", () => {
+    if (!isPresentationWindow && presenterNotesPendingPayloads.size > 0) {
+      for (const [jobKey, payload] of presenterNotesPendingPayloads.entries()) {
+        if (presenterNotesSaveTimers.has(jobKey)) {
+          clearTimeout(presenterNotesSaveTimers.get(jobKey));
+          presenterNotesSaveTimers.delete(jobKey);
+        }
+        if (typeof navigator !== "undefined" && navigator.sendBeacon) {
+          const url = `/api/decks/${encodeURIComponent(payload.deckId)}/slides/${encodeURIComponent(payload.slideNumber)}/notes`;
+          navigator.sendBeacon(
+            url,
+            new Blob([JSON.stringify({ speakerNotes: payload.notesText })], { type: "application/json" })
+          );
+        }
+      }
+      presenterNotesPendingPayloads.clear();
+    }
     if (analyticsTracker.active) {
       if (analyticsTracker.slideEnterTime) {
         const now = Date.now();
@@ -8643,6 +9920,23 @@ function setupEventListeners() {
       return;
     }
 
+    if (event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey && event.key.toLowerCase() === "p") {
+      if (!isPresentationWindow) {
+        event.preventDefault();
+        toggleDualPresenterView();
+      }
+      return;
+    }
+
+    if (!event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey && !isPresentationWindow) {
+      const lowerKey = event.key.toLowerCase();
+      if ((lowerKey === "b" || lowerKey === "w") && (dualPresenterViewActive || isSlideshowActive())) {
+        event.preventDefault();
+        toggleAudienceBlankMode(lowerKey === "w" ? "white" : "black");
+        return;
+      }
+    }
+
     if (event.altKey && event.key.toLowerCase() === "p") {
       event.preventDefault();
       if (mlpModal && !mlpModal.classList.contains("hidden")) {
@@ -8702,6 +9996,12 @@ function setupEventListeners() {
       sBtn?.setAttribute("aria-expanded", "false");
       sBtn?.classList.remove("active");
       sBtn?.focus();
+    } else if (
+      event.key === "Escape" &&
+      dualPresenterViewActive &&
+      audienceBlankMode !== "none"
+    ) {
+      setAudienceBlankMode("none", { broadcast: true });
     } else if (
       event.key === "Escape" &&
       activeSidebarTab === "editor" &&

@@ -56,6 +56,7 @@ export async function extractPptxDeck(pptxPath, outputBaseDir, customDeckId = nu
     const relsEntry = entries.get(relsEntryName);
     
     let targetImage = null;
+    let targetNotesEntry = null;
     if (relsEntry) {
       const relsXml = await extractZipEntryToString(pptxPath, relsEntry);
       const relationshipTags = relsXml.match(/<Relationship\b[^>]*>/g) || [];
@@ -71,6 +72,26 @@ export async function extractPptxDeck(pptxPath, outputBaseDir, customDeckId = nu
       const imageTarget = imageRelationship?.match(/\bTarget="\.\.\/media\/([^"]+)"/)?.[1];
       if (imageTarget) {
         targetImage = `ppt/media/${imageTarget}`;
+      }
+
+      const notesRelationship = relationshipTags.find((tag) => {
+        const type = tag.match(/\bType="([^"]+)"/)?.[1] || "";
+        const target = tag.match(/\bTarget="([^"]+)"/)?.[1] || "";
+        return type.endsWith("/notesSlide") && /^\.\.\/notesSlides\/.+\.xml$/i.test(target);
+      });
+      const notesTarget = notesRelationship?.match(/\bTarget="\.\.\/notesSlides\/([^"]+)"/)?.[1];
+      if (notesTarget) {
+        targetNotesEntry = `ppt/notesSlides/${notesTarget}`;
+      }
+    }
+
+    let extractedSpeakerNotes = "";
+    if (targetNotesEntry && entries.has(targetNotesEntry)) {
+      try {
+        const notesXml = await extractZipEntryToString(pptxPath, entries.get(targetNotesEntry));
+        extractedSpeakerNotes = extractSpeakerNotesFromNotesXml(notesXml);
+      } catch {
+        extractedSpeakerNotes = "";
       }
     }
 
@@ -96,7 +117,10 @@ export async function extractPptxDeck(pptxPath, outputBaseDir, customDeckId = nu
         imageUrl,
         sourceMediaPath: targetImage,
         isInteractive: false,
-        interactiveType: null
+        interactiveType: null,
+        ...(extractedSpeakerNotes
+          ? { speakerNotes: extractedSpeakerNotes, notes: extractedSpeakerNotes }
+          : {})
       };
 
       const previousSlide = previousManifest?.slides?.find(
@@ -105,6 +129,12 @@ export async function extractPptxDeck(pptxPath, outputBaseDir, customDeckId = nu
           candidate.sourceMediaPath === targetImage ||
           candidate.number === slideNum
       );
+      const preservedNotes =
+        typeof previousSlide?.speakerNotes === "string" && previousSlide.speakerNotes.trim()
+          ? previousSlide.speakerNotes
+          : typeof previousSlide?.notes === "string" && previousSlide.notes.trim()
+            ? previousSlide.notes
+            : extractedSpeakerNotes;
       slides.push(
         previousSlide
           ? {
@@ -112,7 +142,10 @@ export async function extractPptxDeck(pptxPath, outputBaseDir, customDeckId = nu
               ...extractedSlide,
               // Preserve authored titles; the extractor's generic title is
               // only useful when no analysis or manual title exists.
-              title: previousSlide.title || extractedSlide.title
+              title: previousSlide.title || extractedSlide.title,
+              ...(preservedNotes
+                ? { speakerNotes: preservedNotes, notes: preservedNotes }
+                : {})
             }
           : extractedSlide
       );
@@ -146,6 +179,46 @@ export async function extractPptxDeck(pptxPath, outputBaseDir, customDeckId = nu
 
   console.log(`[PPTX Extractor] Successfully extracted ${slides.length} slides for ${deckId}`);
   return manifest;
+}
+
+function decodeXmlEntities(value) {
+  return String(value || "")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_m, dec) => String.fromCharCode(Number(dec)))
+    .replace(/&#x([0-9a-fA-F]+);/g, (_m, hex) => String.fromCharCode(Number.parseInt(hex, 16)));
+}
+
+export function extractSpeakerNotesFromNotesXml(notesXml) {
+  if (!notesXml || typeof notesXml !== "string") return "";
+  const shapes = notesXml.match(/<p:sp\b[\s\S]*?<\/p:sp>/g) || [];
+  const paragraphs = [];
+
+  for (const shape of shapes) {
+    // Skip slide-number placeholder shapes so page numbers aren't appended to notes
+    if (/<p:ph\b[^>]*\btype="sldNum"/i.test(shape)) continue;
+    const pBlocks = shape.match(/<a:p\b[\s\S]*?<\/a:p>/g) || [];
+    for (const pBlock of pBlocks) {
+      const textParts = [];
+      const tokenRegex = /<a:t\b[^>]*>([\s\S]*?)<\/a:t>|<a:br\b[^>]*\/>/g;
+      let match;
+      while ((match = tokenRegex.exec(pBlock)) !== null) {
+        if (match[1] !== undefined) {
+          textParts.push(decodeXmlEntities(match[1]));
+        } else {
+          textParts.push("\n");
+        }
+      }
+      const line = textParts.join("").trimEnd();
+      if (line.trim().length > 0) {
+        paragraphs.push(line);
+      }
+    }
+  }
+  return paragraphs.join("\n").trim();
 }
 
 function extractZipEntryToString(zipPath, entry) {
