@@ -61,7 +61,7 @@ if (webEmbedFrame) {
               practical: "quadrats",
               focusMode: true
             }, "*");
-          } catch (_) {}
+          } catch (_) { }
         }, 150);
       }
     }
@@ -262,8 +262,8 @@ const analyticsResetBtn = document.getElementById("analyticsResetBtn");
 const analyticsModalNotice = document.getElementById("analyticsModalNotice");
 const isPresentationWindow =
   typeof window !== "undefined" &&
-  window?.location?.search &&
-  typeof URLSearchParams !== "undefined"
+    window?.location?.search &&
+    typeof URLSearchParams !== "undefined"
     ? new URLSearchParams(window.location.search).get("presentation") === "1"
     : false;
 let slideshowChannel = null;
@@ -525,9 +525,9 @@ function setSelectedEditTarget(target, { rerenderPanel = true, focusInput = fals
       bounds,
       point: Number.isFinite(targetX) && Number.isFinite(targetY)
         ? {
-            x: roundPercent(clamp(targetX, bounds.x, bounds.x + bounds.w)),
-            y: roundPercent(clamp(targetY, bounds.y, bounds.y + bounds.h))
-          }
+          x: roundPercent(clamp(targetX, bounds.x, bounds.x + bounds.w)),
+          y: roundPercent(clamp(targetY, bounds.y, bounds.y + bounds.h))
+        }
         : targetPointFromBounds(bounds)
     };
   } else {
@@ -989,12 +989,12 @@ function updateStageControls(slide) {
       hasVideo
         ? "Video playback and stage controls"
         : synchronizedAnswers
-        ? "Synchronized question and answer build controls"
-        : hasBuilds && hasAnswers
-        ? "Build and answer controls"
-        : hasBuilds
-          ? "Progressive build controls"
-          : "Answer reveal controls"
+          ? "Synchronized question and answer build controls"
+          : hasBuilds && hasAnswers
+            ? "Build and answer controls"
+            : hasBuilds
+              ? "Progressive build controls"
+              : "Answer reveal controls"
     );
   }
   const minStep = buildSteps.length > 0 ? 1 : 0;
@@ -1197,11 +1197,11 @@ function playSlideVideo({ broadcast = true, currentTime = null } = {}) {
   if (Number.isFinite(currentTime) && Math.abs(slideVideo.currentTime - currentTime) > 0.3) {
     try {
       slideVideo.currentTime = currentTime;
-    } catch (_) {}
+    } catch (_) { }
   } else if (!Number.isFinite(currentTime) && activeEndTime !== null && slideVideo.currentTime >= activeEndTime - 0.05) {
     try {
       slideVideo.currentTime = activeStartTime;
-    } catch (_) {}
+    } catch (_) { }
   }
 
   const playPromise = slideVideo.play();
@@ -1250,7 +1250,7 @@ function pauseSlideVideo({ broadcast = true, currentTime = null } = {}) {
   if (Number.isFinite(currentTime)) {
     try {
       slideVideo.currentTime = currentTime;
-    } catch (_) {}
+    } catch (_) { }
   }
   updateVideoPlaybackStateUI(false);
   if (broadcast && !isPresentationWindow) {
@@ -1293,7 +1293,7 @@ function replaySlideVideo({ broadcast = true } = {}) {
   const startTime = Math.max(0, build?.startTime || 0);
   try {
     slideVideo.currentTime = startTime;
-  } catch (_) {}
+  } catch (_) { }
   playSlideVideo({ broadcast, currentTime: startTime });
   if (broadcast && !isPresentationWindow) {
     broadcastSlideshowMessage({
@@ -1345,7 +1345,7 @@ function handleVideoControlSyncMessage(data) {
         if (Math.abs(slideVideo.currentTime - data.currentTime) > 0.5) {
           slideVideo.currentTime = data.currentTime;
         }
-      } catch (_) {}
+      } catch (_) { }
     }
     slideVideo.classList.remove("playback-blocked");
     videoPlayFallback?.classList.add("hidden");
@@ -1354,7 +1354,7 @@ function handleVideoControlSyncMessage(data) {
       p.catch(() => {
         slideVideo.muted = true;
         slideVideo.volume = 0;
-        slideVideo.play().catch(() => {});
+        slideVideo.play().catch(() => { });
       });
     }
   } else if (action === "pause") {
@@ -1362,14 +1362,14 @@ function handleVideoControlSyncMessage(data) {
     if (Number.isFinite(data.currentTime)) {
       try {
         slideVideo.currentTime = data.currentTime;
-      } catch (_) {}
+      } catch (_) { }
     }
   } else if (action === "toggle") {
     if (slideVideo.paused) {
       slideVideo.play().catch(() => {
         slideVideo.muted = true;
         slideVideo.volume = 0;
-        slideVideo.play().catch(() => {});
+        slideVideo.play().catch(() => { });
       });
     } else {
       slideVideo.pause();
@@ -1380,17 +1380,17 @@ function handleVideoControlSyncMessage(data) {
     const startTime = Math.max(0, build?.startTime || Number(data.currentTime) || 0);
     try {
       slideVideo.currentTime = startTime;
-    } catch (_) {}
+    } catch (_) { }
     slideVideo.play().catch(() => {
       slideVideo.muted = true;
       slideVideo.volume = 0;
-      slideVideo.play().catch(() => {});
+      slideVideo.play().catch(() => { });
     });
   } else if (action === "seek") {
     if (Number.isFinite(data.currentTime)) {
       try {
         slideVideo.currentTime = data.currentTime;
-      } catch (_) {}
+      } catch (_) { }
     }
   }
 }
@@ -1619,7 +1619,7 @@ function showVideoBuild(slide, build) {
           slideVideo.pause();
           try {
             slideVideo.currentTime = endTime;
-          } catch (error) {}
+          } catch (error) { }
           updateVideoPlaybackStateUI(false);
           if (isPresentationWindow) broadcastVideoStateFromPresentation();
           if (currentSlideIndex === 0) {
@@ -1637,7 +1637,7 @@ function showVideoBuild(slide, build) {
           slideVideo.pause();
           try {
             slideVideo.currentTime = endTime;
-          } catch (error) {}
+          } catch (error) { }
           updateVideoPlaybackStateUI(false);
           if (isPresentationWindow) broadcastVideoStateFromPresentation();
           if (currentSlideIndex === 0) {
@@ -2098,8 +2098,8 @@ function applyViSettings() {
       viSettings.theme === "cyan-black"
         ? "vi-theme-cyan-black"
         : viSettings.theme === "cream-black"
-        ? "vi-theme-cream"
-        : "vi-theme-yellow-black";
+          ? "vi-theme-cream"
+          : "vi-theme-yellow-black";
     document.body.classList.add(themeClass);
 
     if (viSettings.fontScale === "large") {
@@ -3367,7 +3367,7 @@ function forwardInteractiveStateToFrame(data) {
       state: data.state,
       action: data.action
     }, "*");
-  } catch (_) {}
+  } catch (_) { }
 }
 
 function handleInteractiveSyncMessage(data) {
@@ -3419,7 +3419,7 @@ function handleInteractiveSyncMessage(data) {
               state: state,
               timestamp: Date.now()
             });
-          } catch (_) {}
+          } catch (_) { }
         }
       }
     }
@@ -3468,7 +3468,7 @@ function syncPlayerStateToFrame() {
       },
       "*"
     );
-  } catch (_) {}
+  } catch (_) { }
 }
 
 function initSlideshowSync() {
@@ -3500,13 +3500,13 @@ function initSlideshowSync() {
       } else if (event.data.type === "TOGGLE_FULLSCREEN") {
         if (!document.fullscreenElement && !document.webkitIsFullScreen) {
           if (document.documentElement.requestFullscreen) {
-            document.documentElement.requestFullscreen().catch(() => {});
+            document.documentElement.requestFullscreen().catch(() => { });
           } else if (document.documentElement.webkitRequestFullscreen) {
             document.documentElement.webkitRequestFullscreen();
           }
         } else {
           if (document.exitFullscreen) {
-            document.exitFullscreen().catch(() => {});
+            document.exitFullscreen().catch(() => { });
           } else if (document.webkitExitFullscreen) {
             document.webkitExitFullscreen();
           }
@@ -3536,7 +3536,7 @@ function initSlideshowSync() {
         if (parsed?.message && typeof parsed.message === "object") {
           handleSlideshowSyncMessage({ data: parsed.message });
         }
-      } catch (err) {}
+      } catch (err) { }
     }
   });
 
@@ -3575,14 +3575,14 @@ function broadcastSlideshowMessage(message) {
   if (presentationWindowRef && !presentationWindowRef.closed) {
     try {
       presentationWindowRef.postMessage(message, "*");
-    } catch (err) {}
+    } catch (err) { }
   }
 
   // 3. Direct postMessage to window.opener if in presentation window
   if (isPresentationWindow && window.opener && !window.opener.closed) {
     try {
       window.opener.postMessage(message, "*");
-    } catch (err) {}
+    } catch (err) { }
   }
 
   // 4. LocalStorage multi-window fallback
@@ -3591,7 +3591,7 @@ function broadcastSlideshowMessage(message) {
       message,
       t: Date.now()
     }));
-  } catch (err) {}
+  } catch (err) { }
 }
 
 function broadcastSlideshowSync(type = "SYNC_STATE", extra = {}) {
@@ -3646,7 +3646,7 @@ function handleSlideshowSyncMessage(event) {
               state: data.state,
               timestamp: data.timestamp || Date.now()
             });
-          } catch (_) {}
+          } catch (_) { }
         }
         break;
       }
@@ -3703,7 +3703,7 @@ function handleSlideshowSyncMessage(event) {
             if (Number.isFinite(data.videoCurrentTime)) {
               try {
                 slideVideo.currentTime = data.videoCurrentTime;
-              } catch (_) {}
+              } catch (_) { }
             }
             if (data.videoPlaying) {
               slideVideo.classList.remove("playback-blocked");
@@ -3711,7 +3711,7 @@ function handleSlideshowSyncMessage(event) {
               slideVideo.play().catch(() => {
                 slideVideo.muted = true;
                 slideVideo.volume = 0;
-                slideVideo.play().catch(() => {});
+                slideVideo.play().catch(() => { });
               });
             } else {
               slideVideo.pause();
@@ -3797,7 +3797,7 @@ function handleSlideshowSyncMessage(event) {
       case "CLOSE_PRESENTATION": {
         try {
           window.close();
-        } catch (_) {}
+        } catch (_) { }
         break;
       }
 
@@ -4184,7 +4184,7 @@ async function startSlideshowTracking() {
   analyticsTracker.heartbeatInterval = setInterval(sendAnalyticsHeartbeat, 2000);
 
   // Background fetch phase mapping
-  fetchDeckAnalyticsData(currentDeck.id).catch(() => {});
+  fetchDeckAnalyticsData(currentDeck.id).catch(() => { });
 }
 
 async function stopSlideshowTracking({ finishSession = true } = {}) {
@@ -4214,13 +4214,13 @@ async function stopSlideshowTracking({ finishSession = true } = {}) {
           deckId: analyticsTracker.deckId
         })
       });
-    } catch (_) {}
+    } catch (_) { }
 
     // Cloud Firestore session finish
     const bridge = typeof window !== "undefined" ? window.FirebaseBridge : null;
     if (bridge && bridge.isUserAuthorized && bridge.isUserAuthorized()) {
       const totalSec = Object.values(analyticsTracker.dwells || {}).reduce((a, b) => a + b, 0) / 1000;
-      bridge.finishFirestoreSession(analyticsTracker.sessionId, totalSec).catch(() => {});
+      bridge.finishFirestoreSession(analyticsTracker.sessionId, totalSec).catch(() => { });
     }
   }
 
@@ -4229,7 +4229,7 @@ async function stopSlideshowTracking({ finishSession = true } = {}) {
 
   // Invalidate cached analysis so next modal open pulls fresh DB records
   if (analyticsTracker.deckId) {
-    fetchDeckAnalyticsData(analyticsTracker.deckId).catch(() => {});
+    fetchDeckAnalyticsData(analyticsTracker.deckId).catch(() => { });
   }
 }
 
@@ -4266,7 +4266,7 @@ async function sendSlideDwell(slideNumber, dwellMs) {
         phaseKey
       })
     });
-  } catch (_) {}
+  } catch (_) { }
 
   // Cloud Firestore dwell sync
   const bridge = typeof window !== "undefined" ? window.FirebaseBridge : null;
@@ -4280,7 +4280,7 @@ async function sendSlideDwell(slideNumber, dwellMs) {
       lessonPhase: phaseKey || "direct_instruction",
       durationSeconds: Math.round(dwellMs) / 1000,
       totalSessionSeconds: totalSec
-    }).catch(() => {});
+    }).catch(() => { });
   }
 }
 
@@ -5067,11 +5067,10 @@ function renderPhaseCards(phases, totalDwellMs, isAllDecks = false) {
       ? ""
       : `
         <div class="phase-slides-list slide-ref-badges">
-          ${
-            (phase.slideNumbers || [])
-              .map((sNum) => `<span class="phase-slide-chip" title="Slide ${sNum}">Slide ${sNum}</span>`)
-              .join(" ") || '<span class="text-muted">No slides mapped</span>'
-          }
+          ${(phase.slideNumbers || [])
+        .map((sNum) => `<span class="phase-slide-chip" title="Slide ${sNum}">Slide ${sNum}</span>`)
+        .join(" ") || '<span class="text-muted">No slides mapped</span>'
+      }
         </div>
       `;
 
@@ -5634,8 +5633,8 @@ async function refreshAnalyticsModalViews(fullFetch = true) {
       chartSubheading.textContent = isTargetView
         ? "Reference curriculum stage allocation across all lesson sets"
         : (deckCount <= 1
-            ? `Stage distribution across ${sessCount} session${sessCount === 1 ? "" : "s"} in 1 recorded deck`
-            : `Cross-deck stage distribution across ${sessCount} sessions in ${deckCount} decks`);
+          ? `Stage distribution across ${sessCount} session${sessCount === 1 ? "" : "s"} in 1 recorded deck`
+          : `Cross-deck stage distribution across ${sessCount} sessions in ${deckCount} decks`);
     }
 
     const phases = (allData.phases || allData.phaseBreakdown || DEFAULT_STAGE_BENCHMARKS).map((p) => {
@@ -5941,7 +5940,7 @@ function writeLocalNotesMap(deckId, notesMap) {
   if (!deckId || typeof localStorage === "undefined") return;
   try {
     localStorage.setItem(getLocalNotesStorageKey(deckId), JSON.stringify(notesMap || {}));
-  } catch {}
+  } catch { }
 }
 
 function syncLocalNotesCacheFromDeck(deck) {
@@ -6034,7 +6033,7 @@ function hydrateDeckNotes(deck) {
           renderPresenterFilmstrip();
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }
 }
 
@@ -6235,7 +6234,7 @@ function setPresenterNotesFontSize(px) {
   }
   try {
     localStorage.setItem(PRESENTER_NOTES_FONT_KEY, String(presenterNotesFontSize));
-  } catch {}
+  } catch { }
 }
 
 function insertPresenterNoteCue(cueText) {
@@ -6258,7 +6257,7 @@ function insertPresenterNoteCue(cueText) {
   const caretPos = prefix.length + smartInsert.length;
   try {
     presenterNotesTextarea.setSelectionRange?.(caretPos, caretPos);
-  } catch {}
+  } catch { }
   handlePresenterNotesInput(updated, presenterNotesTextarea);
 }
 
@@ -6545,7 +6544,7 @@ function scrollActiveFilmstripItemIntoView() {
     if (idx === currentSlideIndex && typeof el.scrollIntoView === "function") {
       try {
         el.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
-      } catch {}
+      } catch { }
     }
   });
 }
@@ -6557,7 +6556,7 @@ function setPresenterFilmstripVisible(visible) {
   pvFilmstripToggleBtn?.setAttribute("aria-pressed", String(presenterFilmstripVisible));
   try {
     localStorage.setItem(PRESENTER_FILMSTRIP_KEY, presenterFilmstripVisible ? "1" : "0");
-  } catch {}
+  } catch { }
 }
 
 /* --- Audience Screen Blank (PowerPoint B / W) --- */
@@ -6610,7 +6609,7 @@ function setPresenterAutoOpenPreference(enabled) {
   if (dualScreenAutoCheckbox) dualScreenAutoCheckbox.checked = presenterAutoOpenOnDualScreen;
   try {
     localStorage.setItem(PRESENTER_AUTO_OPEN_KEY, presenterAutoOpenOnDualScreen ? "1" : "0");
-  } catch {}
+  } catch { }
 }
 
 function detectExternalDisplay() {
@@ -6798,7 +6797,7 @@ async function launchAudienceWindowForPresenter() {
     try {
       presentationWindowRef.focus?.();
       presentationWindowRef.postMessage({ type: "REQUEST_FULLSCREEN" }, "*");
-    } catch {}
+    } catch { }
     broadcastSlideshowSync("SYNC_STATE");
     return;
   }
@@ -6814,7 +6813,7 @@ async function launchAudienceWindowForPresenter() {
           screenDetails.screens.find((s) => !s.isPrimary) ||
           screenDetails.screens[1];
       }
-    } catch {}
+    } catch { }
   }
   if (!secondaryScreen && window.screen?.isExtended) {
     secondaryScreen = {
@@ -6845,7 +6844,7 @@ async function launchAudienceWindowForPresenter() {
         if (presentationWindowRef && !presentationWindowRef.closed) {
           presentationWindowRef.postMessage({ type: "REQUEST_FULLSCREEN" }, "*");
         }
-      } catch {}
+      } catch { }
     };
 
     presentationWindowRef.addEventListener?.("load", async () => {
@@ -6855,7 +6854,7 @@ async function launchAudienceWindowForPresenter() {
           if (presentationWindowRef.document?.documentElement?.requestFullscreen) {
             await presentationWindowRef.document.documentElement.requestFullscreen({ screen: secondaryScreen });
           }
-        } catch {}
+        } catch { }
       }
       broadcastSlideshowSync("SYNC_STATE");
     });
@@ -6885,7 +6884,7 @@ function initDualScreenPresenterView() {
     if (Number.isFinite(savedFont)) presenterNotesFontSize = clamp(savedFont, 13, 32);
     const savedFilmstrip = localStorage.getItem(PRESENTER_FILMSTRIP_KEY);
     if (savedFilmstrip === "0") presenterFilmstripVisible = false;
-  } catch {}
+  } catch { }
 
   setPresenterAutoOpenPreference(presenterAutoOpenOnDualScreen);
   setPresenterNotesFontSize(presenterNotesFontSize);
@@ -6897,7 +6896,7 @@ function initDualScreenPresenterView() {
     window.screen?.addEventListener?.("change", () => {
       detectExternalDisplay();
     });
-  } catch {}
+  } catch { }
 
   // Probe for an already-open synced audience display after channels finish initializing
   setTimeout(() => {
@@ -6937,10 +6936,10 @@ async function stopSlideshow() {
   // Broadcast presentation closed and close command to ensure presentation window closes
   try {
     broadcastSlideshowMessage({ type: "CLOSE_PRESENTATION" });
-  } catch (_) {}
+  } catch (_) { }
   try {
     broadcastSlideshowMessage({ type: "PRESENTATION_CLOSED" });
-  } catch (_) {}
+  } catch (_) { }
 
   // 2. Stop live analytics tracking and finalize session
   await stopSlideshowTracking({ finishSession: true });
@@ -6954,11 +6953,11 @@ async function stopSlideshow() {
   if (document.fullscreenElement || document.webkitIsFullScreen) {
     try {
       if (document.exitFullscreen) {
-        await document.exitFullscreen().catch(() => {});
+        await document.exitFullscreen().catch(() => { });
       } else if (document.webkitExitFullscreen) {
         document.webkitExitFullscreen();
       }
-    } catch (_) {}
+    } catch (_) { }
   }
 
   // 5. Reset the slideshow button to inactive green play state
@@ -7063,7 +7062,7 @@ async function startSlideshow() {
             presentationWindowRef.focus?.();
             presentationWindowRef.postMessage({ type: "REQUEST_FULLSCREEN" }, "*");
           }
-        } catch (_) {}
+        } catch (_) { }
       };
 
       // Staged triggering to ensure the child window receives activation/message
@@ -7076,7 +7075,7 @@ async function startSlideshow() {
           if (presentationWindowRef.document?.documentElement?.requestFullscreen) {
             await presentationWindowRef.document.documentElement.requestFullscreen({ screen: secondaryScreen });
           }
-        } catch (_) {}
+        } catch (_) { }
         broadcastSlideshowSync("SYNC_STATE");
         setTimeout(triggerChildFullscreen, 100);
       });
@@ -7110,7 +7109,7 @@ async function startSlideshow() {
   if (!document.fullscreenElement && !document.webkitIsFullScreen) {
     setSlideshowButtonActive(true);
     if (document.documentElement.requestFullscreen) {
-      document.documentElement.requestFullscreen().catch(() => {});
+      document.documentElement.requestFullscreen().catch(() => { });
     } else if (document.documentElement.webkitRequestFullscreen) {
       document.documentElement.webkitRequestFullscreen();
     }
@@ -7167,7 +7166,7 @@ function renderSlideSetsCards() {
       currentSlideSetId = set.id;
       try {
         localStorage.setItem("vibe_deck_current_set", set.id);
-      } catch {}
+      } catch { }
       populateLessonsForSlideSet(set.id);
       if (deckSelect?.value) {
         loadDeck(deckSelect.value);
@@ -7380,7 +7379,7 @@ async function loadDeck(deckId, initialSlideIndex = 0) {
       localStorage.setItem("vibe_deck_current_deck", currentDeck.id);
       if (currentSlideSetId)
         localStorage.setItem("vibe_deck_current_set", currentSlideSetId);
-    } catch {}
+    } catch { }
 
     totalSlidesNum.textContent = currentDeck.totalSlides;
     slideCountBadge.textContent = `${currentDeck.totalSlides} slides`;
@@ -7624,19 +7623,19 @@ function renderSlide(index) {
     cognitiveTimeText.textContent = `~${slide.cognitiveGuide.timeGuideDisplay}`;
     vciPill.textContent = `VCI: ${slide.cognitiveGuide.vciScore}`;
     if (cognitiveBadge) {
-        cognitiveBadge.setAttribute(
-          "title",
-          `Cognitive Load: ${rag.label} (~${slide.cognitiveGuide.timeGuideDisplay}, VCI: ${slide.cognitiveGuide.vciScore}). Click for full breakdown.`
-        );
+      cognitiveBadge.setAttribute(
+        "title",
+        `Cognitive Load: ${rag.label} (~${slide.cognitiveGuide.timeGuideDisplay}, VCI: ${slide.cognitiveGuide.vciScore}). Click for full breakdown.`
+      );
     }
   } else {
     cognitiveTimeText.textContent = "~30–45s";
     vciPill.textContent = "VCI: 5.0";
     if (cognitiveBadge) {
-        cognitiveBadge.setAttribute(
-          "title",
-          "View academic cognitive load & processing time analysis"
-        );
+      cognitiveBadge.setAttribute(
+        "title",
+        "View academic cognitive load & processing time analysis"
+      );
     }
   }
 
@@ -8873,12 +8872,12 @@ function renderVersionHistoryOptions(slide) {
     slide.history && slide.history.length > 0
       ? slide.history
       : [
-          {
-            id: "original",
-            label: "Original Slide Image",
-            imageUrl: slide.originalImageUrl || slide.imageUrl
-          }
-        ];
+        {
+          id: "original",
+          label: "Original Slide Image",
+          imageUrl: slide.originalImageUrl || slide.imageUrl
+        }
+      ];
 
   versionSelect.innerHTML = history
     .map(
@@ -8988,9 +8987,9 @@ function moveEditPointerInteraction(event) {
       point:
         mode === "move"
           ? {
-              x: originalTarget.point.x + (bounds.x - original.x),
-              y: originalTarget.point.y + (bounds.y - original.y)
-            }
+            x: originalTarget.point.x + (bounds.x - original.x),
+            y: originalTarget.point.y + (bounds.y - original.y)
+          }
           : originalTarget.point
     },
     { rerenderPanel: false }
@@ -9116,15 +9115,15 @@ function openCognitiveModal() {
       <h4>Research foundations</h4>
       <ul class="reference-list">
         ${guide.academicReferences
-          .map(
-            (reference) => `
+      .map(
+        (reference) => `
               <li class="reference-item">
                 <strong>${escapeHtml(reference.citation)}</strong>
                 <span>${escapeHtml(reference.relevance)}</span>
               </li>
             `
-          )
-          .join("")}
+      )
+      .join("")}
       </ul>
     </div>
   `;
@@ -9344,7 +9343,7 @@ function setupEventListeners() {
             body: JSON.stringify({ versionId, imageUrl })
           }
         );
-        
+
         let data = {};
         const contentType = res.headers.get("content-type") || "";
         if (contentType.includes("application/json")) {
@@ -9386,8 +9385,8 @@ function setupEventListeners() {
       const slide = currentDeck.slides[currentSlideIndex];
       const protectedVideoBuilds = Array.isArray(slide.progressiveBuilds)
         ? slide.progressiveBuilds
-            .filter(isVideoMediaEntry)
-            .map((build) => ({ ...build }))
+          .filter(isVideoMediaEntry)
+          .map((build) => ({ ...build }))
         : [];
       try {
         clearSequenceBtn.disabled = true;
@@ -9688,13 +9687,13 @@ function setupEventListeners() {
   fullscreenBtn?.addEventListener("click", () => {
     if (!document.fullscreenElement && !document.webkitIsFullScreen) {
       if (document.documentElement.requestFullscreen) {
-        document.documentElement.requestFullscreen().catch(() => {});
+        document.documentElement.requestFullscreen().catch(() => { });
       } else if (document.documentElement.webkitRequestFullscreen) {
         document.documentElement.webkitRequestFullscreen();
       }
     } else {
       if (document.exitFullscreen) {
-        document.exitFullscreen().catch(() => {});
+        document.exitFullscreen().catch(() => { });
       } else if (document.webkitExitFullscreen) {
         document.webkitExitFullscreen();
       }
