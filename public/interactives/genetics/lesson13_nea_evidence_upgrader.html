@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Activity 4: NEA Paragraph Upgrader &amp; OCR Hinge Check (PO4, P8, P9, M5)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --u: min(calc(100vw / 1920), calc(100vh / 1080));
+      --navy: #0f2942;
+      --teal: #0891b2;
+      --emerald: #059669;
+      --emerald-bg: #ecfdf5;
+      --amber: #d97706;
+      --amber-bg: #fffbeb;
+      --indigo: #4f46e5;
+      --indigo-bg: #eef2ff;
+      --rose: #dc2626;
+      --rose-bg: #fef2f2;
+      --slate-600: #475569;
+      --border: rgba(15, 41, 66, 0.13);
+      --shadow: 0 10px 28px rgba(15, 41, 66, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--navy);
+      background:
+        radial-gradient(circle at 12% 18%, rgba(254, 226, 214, 0.72) 0%, transparent 48%),
+        radial-gradient(circle at 88% 82%, rgba(186, 230, 253, 0.75) 0%, transparent 52%),
+        linear-gradient(125deg, #fdf3ed 0%, #f4f8fc 48%, #d9effc 100%);
+      user-select: none;
+    }
+
+    .shell {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding: calc(18 * var(--u)) calc(34 * var(--u)) calc(15 * var(--u));
+      gap: calc(13 * var(--u));
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: calc(14 * var(--u));
+      flex-shrink: 0;
+    }
+
+    .eyebrow-row {
+      display: flex;
+      align-items: center;
+      gap: calc(8 * var(--u));
+      margin-bottom: calc(3 * var(--u));
+      flex-wrap: nowrap;
+    }
+
+    .badge {
+      padding: calc(3 * var(--u)) calc(12 * var(--u));
+      border-radius: 999px;
+      font-size: calc(14 * var(--u));
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .b-po4 { background: #e0f2fe; color: #075985; border: 1px solid #7dd3fc; }
+    .b-merit { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+
+    h1 {
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: calc(39 * var(--u));
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: var(--navy);
+      line-height: 1.08;
+      white-space: nowrap;
+    }
+
+    .tabs {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1.5px solid rgba(15, 41, 66, 0.16);
+      border-radius: 999px;
+      padding: calc(3 * var(--u));
+    }
+
+    .tab-btn {
+      font-family: inherit;
+      border: none;
+      background: transparent;
+      color: var(--slate-600);
+      font-size: calc(18 * var(--u));
+      font-weight: 700;
+      padding: calc(7 * var(--u)) calc(18 * var(--u));
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .tab-btn.active {
+      background: var(--navy);
+      color: #fff;
+    }
+
+    .panel {
+      flex: 1;
+      min-height: 0;
+      display: none;
+    }
+
+    .panel.active {
+      display: grid;
+      gap: calc(22 * var(--u));
+    }
+
+    /* PANEL 1: PARAGRAPH UPGRADER */
+    #panelUpgrader.active {
+      grid-template-columns: 1.38fr 0.92fr;
+    }
+
+    .left-stack {
+      display: flex;
+      flex-direction: column;
+      gap: calc(13 * var(--u));
+      min-height: 0;
+    }
+
+    .case-tabs {
+      display: flex;
+      gap: calc(10 * var(--u));
+      flex-wrap: nowrap;
+      flex-shrink: 0;
+    }
+
+    .case-pill {
+      font-family: inherit;
+      padding: calc(8 * var(--u)) calc(17 * var(--u));
+      border-radius: calc(10 * var(--u));
+      border: 1.5px solid rgba(15, 41, 66, 0.15);
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--navy);
+      font-size: calc(18 * var(--u));
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .case-pill.active {
+      background: var(--navy);
+      color: #fff;
+      border-color: var(--navy);
+    }
+
+    .draft-card {
+      background: rgba(255, 255, 255, 0.96);
+      border-radius: calc(16 * var(--u));
+      border: 2px solid var(--border);
+      padding: calc(18 * var(--u)) calc(24 * var(--u));
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: calc(8 * var(--u));
+      flex-shrink: 0;
+    }
+
+    .draft-card.weak { border-left: calc(7 * var(--u)) solid #94a3b8; }
+    .draft-card.upgraded {
+      flex: 1;
+      min-height: 0;
+      border-left: calc(7 * var(--u)) solid var(--amber);
+      border-color: #f59e0b;
+      overflow-y: auto;
+      justify-content: flex-start;
+    }
+
+    .card-kicker {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: calc(16 * var(--u));
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .weak-quote {
+      font-size: calc(25 * var(--u));
+      font-weight: 600;
+      color: #334155;
+      font-style: italic;
+      line-height: 1.32;
+    }
+
+    .upgraded-para {
+      font-size: calc(29.5 * var(--u));
+      line-height: 1.44;
+      color: var(--navy);
+      font-weight: 500;
+      margin: auto 0;
+    }
+
+    .hl {
+      padding: calc(2 * var(--u)) calc(6 * var(--u));
+      border-radius: calc(6 * var(--u));
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .hl.hidden-seg {
+      background: #e2e8f0;
+      color: transparent;
+      user-select: none;
+      filter: blur(4px);
+    }
+
+    .hl.hidden-seg:hover {
+      background: #cbd5e1;
+    }
+
+    .hl.hl-clinical.shown { background: #d1fae5; color: #065f46; font-weight: 700; }
+    .hl.hl-context.shown { background: #fef3c7; color: #92400e; font-weight: 700; }
+    .hl.hl-framework.shown { background: #e0f2fe; color: #075985; font-weight: 700; }
+    .hl.hl-citation.shown { background: #eef2ff; color: #3730a3; font-weight: 700; }
+
+    /* Right Upgrade Controls */
+    .upgrade-panel {
+      background: rgba(255, 255, 255, 0.96);
+      border-radius: calc(18 * var(--u));
+      border: 2px solid var(--border);
+      box-shadow: var(--shadow);
+      padding: calc(18 * var(--u)) calc(22 * var(--u));
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: calc(10 * var(--u));
+      min-height: 0;
+    }
+
+    .upgrade-panel-top {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel-heading {
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: calc(26 * var(--u));
+      font-weight: 800;
+      margin-bottom: calc(4 * var(--u));
+      line-height: 1.12;
+    }
+
+    .panel-sub {
+      font-size: calc(16.5 * var(--u));
+      color: var(--slate-600);
+      margin-bottom: calc(10 * var(--u));
+      line-height: 1.28;
+    }
+
+    .layer-list {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: calc(10 * var(--u));
+    }
+
+    .layer-btn {
+      flex: 1;
+      text-align: left;
+      font-family: inherit;
+      padding: calc(12 * var(--u)) calc(16 * var(--u));
+      border-radius: calc(12 * var(--u));
+      border: 2px solid rgba(15, 41, 66, 0.14);
+      background: #f8fafc;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: calc(12 * var(--u));
+      transition: all 0.16s ease;
+    }
+
+    .layer-btn:hover { border-color: var(--teal); background: #fff; }
+    .layer-btn.active-clinical { border-color: var(--emerald); background: var(--emerald-bg); }
+    .layer-btn.active-context { border-color: var(--amber); background: var(--amber-bg); }
+    .layer-btn.active-framework { border-color: var(--teal); background: #ecfeff; }
+    .layer-btn.active-citation { border-color: var(--indigo); background: var(--indigo-bg); }
+
+    .layer-dot {
+      width: calc(28 * var(--u));
+      height: calc(28 * var(--u));
+      border-radius: calc(7 * var(--u));
+      border: 2px solid #94a3b8;
+      display: grid;
+      place-items: center;
+      font-size: calc(17 * var(--u));
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+
+    .layer-btn.active-clinical .layer-dot { background: var(--emerald); border-color: var(--emerald); color: #fff; }
+    .layer-btn.active-context .layer-dot { background: var(--amber); border-color: var(--amber); color: #fff; }
+    .layer-btn.active-framework .layer-dot { background: var(--teal); border-color: var(--teal); color: #fff; }
+    .layer-btn.active-citation .layer-dot { background: var(--indigo); border-color: var(--indigo); color: #fff; }
+
+    .layer-title {
+      font-size: calc(25 * var(--u));
+      font-weight: 800;
+      color: var(--navy);
+      line-height: 1.16;
+    }
+
+    .layer-desc {
+      font-size: calc(19.5 * var(--u));
+      color: var(--slate-600);
+      margin-top: calc(3 * var(--u));
+      line-height: 1.24;
+      font-weight: 500;
+    }
+
+    .po4-note {
+      margin-top: calc(10 * var(--u));
+      padding: calc(12 * var(--u)) calc(16 * var(--u));
+      border-radius: calc(12 * var(--u));
+      background: #f8fafc;
+      border: 1.5px solid rgba(15, 41, 66, 0.12);
+      font-size: calc(17.5 * var(--u));
+      line-height: 1.3;
+      color: var(--slate-600);
+      flex-shrink: 0;
+    }
+
+    .upgrade-actions {
+      display: flex;
+      gap: calc(10 * var(--u));
+      flex-shrink: 0;
+    }
+
+    .btn {
+      font-family: inherit;
+      flex: 1;
+      padding: calc(12 * var(--u)) calc(16 * var(--u));
+      border-radius: calc(11 * var(--u));
+      font-size: calc(18 * var(--u));
+      font-weight: 800;
+      cursor: pointer;
+      border: 1.5px solid rgba(15, 41, 66, 0.16);
+      background: #fff;
+      color: var(--navy);
+    }
+
+    .btn-gold { background: linear-gradient(135deg, #d97706, #f59e0b); color: #fff; border-color: #d97706; }
+
+    /* PANEL 2: OCR HINGE QUIZ */
+    #panelQuiz.active {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .hinge-card {
+      background: rgba(255, 255, 255, 0.96);
+      border-radius: calc(18 * var(--u));
+      border: 2px solid var(--border);
+      box-shadow: var(--shadow);
+      padding: calc(22 * var(--u)) calc(26 * var(--u));
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: calc(12 * var(--u));
+      min-height: 0;
+    }
+
+    .hinge-q {
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: calc(30 * var(--u));
+      font-weight: 800;
+      color: var(--navy);
+      line-height: 1.24;
+    }
+
+    .mcq-list {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: calc(10 * var(--u));
+    }
+
+    .mcq-opt {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      text-align: left;
+      font-family: inherit;
+      padding: calc(12 * var(--u)) calc(16 * var(--u));
+      border-radius: calc(11 * var(--u));
+      border: 1.5px solid rgba(15, 41, 66, 0.16);
+      background: #f8fafc;
+      color: var(--navy);
+      font-size: calc(22.5 * var(--u));
+      font-weight: 600;
+      line-height: 1.26;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .mcq-opt:hover { border-color: var(--teal); background: #f0f9ff; }
+    .mcq-opt.picked-correct { background: var(--emerald-bg); border-color: var(--emerald); color: #065f46; font-weight: 700; }
+    .mcq-opt.picked-wrong { background: var(--rose-bg); border-color: var(--rose); color: #991b1b; }
+    .mcq-opt.show-answer { box-shadow: 0 0 0 2px var(--emerald); }
+
+    .mcq-feedback {
+      font-size: calc(20.5 * var(--u));
+      line-height: 1.3;
+      padding: calc(12 * var(--u)) calc(16 * var(--u));
+      border-radius: calc(10 * var(--u));
+      background: rgba(15, 41, 66, 0.05);
+      color: var(--slate-600);
+      font-weight: 600;
+    }
+
+    .mcq-feedback.ok { background: var(--emerald-bg); color: #065f46; }
+    .mcq-feedback.no { background: var(--rose-bg); color: #991b1b; }
+
+    .footer-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: calc(16 * var(--u));
+      color: var(--slate-600);
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="header">
+      <div>
+        <div class="eyebrow-row">
+          <span class="badge b-po4">PO4 · Clinical Evidence &amp; Harvard Referencing</span>
+          <span class="badge b-merit">Pass → Merit Upgrade Lab</span>
+        </div>
+        <h1>NEA Paragraph Upgrader &amp; OCR Hinge Check</h1>
+      </div>
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab-btn active" id="tabUpgrader">1. Pass → Merit Upgrader</button>
+        <button type="button" class="tab-btn" id="tabQuiz">2. OCR Hinge Questions</button>
+      </div>
+    </header>
+
+    <!-- PANEL 1: PARAGRAPH UPGRADER -->
+    <main class="panel active" id="panelUpgrader">
+      <div class="left-stack">
+        <div class="case-tabs" id="caseTabs"></div>
+
+        <article class="draft-card weak">
+          <div class="card-kicker">
+            <span style="color:#64748b;">Initial Weak Draft (Capped at Basic Pass)</span>
+            <span id="weakCriterionBadge" class="badge b-po4"></span>
+          </div>
+          <p class="weak-quote" id="weakQuote"></p>
+        </article>
+
+        <article class="draft-card upgraded">
+          <div class="card-kicker">
+            <span style="color:#b45309;">Upgraded Clinical NEA Paragraph</span>
+            <span id="meterBadge" class="badge b-merit">0 / 4 Merit Layers Active</span>
+          </div>
+          <p class="upgraded-para" id="upgradedPara"></p>
+        </article>
+      </div>
+
+      <aside class="upgrade-panel">
+        <div class="upgrade-panel-top">
+          <h2 class="panel-heading">Toggle the 4 PO4 / Merit Layers</h2>
+          <p class="panel-sub">Ask learners which clinical detail is missing, then reveal each layer live on the board.</p>
+          <div class="layer-list" id="layerList"></div>
+          <div class="po4-note">
+            <strong style="color:var(--navy);display:block;margin-bottom:2px;">PO4 Harvard Referencing Quick-Check:</strong>
+            In-text citation matches bibliography · Synthesises NHS Genomics / ESHG / PMC / HDA · Keeps Ben (P8/P9) strictly separated from Family Context (M5).
+          </div>
+        </div>
+        <div class="upgrade-actions">
+          <button type="button" class="btn btn-gold" id="revealAllBtn">Reveal Full Merit Model</button>
+          <button type="button" class="btn" id="hideAllBtn">Hide Layers</button>
+        </div>
+      </aside>
+    </main>
+
+    <!-- PANEL 2: OCR HINGE QUIZ -->
+    <main class="panel" id="panelQuiz"></main>
+
+    <footer class="footer-bar">
+      <span><strong>Self-Audit before Exit Ticket:</strong> Does every paragraph cite NHS / GCRB / ESHG / PMC evidence and keep P8/P9 (Ben) distinct from M5 (whole family)?</span>
+      <span id="quizScoreFooter">Hinge Check Ready</span>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      const INTERACTIVE_ID = "lesson13_nea_evidence_upgrader";
+      const INTERACTIVE_URL = window.location.pathname;
+      const IS_PRESENTATION = new URLSearchParams(window.location.search).get("presentation") === "1";
+
+      const LAYERS = [
+        { key: "clinical", cls: "active-clinical", label: "1. Clinical & Genetic Precision", desc: "CAG repeats, 100% penetrance, striatal neurodegeneration, chorea" },
+        { key: "context", cls: "active-context", label: "2. Ben’s Case Study Specificity", desc: "Adoption at age 2, teaching identity, pregnant wife, 6yo & 3yo" },
+        { key: "framework", cls: "active-framework", label: "3. UK Governance & Ethics (ESHG/GCRB)", desc: "Non-directive autonomy, Right to an Open Future, HDA signposting" },
+        { key: "citation", cls: "active-citation", label: "4. Harvard Evidence Citation (PO4)", desc: "Synthesises NHS Genomics, ESHG & PMC systematic review data" }
+      ];
+
+      const DRAFTS = [
+        {
+          id: "d1",
+          tab: "Example 1: P9 Mental Health (Ben)",
+          criterion: "P9 · Patient Mental Health + PO4",
+          weak: "“Ben is sad about his diagnosis and worries about his job as a teacher, so the counsellor helps him feel better.”",
+          segments: [
+            { text: "Following diagnostic confirmation of " },
+            { layer: "clinical", text: "an expanded HTT allele (≥40 CAG repeats; 100% full penetrance with no curative therapy)" },
+            { text: ", Ben faces a uniquely severe psychological burden. " },
+            { layer: "context", text: "Because Ben was adopted at age 2 with no biological family history, the diagnosis triggers acute shock alongside workplace embarrassment from involuntary chorea in front of his students." },
+            { text: " Systematic review evidence demonstrates that " },
+            { layer: "citation", text: "Huntington’s disease drives significantly higher persistent clinical depression, hopelessness, and suicidal ideation than manageable cardiovascular or cancer genetic risks (PMC Systematic Review, 2023)." },
+            { text: " Consequently, " },
+            { layer: "framework", text: "GCRB/AHCS-registered counsellors prioritise post-test crisis safeguarding and urgent signposting to NHS clinical psychology and the Huntington’s Disease Association (HDA)." }
+          ]
+        },
+        {
+          id: "d2",
+          tab: "Example 2: M5 Whole-Family Context",
+          criterion: "M5 · Merit Family Context + PO4",
+          weak: "“Genetic counselling is helpful for Ben’s family because the counsellor talks to his wife and says they cannot test the kids yet.”",
+          segments: [
+            { text: "Beyond supporting Ben individually, genetic counselling delivers holistic benefits across the wider case study context. " },
+            { layer: "context", text: "The counsellor supports Ben’s pregnant wife through acute carer-burden anxiety, compensates for Ben’s missing biological pedigree, and facilitates non-blaming couple communication regarding their 50% autosomal dominant inheritance risk." },
+            { text: " In line with " },
+            { layer: "framework", text: "ESHG core competences and NHS ethical guidelines, counselling remains strictly non-directive when outlining prenatal options for the unborn child while deferring predictive testing for the 6-year-old and 3-year-old until age 18 to protect their ‘Right to an Open Future’." },
+            { text: " This " },
+            { layer: "clinical", text: "prevents childhood psychological harm from an untreatable adult-onset neurodegenerative condition" },
+            { text: " and connects the household to specialist family networks " },
+            { layer: "citation", text: "(NHS Genomics Education Programme, 2024; ESHG, 2023)." }
+          ]
+        }
+      ];
+
+      const HINGE_QUESTIONS = [
+        {
+          id: "hq1",
+          badge: "Hinge Check 1 · Critical NEA Scope Boundary",
+          question: "Under OCR Unit F172 marking guidance, what is the critical difference between achieving P8 (‘assist the patient’) and M5 (‘beneficial in the case study context’)?",
+          options: [
+            "P8 only requires naming a hospital, whereas M5 requires drawing a Punnett square.",
+            "P8 focuses strictly on how a genetic counsellor supports Ben alone, whereas M5 expands to explain benefits for Ben’s whole family context (pregnant wife, 6yo, 3yo, and unborn child).",
+            "P8 focuses on Ben’s children, whereas M5 focuses only on Ben’s biological parents.",
+            "There is no difference; both criteria assess identical content."
+          ],
+          correctIdx: 1,
+          explanation: "OCR explicitly differentiates ‘the patient’ (Ben alone: P8, P9) from ‘in the case study context’ (the whole family unit including his pregnant wife, 6-year-old, 3-year-old, and unborn baby: M5)."
+        },
+        {
+          id: "hq2",
+          badge: "Hinge Check 2 · PMC Mental Health Evidence (P9)",
+          question: "According to systematic review evidence, why does Huntington’s disease genetic testing produce a significantly higher persistent mental health burden than cardiovascular or cancer testing?",
+          options: [
+            "Because Huntington’s disease is inherited via mitochondrial DNA only.",
+            "Because full-penetrance HD (≥40 CAG repeats) combines near-certainty of progressive neurodegeneration with no curative therapy, triggering severe depression, hopelessness, and elevated suicidal ideation.",
+            "Because NHS PCR blood tests for HD take 5 years to process.",
+            "Because cardiovascular diseases have no genetic component."
+          ],
+          correctIdx: 1,
+          explanation: "Unlike actionable cardiovascular or cancer predispositions where lifestyle changes, screening, or prophylactic surgery lower risk, full-penetrance HD has no cure and causes progressive motor, cognitive, and psychiatric decline."
+        }
+      ];
+
+      let state = {
+        activeTab: "upgrader",
+        draftIdx: 0,
+        layers: { clinical: false, context: false, framework: false, citation: false },
+        quizPicks: {}
+      };
+
+      function broadcastState(action = "update") {
+        if (IS_PRESENTATION) return;
+        try {
+          window.parent?.postMessage({
+            type: "INTERACTIVE_STATE_UPDATE",
+            interactiveId: INTERACTIVE_ID,
+            interactiveUrl: INTERACTIVE_URL,
+            action,
+            state: {
+              activeTab: state.activeTab,
+              draftIdx: state.draftIdx,
+              layers: { ...state.layers },
+              quizPicks: { ...state.quizPicks }
+            },
+            timestamp: Date.now()
+          }, "*");
+        } catch (_) {}
+      }
+
+      window.addEventListener("message", (event) => {
+        const data = event.data;
+        if (!data || typeof data !== "object") return;
+        if (data.type === "APPLY_INTERACTIVE_STATE" && data.state) {
+          if (data.state.activeTab) state.activeTab = data.state.activeTab;
+          if (Number.isInteger(data.state.draftIdx)) state.draftIdx = data.state.draftIdx;
+          if (data.state.layers) state.layers = { ...state.layers, ...data.state.layers };
+          if (data.state.quizPicks) state.quizPicks = { ...data.state.quizPicks };
+          render();
+        }
+      });
+
+      function renderUpgrader() {
+        const draft = DRAFTS[state.draftIdx];
+        const tabsEl = document.getElementById("caseTabs");
+        tabsEl.innerHTML = "";
+        DRAFTS.forEach((d, idx) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = `case-pill ${idx === state.draftIdx ? "active" : ""}`;
+          b.textContent = d.tab;
+          b.addEventListener("click", () => {
+            state.draftIdx = idx;
+            render();
+            broadcastState("draft");
+          });
+          tabsEl.appendChild(b);
+        });
+
+        document.getElementById("weakCriterionBadge").textContent = draft.criterion;
+        document.getElementById("weakQuote").textContent = draft.weak;
+
+        const paraEl = document.getElementById("upgradedPara");
+        paraEl.innerHTML = draft.segments.map((seg) => {
+          if (!seg.layer) return `<span>${seg.text}</span>`;
+          const isOn = Boolean(state.layers[seg.layer]);
+          return `<span class="hl hl-${seg.layer} ${isOn ? "shown" : "hidden-seg"}" data-layer="${seg.layer}" title="Click to toggle layer">${seg.text}</span>`;
+        }).join("");
+
+        paraEl.querySelectorAll("[data-layer]").forEach((el) => {
+          el.addEventListener("click", () => {
+            const k = el.dataset.layer;
+            state.layers[k] = !state.layers[k];
+            render();
+            broadcastState("layer");
+          });
+        });
+
+        const activeCount = Object.values(state.layers).filter(Boolean).length;
+        document.getElementById("meterBadge").textContent = `${activeCount} / 4 Merit Layers Active`;
+
+        const listEl = document.getElementById("layerList");
+        listEl.innerHTML = "";
+        LAYERS.forEach((l) => {
+          const isOn = Boolean(state.layers[l.key]);
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `layer-btn ${isOn ? l.cls : ""}`;
+          btn.innerHTML = `
+            <span class="layer-dot">${isOn ? "✓" : "+"}</span>
+            <div>
+              <div class="layer-title">${l.label}</div>
+              <div class="layer-desc">${l.desc}</div>
+            </div>
+          `;
+          btn.addEventListener("click", () => {
+            state.layers[l.key] = !state.layers[l.key];
+            render();
+            broadcastState("layer");
+          });
+          listEl.appendChild(btn);
+        });
+      }
+
+      function renderQuiz() {
+        const panel = document.getElementById("panelQuiz");
+        panel.innerHTML = "";
+        let score = 0;
+
+        HINGE_QUESTIONS.forEach((hq) => {
+          const pick = state.quizPicks[hq.id];
+          const answered = pick !== undefined;
+          const isRight = pick === hq.correctIdx;
+          if (answered && isRight) score++;
+
+          const card = document.createElement("article");
+          card.className = "hinge-card";
+          card.innerHTML = `
+            <div>
+              <span class="badge b-po4" style="display:inline-block;margin-bottom:8px;">${hq.badge}</span>
+              <h2 class="hinge-q">${hq.question}</h2>
+            </div>
+            <div class="mcq-list">
+              ${hq.options.map((opt, idx) => {
+                let cls = "mcq-opt";
+                if (answered && pick === idx) cls += isRight ? " picked-correct" : " picked-wrong";
+                else if (answered && idx === hq.correctIdx) cls += " show-answer";
+                return `<button type="button" class="${cls}" data-qid="${hq.id}" data-idx="${idx}">${String.fromCharCode(65 + idx)}. ${opt}</button>`;
+              }).join("")}
+            </div>
+            <div class="mcq-feedback ${answered ? (isRight ? "ok" : "no") : ""}">
+              ${answered ? `${isRight ? "✓ Correct! " : "✗ Not quite — "}${hq.explanation}` : "Vote with mini-whiteboards or hands up (A–D), then click to reveal the OCR rationale."}
+            </div>
+          `;
+
+          card.querySelectorAll(".mcq-opt").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              state.quizPicks[btn.dataset.qid] = Number(btn.dataset.idx);
+              render();
+              broadcastState("quiz");
+            });
+          });
+
+          panel.appendChild(card);
+        });
+
+        document.getElementById("quizScoreFooter").textContent = `Hinge Score: ${score} / ${HINGE_QUESTIONS.length}`;
+      }
+
+      function render() {
+        const isUpgrader = state.activeTab === "upgrader";
+        document.getElementById("tabUpgrader").classList.toggle("active", isUpgrader);
+        document.getElementById("tabQuiz").classList.toggle("active", !isUpgrader);
+        document.getElementById("panelUpgrader").classList.toggle("active", isUpgrader);
+        document.getElementById("panelQuiz").classList.toggle("active", !isUpgrader);
+        renderUpgrader();
+        renderQuiz();
+      }
+
+      document.getElementById("tabUpgrader").addEventListener("click", () => {
+        state.activeTab = "upgrader";
+        render();
+        broadcastState("tab");
+      });
+
+      document.getElementById("tabQuiz").addEventListener("click", () => {
+        state.activeTab = "quiz";
+        render();
+        broadcastState("tab");
+      });
+
+      document.getElementById("revealAllBtn").addEventListener("click", () => {
+        LAYERS.forEach((l) => (state.layers[l.key] = true));
+        render();
+        broadcastState("reveal_all");
+      });
+
+      document.getElementById("hideAllBtn").addEventListener("click", () => {
+        LAYERS.forEach((l) => (state.layers[l.key] = false));
+        render();
+        broadcastState("hide_all");
+      });
+
+      try {
+        window.parent?.postMessage({
+          type: "REQUEST_INTERACTIVE_STATE",
+          interactiveId: INTERACTIVE_ID,
+          interactiveUrl: INTERACTIVE_URL
+        }, "*");
+      } catch (_) {}
+
+      render();
+    })();
+  </script>
+</body>
+</html>

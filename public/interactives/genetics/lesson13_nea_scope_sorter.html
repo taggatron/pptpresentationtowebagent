@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Activity 3: NEA Scope Triage — P8 vs P9 vs M5 Boundary Sorter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --u: min(calc(100vw / 1920), calc(100vh / 1080));
+      --navy: #0f2942;
+      --teal: #0891b2;
+      --emerald: #059669;
+      --emerald-bg: #ecfdf5;
+      --purple: #6d28d9;
+      --purple-bg: #f5f3ff;
+      --amber: #d97706;
+      --amber-bg: #fffbeb;
+      --rose: #dc2626;
+      --rose-bg: #fef2f2;
+      --slate-600: #475569;
+      --slate-500: #64748b;
+      --border: rgba(15, 41, 66, 0.13);
+      --shadow: 0 8px 24px rgba(15, 41, 66, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--navy);
+      background:
+        radial-gradient(circle at 12% 18%, rgba(254, 226, 214, 0.72) 0%, transparent 48%),
+        radial-gradient(circle at 88% 82%, rgba(186, 230, 253, 0.75) 0%, transparent 52%),
+        linear-gradient(125deg, #fdf3ed 0%, #f4f8fc 48%, #d9effc 100%);
+      user-select: none;
+    }
+
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 90;
+    }
+
+    .shell {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding: calc(18 * var(--u)) calc(32 * var(--u)) calc(14 * var(--u));
+      gap: calc(12 * var(--u));
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: calc(12 * var(--u));
+      flex-shrink: 0;
+    }
+
+    .eyebrow-row {
+      display: flex;
+      align-items: center;
+      gap: calc(8 * var(--u));
+      margin-bottom: calc(3 * var(--u));
+      flex-wrap: nowrap;
+    }
+
+    .badge {
+      padding: calc(3 * var(--u)) calc(12 * var(--u));
+      border-radius: 999px;
+      font-size: calc(14 * var(--u));
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .b-warn { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+    .b-spec { background: rgba(255,255,255,0.9); color: var(--navy); border: 1px solid var(--border); }
+
+    h1 {
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: calc(36 * var(--u));
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: var(--navy);
+      line-height: 1.08;
+      white-space: nowrap;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: calc(8 * var(--u));
+      flex-wrap: nowrap;
+      justify-content: flex-end;
+      flex-shrink: 0;
+    }
+
+    .pill {
+      padding: calc(7 * var(--u)) calc(15 * var(--u));
+      border-radius: 999px;
+      background: rgba(255,255,255,0.95);
+      border: 1.5px solid var(--border);
+      font-size: calc(16 * var(--u));
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .pill strong { color: var(--emerald); }
+
+    .btn {
+      font-family: inherit;
+      padding: calc(7 * var(--u)) calc(15 * var(--u));
+      border-radius: calc(10 * var(--u));
+      font-size: calc(15.5 * var(--u));
+      font-weight: 700;
+      cursor: pointer;
+      border: 1.5px solid rgba(15, 41, 66, 0.16);
+      background: rgba(255,255,255,0.94);
+      color: var(--navy);
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover { background: #fff; border-color: var(--navy); }
+    .btn-primary { background: var(--emerald); color: #fff; border-color: var(--emerald); }
+    .btn-primary:hover { background: #047857; }
+
+    /* Unsorted Pool Strip */
+    .pool-strip {
+      background: rgba(255, 255, 255, 0.88);
+      border: 1.5px dashed rgba(15, 41, 66, 0.24);
+      border-radius: calc(14 * var(--u));
+      padding: calc(11 * var(--u)) calc(16 * var(--u));
+      display: flex;
+      flex-direction: column;
+      gap: calc(9 * var(--u));
+      flex-shrink: 0;
+      max-height: 46%;
+      overflow-y: auto;
+    }
+
+    .pool-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: calc(17.5 * var(--u));
+      color: var(--slate-600);
+    }
+
+    .pool-head strong { color: var(--navy); }
+
+    .pool-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: calc(10 * var(--u));
+    }
+
+    /* 3 Criteria Buckets */
+    .buckets-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: calc(18 * var(--u));
+    }
+
+    .bucket {
+      background: rgba(255, 255, 255, 0.92);
+      border-radius: calc(16 * var(--u));
+      border: 2px solid var(--border);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+      transition: all 0.16s ease;
+    }
+
+    .bucket.p8 { border-top: calc(5 * var(--u)) solid var(--emerald); }
+    .bucket.p9 { border-top: calc(5 * var(--u)) solid var(--teal); }
+    .bucket.m5 { border-top: calc(5 * var(--u)) solid var(--amber); }
+
+    .bucket.drag-over,
+    .bucket.armed {
+      transform: translateY(-2px);
+      box-shadow: 0 0 0 3px rgba(8, 145, 178, 0.24), var(--shadow);
+    }
+
+    .bucket.p8.armed { box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.28), var(--shadow); }
+    .bucket.m5.armed { box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.28), var(--shadow); }
+
+    .bucket-header {
+      padding: calc(13 * var(--u)) calc(18 * var(--u));
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: calc(8 * var(--u));
+      flex-shrink: 0;
+    }
+
+    .bucket.p8 .bucket-header { background: linear-gradient(90deg, #059669, #10b981); }
+    .bucket.p9 .bucket-header { background: linear-gradient(90deg, #0e7490, #0891b2); }
+    .bucket.m5 .bucket-header { background: linear-gradient(90deg, #d97706, #f59e0b); }
+
+    .bucket-title {
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: calc(24 * var(--u));
+      font-weight: 800;
+      line-height: 1.12;
+    }
+
+    .bucket-sub {
+      font-size: calc(15 * var(--u));
+      opacity: 0.95;
+      font-weight: 600;
+      margin-top: calc(2 * var(--u));
+    }
+
+    .bucket-count {
+      padding: calc(2 * var(--u)) calc(11 * var(--u));
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.24);
+      font-weight: 800;
+      font-size: calc(17 * var(--u));
+    }
+
+    .bucket-body {
+      flex: 1;
+      min-height: 0;
+      padding: calc(12 * var(--u));
+      display: flex;
+      flex-direction: column;
+      gap: calc(11 * var(--u));
+      overflow-y: auto;
+    }
+
+    .buckets-grid.all-sorted .bucket-body {
+      justify-content: space-between;
+    }
+
+    .empty-msg {
+      margin: auto;
+      text-align: center;
+      font-size: calc(20 * var(--u));
+      color: var(--slate-500);
+      padding: calc(14 * var(--u));
+      line-height: 1.4;
+      font-weight: 600;
+    }
+
+    /* Cards */
+    .stmt-card {
+      background: #ffffff;
+      border: 1.5px solid rgba(15, 41, 66, 0.15);
+      border-radius: calc(12 * var(--u));
+      padding: calc(9 * var(--u)) calc(14 * var(--u));
+      cursor: grab;
+      box-shadow: 0 2px 8px rgba(15, 41, 66, 0.05);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: calc(6 * var(--u));
+      transition: all 0.14s ease;
+    }
+
+    .buckets-grid.all-sorted .stmt-card {
+      flex: 1;
+      padding: calc(16 * var(--u)) calc(19 * var(--u));
+    }
+
+    .stmt-card:hover {
+      border-color: var(--teal);
+      transform: translateY(-1px);
+    }
+
+    .stmt-card.selected {
+      border-color: var(--navy);
+      background: #eff6ff;
+      box-shadow: 0 0 0 3px rgba(15, 41, 66, 0.2);
+    }
+
+    .stmt-card.correct { border-color: var(--emerald); background: var(--emerald-bg); }
+    .stmt-card.incorrect { border-color: var(--rose); background: var(--rose-bg); }
+
+    .stmt-text {
+      font-size: calc(20 * var(--u));
+      font-weight: 700;
+      color: var(--navy);
+      line-height: 1.24;
+    }
+
+    .buckets-grid.all-sorted .stmt-text {
+      font-size: calc(27 * var(--u));
+      line-height: 1.24;
+    }
+
+    .quick-row {
+      display: flex;
+      gap: calc(6 * var(--u));
+      flex-wrap: wrap;
+    }
+
+    .qbtn {
+      font-family: inherit;
+      font-size: calc(14 * var(--u));
+      font-weight: 800;
+      padding: calc(3 * var(--u)) calc(10 * var(--u));
+      border-radius: calc(6 * var(--u));
+      border: 1px solid rgba(15, 41, 66, 0.18);
+      background: #f8fafc;
+      color: var(--navy);
+      cursor: pointer;
+    }
+
+    .qbtn.to-p8:hover { background: var(--emerald); color: #fff; border-color: var(--emerald); }
+    .qbtn.to-p9:hover { background: var(--teal); color: #fff; border-color: var(--teal); }
+    .qbtn.to-m5:hover { background: var(--amber); color: #fff; border-color: var(--amber); }
+
+    .examiner-note {
+      font-size: calc(20.5 * var(--u));
+      line-height: 1.26;
+      font-weight: 600;
+      padding-top: calc(7 * var(--u));
+      border-top: 1px dashed rgba(15, 41, 66, 0.18);
+    }
+
+    .stmt-card.correct .examiner-note { color: #065f46; }
+    .stmt-card.incorrect .examiner-note { color: #991b1b; }
+
+    .footer-tip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: calc(16 * var(--u));
+      color: var(--slate-600);
+      flex-shrink: 0;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(90px);
+      background: var(--navy);
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: clamp(11.5px, 0.95vw, 14.5px);
+      font-weight: 700;
+      box-shadow: 0 10px 28px rgba(15, 41, 66, 0.35);
+      transition: transform 0.25s ease;
+      z-index: 95;
+    }
+
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 960px) {
+      .pool-cards { grid-template-columns: 1fr 1fr; }
+      .buckets-grid { grid-template-columns: 1fr; overflow-y: auto; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confettiCanvas"></canvas>
+  <div class="shell">
+    <header class="header">
+      <div>
+        <div class="eyebrow-row">
+          <span class="badge b-warn">⚠ #1 OCR NEA Task 2 Examiner Trap</span>
+          <span class="badge b-spec">Patient Only (P8, P9) vs Whole Family Context (M5)</span>
+        </div>
+        <h1>NEA Scope Sorter: P8 vs P9 vs M5 Boundary Triage</h1>
+      </div>
+      <div class="controls">
+        <div class="pill" id="scorePill">Sorted: <strong>0 / 9</strong></div>
+        <button type="button" class="btn btn-primary" id="checkBtn">Check Triage</button>
+        <button type="button" class="btn" id="solutionBtn">Reveal Solution</button>
+        <button type="button" class="btn" id="shuffleBtn">Shuffle</button>
+        <button type="button" class="btn" id="resetBtn">Reset</button>
+      </div>
+    </header>
+
+    <section class="pool-strip" id="zonePool" data-zone="pool">
+      <div class="pool-head">
+        <span><strong>Unsorted Coursework Evidence Cards</strong> — Drag each statement or click a quick-assign button (<strong>P8</strong>, <strong>P9</strong>, or <strong>M5</strong>).</span>
+        <span id="poolCountLabel">9 remaining</span>
+      </div>
+      <div class="pool-cards" id="bodyPool"></div>
+    </section>
+
+    <main class="buckets-grid">
+      <section class="bucket p8" id="zoneP8" data-zone="p8">
+        <div class="bucket-header">
+          <div>
+            <div class="bucket-title">P8 (Pass) · Counsellor Role</div>
+            <div class="bucket-sub">Strictly Ben — How the GC assists the patient</div>
+          </div>
+          <span class="bucket-count" id="countP8">0</span>
+        </div>
+        <div class="bucket-body" id="bodyP8"></div>
+      </section>
+
+      <section class="bucket p9" id="zoneP9" data-zone="p9">
+        <div class="bucket-header">
+          <div>
+            <div class="bucket-title">P9 (Pass) · Mental Health</div>
+            <div class="bucket-sub">Strictly Ben — Psychological impact of HD on Ben</div>
+          </div>
+          <span class="bucket-count" id="countP9">0</span>
+        </div>
+        <div class="bucket-body" id="bodyP9"></div>
+      </section>
+
+      <section class="bucket m5" id="zoneM5" data-zone="m5">
+        <div class="bucket-header">
+          <div>
+            <div class="bucket-title">M5 (Merit) · Case Study Context</div>
+            <div class="bucket-sub">Whole Family — Pregnant wife, 6yo, 3yo &amp; unborn baby</div>
+          </div>
+          <span class="bucket-count" id="countM5">0</span>
+        </div>
+        <div class="bucket-body" id="bodyM5"></div>
+      </section>
+    </main>
+
+    <footer class="footer-tip">
+      <span><strong>Examiner Rule:</strong> Putting Ben’s wife or children inside P8/P9 drifts off-scope; leaving family impact out of M5 caps work at Pass!</span>
+      <span>Click any placed card to move it back or reassign</span>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      const INTERACTIVE_ID = "lesson13_nea_scope_sorter";
+      const INTERACTIVE_URL = window.location.pathname;
+      const IS_PRESENTATION = new URLSearchParams(window.location.search).get("presentation") === "1";
+
+      const BASE_ITEMS = [
+        {
+          id: "s1",
+          text: "Explaining Ben’s specific ≥40 CAG trinucleotide repeat PCR report in plain language.",
+          target: "p8",
+          rationale: "P8: Core UK genetic counsellor clinical duty assisting Ben personally (ESHG accessible information)."
+        },
+        {
+          id: "s2",
+          text: "Workplace embarrassment and loss of identity as a teacher due to visible involuntary chorea.",
+          target: "p9",
+          rationale: "P9: Psychological & emotional impact of HD specifically on Ben as an individual patient."
+        },
+        {
+          id: "s3",
+          text: "Managing acute carer-burden stress and grief for Ben’s pregnant wife.",
+          target: "m5",
+          rationale: "M5: Expands counselling benefits beyond Ben to support his pregnant wife within the family context."
+        },
+        {
+          id: "s4",
+          text: "Coordinating Ben’s diagnostic test pathway and signposting him to neurology and the HDA.",
+          target: "p8",
+          rationale: "P8: Clinical coordination and patient advocacy provided directly by the genetic counsellor to Ben."
+        },
+        {
+          id: "s5",
+          text: "Elevated risk of clinical depression, hopelessness, and suicidal ideation from 100% penetrant HD.",
+          target: "p9",
+          rationale: "P9: Evidence-based (PMC review) mental health burden experienced personally by Ben."
+        },
+        {
+          id: "s6",
+          text: "Deferring predictive testing for the 6-year-old and 3-year-old to protect their Right to an Open Future.",
+          target: "m5",
+          rationale: "M5: Ethical whole-family benefit safeguarding the autonomy and mental wellbeing of Ben’s young children."
+        },
+        {
+          id: "s7",
+          text: "Providing non-directive guidance on prenatal testing options for the unborn child (e.g., CVS/amniocentesis & future IVF-PGT).",
+          target: "m5",
+          rationale: "M5: Whole-family reproductive support helping Ben and his wife make uncoerced choices for their pregnancy."
+        },
+        {
+          id: "s8",
+          text: "Acute diagnostic shock compounded by having no prior family history due to Ben’s adoption at age 2.",
+          target: "p9",
+          rationale: "P9: Specific personal psychological trauma triggered by Ben’s unexpected diagnosis."
+        },
+        {
+          id: "s9",
+          text: "Using GCRB/ESHG non-directive pre-test readiness checks before Ben receives molecular confirmation.",
+          target: "p8",
+          rationale: "P8: Summarises what UK genetic counselling is and how the counsellor prepares the patient pre-test."
+        }
+      ];
+
+      let itemOrder = BASE_ITEMS.map((i) => i.id);
+      let state = {
+        placements: Object.fromEntries(BASE_ITEMS.map((i) => [i.id, "pool"])),
+        checked: false
+      };
+      let selectedId = null;
+
+      const confettiCanvas = document.getElementById("confettiCanvas");
+      const ctx = confettiCanvas.getContext("2d");
+      let particles = [];
+      function resizeCanvas() {
+        confettiCanvas.width = window.innerWidth;
+        confettiCanvas.height = window.innerHeight;
+      }
+      window.addEventListener("resize", resizeCanvas);
+      resizeCanvas();
+
+      function launchConfetti() {
+        const colors = ["#059669", "#0891b2", "#d97706", "#0f2942", "#34d399", "#fbbf24"];
+        particles = Array.from({ length: 90 }, () => ({
+          x: confettiCanvas.width * (0.2 + Math.random() * 0.6),
+          y: confettiCanvas.height * 0.35,
+          vx: (Math.random() - 0.5) * 14,
+          vy: (Math.random() - 0.85) * 16,
+          size: 5 + Math.random() * 7,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rot: Math.random() * 360,
+          vr: (Math.random() - 0.5) * 10,
+          alpha: 1
+        }));
+        requestAnimationFrame(stepConfetti);
+      }
+
+      function stepConfetti() {
+        ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        let alive = false;
+        for (const p of particles) {
+          p.x += p.vx; p.y += p.vy; p.vy += 0.43; p.rot += p.vr; p.alpha -= 0.013;
+          if (p.alpha > 0) {
+            alive = true;
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate((p.rot * Math.PI) / 180);
+            ctx.globalAlpha = Math.max(0, p.alpha);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+            ctx.restore();
+          }
+        }
+        if (alive) requestAnimationFrame(stepConfetti);
+        else ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 3200);
+      }
+
+      function broadcastState(action = "update") {
+        if (IS_PRESENTATION) return;
+        try {
+          window.parent?.postMessage({
+            type: "INTERACTIVE_STATE_UPDATE",
+            interactiveId: INTERACTIVE_ID,
+            interactiveUrl: INTERACTIVE_URL,
+            action,
+            state: { placements: { ...state.placements }, checked: state.checked, itemOrder: [...itemOrder] },
+            timestamp: Date.now()
+          }, "*");
+        } catch (_) {}
+      }
+
+      window.addEventListener("message", (event) => {
+        const data = event.data;
+        if (!data || typeof data !== "object") return;
+        if (data.type === "APPLY_INTERACTIVE_STATE" && data.state) {
+          if (data.state.placements) state.placements = { ...state.placements, ...data.state.placements };
+          if (typeof data.state.checked === "boolean") state.checked = data.state.checked;
+          if (Array.isArray(data.state.itemOrder)) itemOrder = [...data.state.itemOrder];
+          selectedId = null;
+          render();
+        }
+      });
+
+      function moveCard(id, zone) {
+        state.placements[id] = zone;
+        state.checked = false;
+        selectedId = null;
+        render();
+        broadcastState("move");
+      }
+
+      function labelFor(z) {
+        return z === "p8" ? "P8 (Role)" : z === "p9" ? "P9 (Mental Health)" : "M5 (Whole Family)";
+      }
+
+      function render() {
+        const bodies = {
+          pool: document.getElementById("bodyPool"),
+          p8: document.getElementById("bodyP8"),
+          p9: document.getElementById("bodyP9"),
+          m5: document.getElementById("bodyM5")
+        };
+        Object.values(bodies).forEach((b) => (b.innerHTML = ""));
+
+        const counts = { pool: 0, p8: 0, p9: 0, m5: 0 };
+        let correctCount = 0;
+
+        itemOrder.forEach((id) => {
+          const item = BASE_ITEMS.find((b) => b.id === id);
+          if (!item) return;
+          const z = state.placements[id] || "pool";
+          counts[z]++;
+          const ok = z === item.target;
+          if (state.checked && ok) correctCount++;
+
+          const card = document.createElement("div");
+          card.className = "stmt-card";
+          if (selectedId === id) card.classList.add("selected");
+          if (state.checked && z !== "pool") card.classList.add(ok ? "correct" : "incorrect");
+          card.draggable = true;
+
+          card.innerHTML = `
+            <div class="stmt-text">${item.text}</div>
+            ${!state.checked ? `
+              <div class="quick-row">
+                ${z !== "p8" ? `<button type="button" class="qbtn to-p8" data-dest="p8">→ P8</button>` : ""}
+                ${z !== "p9" ? `<button type="button" class="qbtn to-p9" data-dest="p9">→ P9</button>` : ""}
+                ${z !== "m5" ? `<button type="button" class="qbtn to-m5" data-dest="m5">→ M5</button>` : ""}
+                ${z !== "pool" ? `<button type="button" class="qbtn" data-dest="pool">↩</button>` : ""}
+              </div>
+            ` : `
+              <div class="examiner-note">${ok ? "✓ " : `✗ Should be ${labelFor(item.target)} — `}${item.rationale}</div>
+            `}
+          `;
+
+          card.addEventListener("dragstart", (e) => {
+            e.dataTransfer.setData("text/plain", id);
+            selectedId = id;
+          });
+
+          card.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-dest]");
+            if (btn) {
+              e.stopPropagation();
+              moveCard(id, btn.dataset.dest);
+              return;
+            }
+            selectedId = selectedId === id ? null : id;
+            render();
+          });
+
+          bodies[z].appendChild(card);
+        });
+
+        document.getElementById("countP8").textContent = String(counts.p8);
+        document.getElementById("countP9").textContent = String(counts.p9);
+        document.getElementById("countM5").textContent = String(counts.m5);
+        document.getElementById("poolCountLabel").textContent = counts.pool === 0
+          ? "All 9 evidence cards placed — click Check Triage!"
+          : `${counts.pool} remaining`;
+
+        document.getElementById("zonePool").style.display = counts.pool === 0 ? "none" : "flex";
+        document.querySelector(".buckets-grid").classList.toggle("all-sorted", counts.pool === 0);
+
+        ["p8", "p9", "m5"].forEach((z) => {
+          const zoneEl = document.getElementById(`zone${z.toUpperCase()}`);
+          zoneEl.classList.toggle("armed", Boolean(selectedId));
+          if (counts[z] === 0) {
+            const empty = document.createElement("div");
+            empty.className = "empty-msg";
+            empty.textContent = `Drop or tap cards that belong under ${labelFor(z)}.`;
+            bodies[z].appendChild(empty);
+          }
+        });
+
+        const placed = 9 - counts.pool;
+        const scorePill = document.getElementById("scorePill");
+        if (state.checked) {
+          scorePill.innerHTML = `Examiner Score: <strong style="color:${correctCount === 9 ? "var(--emerald)" : "var(--amber)"}">${correctCount} / 9</strong>`;
+        } else {
+          scorePill.innerHTML = `Sorted: <strong>${placed} / 9</strong>`;
+        }
+      }
+
+      ["zonePool", "zoneP8", "zoneP9", "zoneM5"].forEach((elId) => {
+        const el = document.getElementById(elId);
+        const dest = el.dataset.zone;
+        el.addEventListener("dragover", (e) => {
+          e.preventDefault();
+          el.classList.add("drag-over");
+        });
+        el.addEventListener("dragleave", () => el.classList.remove("drag-over"));
+        el.addEventListener("drop", (e) => {
+          e.preventDefault();
+          el.classList.remove("drag-over");
+          const id = e.dataTransfer.getData("text/plain") || selectedId;
+          if (id) moveCard(id, dest);
+        });
+        el.addEventListener("click", (e) => {
+          if (e.target.closest(".stmt-card")) return;
+          if (selectedId) moveCard(selectedId, dest);
+        });
+      });
+
+      document.getElementById("checkBtn").addEventListener("click", () => {
+        const remaining = BASE_ITEMS.filter((i) => state.placements[i.id] === "pool").length;
+        if (remaining > 0) {
+          showToast(`Sort all 9 cards before checking (${remaining} still in pool).`);
+          return;
+        }
+        state.checked = true;
+        selectedId = null;
+        const score = BASE_ITEMS.filter((i) => state.placements[i.id] === i.target).length;
+        render();
+        broadcastState("check");
+        if (score === 9) {
+          launchConfetti();
+          showToast("9 / 9 Distinction-grade NEA scope precision!");
+        } else {
+          showToast(`${score} / 9 accurate — inspect the red examiner notes!`);
+        }
+      });
+
+      document.getElementById("solutionBtn").addEventListener("click", () => {
+        BASE_ITEMS.forEach((i) => (state.placements[i.id] = i.target));
+        state.checked = true;
+        selectedId = null;
+        render();
+        broadcastState("solution");
+        showToast("Model OCR P8 / P9 / M5 classification revealed.");
+      });
+
+      document.getElementById("shuffleBtn").addEventListener("click", () => {
+        itemOrder = [...itemOrder].sort(() => Math.random() - 0.5);
+        render();
+        broadcastState("shuffle");
+      });
+
+      document.getElementById("resetBtn").addEventListener("click", () => {
+        BASE_ITEMS.forEach((i) => (state.placements[i.id] = "pool"));
+        state.checked = false;
+        selectedId = null;
+        render();
+        broadcastState("reset");
+      });
+
+      try {
+        window.parent?.postMessage({
+          type: "REQUEST_INTERACTIVE_STATE",
+          interactiveId: INTERACTIVE_ID,
+          interactiveUrl: INTERACTIVE_URL
+        }, "*");
+      } catch (_) {}
+
+      render();
+    })();
+  </script>
+</body>
+</html>
