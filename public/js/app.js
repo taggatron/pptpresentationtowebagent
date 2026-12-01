@@ -3422,6 +3422,20 @@ function handleInteractiveSyncMessage(data) {
           } catch (_) { }
         }
       }
+    } else {
+      const url = data.interactiveUrl || currentDeck?.slides?.[currentSlideIndex]?.webEmbed?.url;
+      if (url && activeInteractiveStateByUrl[url]) {
+        forwardInteractiveStateToFrame({
+          interactiveId: data.interactiveId,
+          interactiveUrl: url,
+          state: activeInteractiveStateByUrl[url]
+        });
+      }
+      broadcastSlideshowMessage({
+        type: "REQUEST_INTERACTIVE_STATE",
+        interactiveId: data.interactiveId,
+        interactiveUrl: url
+      });
     }
   }
 }
@@ -3484,6 +3498,8 @@ function initSlideshowSync() {
       interactiveSyncChannel = new BroadcastChannel("vibe-deck-interactive-sync");
       interactiveSyncChannel.onmessage = (event) => {
         if (event.data && typeof event.data === "object") {
+          if (event.data.senderId === windowClientId) return;
+          if (!isPresentationWindow && event.data.fromPresentation) return;
           handleInteractiveSyncMessage(event.data);
         }
       };
@@ -3640,6 +3656,8 @@ function handleSlideshowSyncMessage(event) {
           try {
             interactiveSyncChannel.postMessage({
               type: "INTERACTIVE_STATE_UPDATE",
+              senderId: windowClientId,
+              fromPresentation: true,
               interactiveId: data.interactiveId,
               interactiveUrl: data.interactiveUrl,
               action: data.action,
@@ -7457,6 +7475,8 @@ function renderWebEmbed(slide, { preserveSequenceControls = false } = {}) {
     }
   }
 
+  webEmbedLayer.classList.remove("hidden");
+
   const currentSrc = webEmbedFrame.getAttribute ? webEmbedFrame.getAttribute("src") : webEmbedFrame.src;
   if (currentSrc !== targetSrc) {
     webEmbedFrame.src = targetSrc;
@@ -7467,7 +7487,6 @@ function renderWebEmbed(slide, { preserveSequenceControls = false } = {}) {
   };
   setTimeout(() => syncPlayerStateToFrame(), 100);
 
-  webEmbedLayer.classList.remove("hidden");
   return true;
 }
 

@@ -1,0 +1,1600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interactive Virtual Oscilloscope · Waves &amp; Wave Types</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amatic+SC:wght@700&family=Source+Code+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #ebf6fe;
+      --bg-card: rgba(255, 255, 255, 0.88);
+      --border-soft: rgba(15, 23, 42, 0.14);
+      --ink-main: #111827;
+      --ink-muted: #475569;
+      --accent-red: #e02418;
+      --accent-purple: #7030a0;
+      --accent-amber: #d97706;
+      --accent-green: #16a34a;
+      --crt-bg: #07120e;
+      --crt-grid: rgba(52, 211, 153, 0.18);
+      --crt-axis: rgba(110, 231, 183, 0.42);
+      --crt-trace: #34f57a;
+      --crt-compare: #f59e0b;
+      --font-display: "Amatic SC", "Arial Narrow", sans-serif;
+      --font-body: "Source Code Pro", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-canvas);
+      color: var(--ink-main);
+      font-family: var(--font-body);
+      user-select: none;
+    }
+
+    .osc-shell {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding: clamp(10px, 1.8vh, 22px) clamp(14px, 2.4vw, 34px) clamp(10px, 1.5vh, 18px);
+      gap: clamp(8px, 1.2vh, 14px);
+    }
+
+    /* Header matching PowerPoint Amatic SC + red/black underlined aesthetic */
+    .osc-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+
+    .osc-title-group {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+
+    .osc-title {
+      font-family: var(--font-display);
+      font-size: clamp(32px, 4.1vw, 56px);
+      font-weight: 700;
+      line-height: 0.96;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .osc-title .red-prefix {
+      color: var(--accent-red);
+      text-decoration: underline;
+      text-decoration-thickness: 2.5px;
+      text-underline-offset: 4px;
+    }
+
+    .osc-title .black-rest {
+      color: var(--ink-main);
+    }
+
+    .osc-subtitle {
+      font-size: clamp(11px, 0.98vw, 15px);
+      color: var(--ink-muted);
+      font-weight: 500;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      flex-shrink: 0;
+    }
+
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: clamp(5px, 0.7vh, 8px) clamp(10px, 1.1vw, 15px);
+      border-radius: 999px;
+      border: 1.5px solid var(--border-soft);
+      background: var(--bg-card);
+      color: var(--ink-main);
+      font-family: var(--font-body);
+      font-size: clamp(11px, 0.92vw, 13.5px);
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+    }
+
+    .pill-btn:hover {
+      border-color: var(--accent-purple);
+      transform: translateY(-1px);
+    }
+
+    .pill-btn.active-sound {
+      background: #16a34a;
+      border-color: #15803d;
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgba(22, 163, 74, 0.35);
+    }
+
+    .pill-btn.active-mic {
+      background: var(--accent-red);
+      border-color: #b91c1c;
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgba(224, 36, 24, 0.35);
+    }
+
+    .pill-btn.active-purple {
+      background: var(--accent-purple);
+      border-color: #581c87;
+      color: #ffffff;
+    }
+
+    .pill-btn.active-amber {
+      background: var(--accent-amber);
+      border-color: #b45309;
+      color: #ffffff;
+    }
+
+    .pill-btn.active-dark {
+      background: #1e293b;
+      border-color: #0f172a;
+      color: #f8fafc;
+    }
+
+    /* Main Split Body */
+    .osc-main {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(245px, 0.9fr);
+      gap: clamp(8px, 1.4vw, 20px);
+    }
+
+    /* Left: Oscilloscope CRT Monitor + Guitar String Length Strip */
+    .scope-column {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(8px, 1.1vh, 12px);
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .crt-bezel {
+      flex: 1 1 auto;
+      min-height: 0;
+      background: #141c24;
+      border-radius: 16px;
+      padding: 10px;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: relative;
+    }
+
+    .crt-status-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 2px 8px 0;
+      font-size: clamp(10px, 0.85vw, 12.5px);
+      color: #94a3b8;
+      flex-shrink: 0;
+    }
+
+    .crt-status-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .crt-led {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+    }
+
+    .crt-led.paused {
+      background: #f59e0b;
+      box-shadow: 0 0 8px #f59e0b;
+    }
+
+    .crt-readout-green {
+      color: #4ade80;
+      font-weight: 700;
+    }
+
+    .crt-screen-wrap {
+      flex: 1 1 auto;
+      min-height: 0;
+      position: relative;
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--crt-bg);
+      border: 2px solid #0b261b;
+      box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.72);
+    }
+
+    .crt-screen-wrap.theme-sage {
+      background: #5b978a;
+      border-color: #3f7267;
+      box-shadow: inset 0 0 22px rgba(15, 42, 36, 0.35);
+    }
+
+    canvas#scopeCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .crt-bottom-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 2px 4px 0;
+      flex-shrink: 0;
+    }
+
+    .crt-mini-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .crt-btn {
+      padding: 4px 10px;
+      border-radius: 7px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: #222d3a;
+      color: #e2e8f0;
+      font-family: var(--font-body);
+      font-size: clamp(10px, 0.84vw, 12px);
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .crt-btn:hover {
+      background: #334155;
+      color: #ffffff;
+    }
+
+    .crt-btn.is-active {
+      background: #16a34a;
+      border-color: #22c55e;
+      color: #ffffff;
+    }
+
+    .crt-btn.is-amber {
+      background: #d97706;
+      border-color: #f59e0b;
+      color: #ffffff;
+    }
+
+    /* Interactive Guitar String Length Strip (Directly connects Slides 2-4!) */
+    .string-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-soft);
+      border-radius: 12px;
+      padding: clamp(7px, 1vh, 11px) 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05);
+    }
+
+    .string-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: clamp(10.5px, 0.88vw, 13px);
+    }
+
+    .string-card-top strong {
+      color: var(--accent-purple);
+    }
+
+    .string-card-hint {
+      color: var(--ink-muted);
+      font-size: clamp(10px, 0.8vw, 12px);
+    }
+
+    .fretboard {
+      position: relative;
+      height: 36px;
+      border-radius: 8px;
+      background: linear-gradient(180deg, #4a2e1b 0%, #3a2314 100%);
+      border: 1.5px solid #2b180d;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .fret-wire {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: linear-gradient(180deg, #e2e8f0, #94a3b8);
+      opacity: 0.72;
+      pointer-events: none;
+    }
+
+    .vibrating-zone {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      right: 0;
+      background: rgba(52, 245, 122, 0.16);
+      border-left: 3px solid #facc15;
+      pointer-events: none;
+      transition: width 0.08s linear;
+    }
+
+    .guitar-string-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: 3px;
+      transform: translateY(-50%);
+      background: linear-gradient(90deg, #94a3b8 0%, #f8fafc 50%, #cbd5e1 100%);
+      pointer-events: none;
+    }
+
+    .fret-finger {
+      position: absolute;
+      top: 50%;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #e02418;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      transition: left 0.08s linear;
+    }
+
+    .fret-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10.5px;
+      color: var(--ink-muted);
+    }
+
+    /* Right Column: Physics Readouts, Controls, Presets & Key Takeaway */
+    .controls-column {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(8px, 1.1vh, 12px);
+      min-width: 0;
+      min-height: 0;
+      overflow-y: auto;
+      scrollbar-width: thin;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .metric-tile {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-soft);
+      border-radius: 11px;
+      padding: clamp(7px, 1vh, 10px) 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .metric-label {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .metric-val {
+      font-size: clamp(16px, 1.65vw, 23px);
+      font-weight: 700;
+      color: var(--ink-main);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+    }
+
+    .metric-val.is-red { color: var(--accent-red); }
+    .metric-val.is-purple { color: var(--accent-purple); }
+    .metric-val.is-green { color: var(--accent-green); }
+
+    .metric-sub {
+      font-size: 10.5px;
+      color: var(--ink-muted);
+    }
+
+    .panel-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-soft);
+      border-radius: 12px;
+      padding: clamp(9px, 1.2vh, 13px) 13px;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(8px, 1vh, 11px);
+    }
+
+    .panel-heading {
+      font-family: var(--font-display);
+      font-size: clamp(22px, 2.2vw, 30px);
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: 0.03em;
+      color: var(--ink-main);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .slider-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .slider-row-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: clamp(11px, 0.9vw, 13px);
+      font-weight: 600;
+    }
+
+    .slider-row-head .val-tag {
+      color: var(--accent-red);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .slider-row-head .val-tag.purple {
+      color: var(--accent-purple);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent-red);
+      cursor: pointer;
+      height: 6px;
+    }
+
+    input[type="range"].purple-range {
+      accent-color: var(--accent-purple);
+    }
+
+    input[type="range"].teal-range {
+      accent-color: #0d9488;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .preset-btn {
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border-soft);
+      background: #ffffff;
+      color: var(--ink-main);
+      font-family: var(--font-body);
+      font-size: clamp(10px, 0.82vw, 12px);
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--accent-red);
+      background: #fff5f5;
+    }
+
+    .preset-btn.active {
+      border-color: var(--accent-red);
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .wave-shape-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+
+    .shape-btn {
+      padding: 5px 4px;
+      border-radius: 7px;
+      border: 1.5px solid var(--border-soft);
+      background: #ffffff;
+      color: var(--ink-main);
+      font-family: var(--font-body);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .shape-btn.active {
+      background: var(--ink-main);
+      border-color: var(--ink-main);
+      color: #ffffff;
+    }
+
+    .takeaway-card {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1.5px solid rgba(224, 36, 24, 0.28);
+      border-left: 4px solid var(--accent-red);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: clamp(10.5px, 0.86vw, 12.8px);
+      line-height: 1.45;
+      color: var(--ink-main);
+    }
+
+    .takeaway-card .red-emph {
+      color: var(--accent-red);
+      font-weight: 700;
+    }
+
+    .takeaway-card .purple-emph {
+      color: var(--accent-purple);
+      font-weight: 700;
+    }
+
+    .mic-notice {
+      font-size: 11px;
+      color: var(--accent-red);
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      padding: 5px 9px;
+      display: none;
+    }
+
+    .mic-notice.visible {
+      display: block;
+    }
+
+    @media (max-width: 980px) {
+      .osc-shell {
+        padding: 8px 12px;
+        gap: 7px;
+      }
+      .osc-title {
+        font-size: 23px;
+      }
+      .osc-subtitle {
+        display: none;
+      }
+      .pill-btn {
+        padding: 3px 8px;
+        font-size: 10.5px;
+      }
+      .osc-main {
+        grid-template-columns: minmax(0, 1.45fr) minmax(230px, 0.95fr);
+        gap: 8px;
+      }
+      .metric-tile {
+        padding: 5px 8px;
+      }
+      .metric-val {
+        font-size: 15px;
+      }
+      .metric-sub {
+        display: none;
+      }
+      .panel-card {
+        padding: 7px 9px;
+        gap: 6px;
+      }
+      .panel-heading {
+        font-size: 20px;
+      }
+      .preset-btn {
+        padding: 4px 6px;
+        font-size: 10px;
+      }
+      .takeaway-card {
+        display: none;
+      }
+      .string-card {
+        padding: 5px 10px;
+        gap: 4px;
+      }
+      .fretboard {
+        height: 26px;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .osc-main {
+        grid-template-columns: 1fr;
+        grid-template-rows: minmax(190px, 1.15fr) minmax(0, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="osc-shell">
+    <header class="osc-header">
+      <div class="osc-title-group">
+        <h1 class="osc-title">
+          <span class="red-prefix">VIRTUAL OSCILLOSCOPE</span>
+          <span class="black-rest"> – SOUND WAVES LIVE</span>
+        </h1>
+        <span class="osc-subtitle">Change pitch (frequency) &amp; volume (amplitude) to see transverse trace changes</span>
+      </div>
+      <div class="header-actions">
+        <button id="soundToggleBtn" class="pill-btn" type="button" title="Turn tone audio on or off (A)">
+          <span aria-hidden="true">🔇</span>
+          <span id="soundToggleText">Sound Off</span>
+        </button>
+        <button id="micToggleBtn" class="pill-btn" type="button" title="Capture live classroom sound or guitar using microphone">
+          <span aria-hidden="true">🎙️</span>
+          <span id="micToggleText">Live Mic</span>
+        </button>
+        <button id="labelsToggleBtn" class="pill-btn active-purple" type="button" title="Toggle Peak, Trough, Amplitude &amp; Wavelength labels (L)">
+          <span aria-hidden="true">🏷️</span>
+          <span>Wave Labels</span>
+        </button>
+        <button id="compareToggleBtn" class="pill-btn" type="button" title="Pin current wave to compare Low Pitch vs High Pitch (C)">
+          <span aria-hidden="true">📌</span>
+          <span id="compareToggleText">Pin Compare</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="osc-main">
+      <!-- Left: Oscilloscope CRT Screen + Guitar String Fretboard -->
+      <section class="scope-column" aria-label="Oscilloscope display">
+        <div class="crt-bezel">
+          <div class="crt-status-strip">
+            <div class="crt-status-left">
+              <span id="crtLed" class="crt-led"></span>
+              <span id="crtModeLabel">MODE: SIGNAL GENERATOR (SINE)</span>
+            </div>
+            <div class="crt-readout-green" id="crtTopReadout">f = 262 Hz · T = 3.82 ms · RMS: 62.4 dB</div>
+          </div>
+
+          <div id="crtScreenWrap" class="crt-screen-wrap">
+            <canvas id="scopeCanvas" aria-label="Live oscilloscope wave trace"></canvas>
+          </div>
+
+          <div class="crt-bottom-bar">
+            <div class="crt-mini-group">
+              <button id="freezeBtn" class="crt-btn" type="button" title="Freeze or resume wave trace (Space)">⏸ Freeze Trace</button>
+              <button id="timeDecBtn" class="crt-btn" type="button" title="Zoom in timebase (fewer ms per division)">Time −</button>
+              <span id="timebaseBadge" class="crt-btn" style="cursor:default; background:#0f172a; color:#38bdf8;">2.0 ms/div</span>
+              <button id="timeIncBtn" class="crt-btn" type="button" title="Zoom out timebase (more ms per division)">Time +</button>
+            </div>
+            <div class="crt-mini-group">
+              <button id="themeToggleBtn" class="crt-btn" type="button" title="Switch between Black CRT and Sage-Teal Scope screen">🎨 Sage Scope</button>
+              <button id="resetBtn" class="crt-btn" type="button" title="Reset oscilloscope to default Middle C (R)">↺ Reset</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="string-card" aria-label="Guitar string vibrating length demo">
+          <div class="string-card-top">
+            <span><strong>🎸 Fret the String:</strong> Vibrating length <span id="stringLengthText">58%</span> · Note <strong id="noteNameText">C4</strong></span>
+            <span class="string-card-hint">Click/drag fretboard → shorter string = higher pitch (frequency)</span>
+          </div>
+          <div id="fretboard" class="fretboard" role="slider" tabindex="0" aria-label="Guitar fret position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="42">
+            <div id="vibratingZone" class="vibrating-zone" style="width: 58%;"></div>
+            <div class="guitar-string-line"></div>
+            <div id="fretFinger" class="fret-finger" style="left: 42%;"></div>
+          </div>
+          <div class="fret-labels">
+            <span>← Longer string (Bass / Low pitch)</span>
+            <span>Shorter string (Fretted / High pitch) →</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Physics Metrics, Sliders, Presets & Key GCSE Takeaway -->
+      <aside class="controls-column" aria-label="Oscilloscope controls and measurements">
+        <div id="micNotice" class="mic-notice" role="status"></div>
+
+        <div class="metrics-grid">
+          <div class="metric-tile">
+            <span class="metric-label">Frequency (f)</span>
+            <span id="freqMetric" class="metric-val is-red">262 Hz</span>
+            <span id="pitchClassSub" class="metric-sub">Medium pitch (C4)</span>
+          </div>
+          <div class="metric-tile">
+            <span class="metric-label">Time Period (T = 1/f)</span>
+            <span id="periodMetric" class="metric-val">3.82 ms</span>
+            <span id="periodSecSub" class="metric-sub">0.00382 s per wave</span>
+          </div>
+          <div class="metric-tile">
+            <span class="metric-label">Amplitude (Volume)</span>
+            <span id="ampMetric" class="metric-val is-purple">65%</span>
+            <span id="ampSub" class="metric-sub">Height from centre line</span>
+          </div>
+          <div class="metric-tile">
+            <span class="metric-label">Waves on Screen</span>
+            <span id="wavesCountMetric" class="metric-val is-green">5.2</span>
+            <span id="windowSub" class="metric-sub">Across 20.0 ms window</span>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-heading">
+            <span>WAVE CONTROLS</span>
+          </div>
+
+          <div class="slider-block">
+            <div class="slider-row-head">
+              <label for="freqSlider">Frequency (Pitch)</label>
+              <span id="freqSliderVal" class="val-tag">262 Hz</span>
+            </div>
+            <input id="freqSlider" type="range" min="65" max="880" step="1" value="262" />
+          </div>
+
+          <div class="slider-block">
+            <div class="slider-row-head">
+              <label for="ampSlider">Amplitude (Volume)</label>
+              <span id="ampSliderVal" class="val-tag purple">65%</span>
+            </div>
+            <input id="ampSlider" class="purple-range" type="range" min="10" max="100" step="1" value="65" />
+          </div>
+
+          <div class="slider-block">
+            <div class="slider-row-head">
+              <span>Waveform Shape</span>
+            </div>
+            <div class="wave-shape-row" role="group" aria-label="Waveform shape">
+              <button type="button" class="shape-btn active" data-wave="sine">Sine</button>
+              <button type="button" class="shape-btn" data-wave="guitar">Guitar</button>
+              <button type="button" class="shape-btn" data-wave="triangle">Triangle</button>
+              <button type="button" class="shape-btn" data-wave="square">Square</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-heading">
+            <span>CLASSROOM PRESETS</span>
+          </div>
+          <div class="preset-grid">
+            <button type="button" class="preset-btn" data-preset="bass">🎸 Bass E2 (82 Hz)</button>
+            <button type="button" class="preset-btn" data-preset="low">🔉 Low Pitch (130 Hz)</button>
+            <button type="button" class="preset-btn active" data-preset="mid">🎹 Middle C (262 Hz)</button>
+            <button type="button" class="preset-btn" data-preset="concert">🎵 Concert A (440 Hz)</button>
+            <button type="button" class="preset-btn" data-preset="high">🔔 High Pitch (660 Hz)</button>
+            <button type="button" class="preset-btn" data-preset="loud">📢 Loud &amp; Low (140 Hz)</button>
+          </div>
+        </div>
+
+        <div class="takeaway-card" id="dynamicTakeaway">
+          <span class="red-emph">Pitch = Frequency:</span> Higher frequency packs more waves onto the screen (shorter wavelength).
+          <span class="purple-emph">Volume = Amplitude:</span> Taller peaks &amp; deeper troughs mean louder sound!
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      const INTERACTIVE_ID = "virtual_oscilloscope";
+      const INTERACTIVE_URL = "/interactives/physics/virtual_oscilloscope.html";
+      const IS_PRESENTATION = new URLSearchParams(window.location.search).get("presentation") === "1";
+
+      const TIMEBASES_MS_PER_DIV = [0.5, 1.0, 2.0, 5.0, 10.0];
+      const PRESETS = {
+        bass:    { freq: 82,  amp: 72, wave: "guitar", timebaseIdx: 3 },
+        low:     { freq: 130, amp: 65, wave: "sine",   timebaseIdx: 2 },
+        mid:     { freq: 262, amp: 65, wave: "sine",   timebaseIdx: 2 },
+        concert: { freq: 440, amp: 65, wave: "sine",   timebaseIdx: 2 },
+        high:    { freq: 660, amp: 65, wave: "sine",   timebaseIdx: 2 },
+        loud:    { freq: 140, amp: 95, wave: "sine",   timebaseIdx: 2 }
+      };
+
+      const state = {
+        freq: 262,
+        amp: 65,
+        wave: "sine",
+        timebaseIdx: 2, // 2.0 ms/div -> 20 ms total across 10 divs
+        frozen: false,
+        showLabels: true,
+        scopeTheme: "crt", // "crt" | "sage"
+        compareTrace: null, // { freq, amp, wave }
+        activePreset: "mid",
+        micActive: false
+      };
+
+      // Audio state (never auto-plays; muted on presentation window so audio never doubles)
+      let soundOn = false;
+      let audioCtx = null;
+      let oscNode = null;
+      let gainNode = null;
+      let micStream = null;
+      let micAnalyser = null;
+      let micData = null;
+
+      // DOM Refs
+      const canvas = document.getElementById("scopeCanvas");
+      const ctx = canvas.getContext("2d");
+      const crtScreenWrap = document.getElementById("crtScreenWrap");
+      const crtLed = document.getElementById("crtLed");
+      const crtModeLabel = document.getElementById("crtModeLabel");
+      const crtTopReadout = document.getElementById("crtTopReadout");
+      const soundToggleBtn = document.getElementById("soundToggleBtn");
+      const soundToggleText = document.getElementById("soundToggleText");
+      const micToggleBtn = document.getElementById("micToggleBtn");
+      const micToggleText = document.getElementById("micToggleText");
+      const micNotice = document.getElementById("micNotice");
+      const labelsToggleBtn = document.getElementById("labelsToggleBtn");
+      const compareToggleBtn = document.getElementById("compareToggleBtn");
+      const compareToggleText = document.getElementById("compareToggleText");
+      const freezeBtn = document.getElementById("freezeBtn");
+      const timeDecBtn = document.getElementById("timeDecBtn");
+      const timeIncBtn = document.getElementById("timeIncBtn");
+      const timebaseBadge = document.getElementById("timebaseBadge");
+      const themeToggleBtn = document.getElementById("themeToggleBtn");
+      const resetBtn = document.getElementById("resetBtn");
+      const freqSlider = document.getElementById("freqSlider");
+      const ampSlider = document.getElementById("ampSlider");
+      const freqSliderVal = document.getElementById("freqSliderVal");
+      const ampSliderVal = document.getElementById("ampSliderVal");
+      const freqMetric = document.getElementById("freqMetric");
+      const pitchClassSub = document.getElementById("pitchClassSub");
+      const periodMetric = document.getElementById("periodMetric");
+      const periodSecSub = document.getElementById("periodSecSub");
+      const ampMetric = document.getElementById("ampMetric");
+      const wavesCountMetric = document.getElementById("wavesCountMetric");
+      const windowSub = document.getElementById("windowSub");
+      const fretboard = document.getElementById("fretboard");
+      const vibratingZone = document.getElementById("vibratingZone");
+      const fretFinger = document.getElementById("fretFinger");
+      const stringLengthText = document.getElementById("stringLengthText");
+      const noteNameText = document.getElementById("noteNameText");
+      const dynamicTakeaway = document.getElementById("dynamicTakeaway");
+
+      // Add visual frets on fretboard
+      for (let i = 1; i <= 12; i++) {
+        const fret = document.createElement("div");
+        fret.className = "fret-wire";
+        fret.style.left = `${(i / 13) * 100}%`;
+        fretboard.appendChild(fret);
+      }
+
+      const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+      function freqToNoteName(freq) {
+        const midi = Math.round(69 + 12 * Math.log2(freq / 440));
+        const name = NOTE_NAMES[((midi % 12) + 12) % 12];
+        const octave = Math.floor(midi / 12) - 1;
+        return `${name}${octave}`;
+      }
+
+      function freqToFretPercent(freq) {
+        // Log scale mapping 65 Hz (0% fretted = 100% string length) to 880 Hz (85% fretted = 15% length)
+        const minF = 65;
+        const maxF = 880;
+        const norm = Math.log(Math.max(minF, Math.min(maxF, freq)) / minF) / Math.log(maxF / minF);
+        return Math.max(4, Math.min(86, Math.round(norm * 82 + 4)));
+      }
+
+      function fretPercentToFreq(pct) {
+        const clamped = Math.max(4, Math.min(86, pct));
+        const norm = (clamped - 4) / 82;
+        return Math.round(65 * Math.pow(880 / 65, norm));
+      }
+
+      function evaluateWave(phaseRad, waveType) {
+        const p = ((phaseRad % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+        if (waveType === "square") {
+          return Math.sin(p) >= 0 ? 0.92 : -0.92;
+        }
+        if (waveType === "triangle") {
+          const t = p / (Math.PI * 2);
+          return t < 0.25 ? t * 4 : t < 0.75 ? 2 - t * 4 : t * 4 - 4;
+        }
+        if (waveType === "guitar") {
+          // Plucked string harmonic blend (fundamental + 2nd + 3rd harmonics)
+          return (0.68 * Math.sin(p) + 0.24 * Math.sin(2 * p + 0.2) + 0.11 * Math.sin(3 * p)) / 0.96;
+        }
+        return Math.sin(p);
+      }
+
+      function ensureAudioContext() {
+        if (!audioCtx) {
+          const AudioCtor = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtor) return null;
+          audioCtx = new AudioCtor();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function syncAudioTone() {
+        if (IS_PRESENTATION) return;
+        if (!soundOn || state.micActive) {
+          if (gainNode && audioCtx) {
+            try {
+              gainNode.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.03);
+            } catch (_) {}
+          }
+          return;
+        }
+
+        const ac = ensureAudioContext();
+        if (!ac) return;
+        if (!oscNode) {
+          oscNode = ac.createOscillator();
+          gainNode = ac.createGain();
+          gainNode.gain.value = 0.0001;
+          oscNode.connect(gainNode);
+          gainNode.connect(ac.destination);
+          oscNode.start();
+        }
+        const oscType = state.wave === "guitar" ? "sawtooth" : state.wave;
+        try {
+          oscNode.type = oscType;
+          oscNode.frequency.setTargetAtTime(state.freq, ac.currentTime, 0.02);
+          const vol = (state.amp / 100) * (state.wave === "square" || state.wave === "guitar" ? 0.12 : 0.22);
+          gainNode.gain.setTargetAtTime(vol, ac.currentTime, 0.03);
+        } catch (_) {}
+      }
+
+      async function toggleLiveMic() {
+        micNotice.classList.remove("visible");
+        if (state.micActive) {
+          stopLiveMic();
+          updateUI();
+          broadcastState("mic_off");
+          return;
+        }
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          micNotice.textContent = "Live microphone capture is unavailable in this browser context. Using Signal Generator.";
+          micNotice.classList.add("visible");
+          return;
+        }
+
+        try {
+          if (soundOn) {
+            soundOn = false;
+            syncAudioTone();
+          }
+          const ac = ensureAudioContext();
+          micStream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+          });
+          const src = ac.createMediaStreamSource(micStream);
+          micAnalyser = ac.createAnalyser();
+          micAnalyser.fftSize = 2048;
+          micData = new Float32Array(micAnalyser.fftSize);
+          src.connect(micAnalyser);
+          state.micActive = true;
+          updateUI();
+          broadcastState("mic_on");
+        } catch (err) {
+          micNotice.textContent = "Microphone access was declined — using interactive Signal Generator instead.";
+          micNotice.classList.add("visible");
+          stopLiveMic();
+          updateUI();
+        }
+      }
+
+      function stopLiveMic() {
+        if (micStream) {
+          micStream.getTracks().forEach((t) => t.stop());
+          micStream = null;
+        }
+        micAnalyser = null;
+        micData = null;
+        state.micActive = false;
+      }
+
+      function broadcastState(action = "update") {
+        if (IS_PRESENTATION) return;
+        try {
+          window.parent?.postMessage({
+            type: "INTERACTIVE_STATE_UPDATE",
+            interactiveId: INTERACTIVE_ID,
+            interactiveUrl: INTERACTIVE_URL,
+            action,
+            state: {
+              freq: state.freq,
+              amp: state.amp,
+              wave: state.wave,
+              timebaseIdx: state.timebaseIdx,
+              frozen: state.frozen,
+              showLabels: state.showLabels,
+              scopeTheme: state.scopeTheme,
+              compareTrace: state.compareTrace ? { ...state.compareTrace } : null,
+              activePreset: state.activePreset
+            },
+            timestamp: Date.now()
+          }, "*");
+        } catch (_) {}
+      }
+
+      function updateUI() {
+        const msPerDiv = TIMEBASES_MS_PER_DIV[state.timebaseIdx];
+        const totalWindowMs = msPerDiv * 10;
+        const periodMs = 1000 / state.freq;
+        const periodSec = 1 / state.freq;
+        const wavesVisible = totalWindowMs / periodMs;
+        const note = freqToNoteName(state.freq);
+        const pitchLabel = state.freq < 180 ? "Low pitch" : state.freq > 420 ? "High pitch" : "Medium pitch";
+        const rmsDb = (34 + (state.amp / 100) * 44).toFixed(1);
+
+        freqSlider.value = String(state.freq);
+        ampSlider.value = String(state.amp);
+        freqSliderVal.textContent = `${state.freq} Hz`;
+        ampSliderVal.textContent = `${state.amp}%`;
+
+        freqMetric.textContent = `${state.freq} Hz`;
+        pitchClassSub.textContent = `${pitchLabel} (${note})`;
+        periodMetric.textContent = `${periodMs.toFixed(2)} ms`;
+        periodSecSub.textContent = `${periodSec.toFixed(4)} s per wave`;
+        ampMetric.textContent = `${state.amp}%`;
+        wavesCountMetric.textContent = wavesVisible.toFixed(1);
+        windowSub.textContent = `Across ${totalWindowMs.toFixed(1)} ms window`;
+        timebaseBadge.textContent = `${msPerDiv.toFixed(1)} ms/div`;
+
+        crtLed.classList.toggle("paused", state.frozen);
+        crtModeLabel.textContent = state.micActive
+          ? "MODE: LIVE MICROPHONE INPUT"
+          : `MODE: SIGNAL GENERATOR (${state.wave.toUpperCase()})`;
+        crtTopReadout.textContent = state.micActive
+          ? `LIVE MIC · ${totalWindowMs.toFixed(1)} ms window${state.frozen ? " · FROZEN" : ""}`
+          : `f = ${state.freq} Hz (${note}) · T = ${periodMs.toFixed(2)} ms · RMS: ${rmsDb} dB`;
+
+        // Guitar fretboard visualization
+        const fingerPct = freqToFretPercent(state.freq);
+        const vibratingPct = 100 - fingerPct;
+        fretFinger.style.left = `${fingerPct}%`;
+        vibratingZone.style.width = `${vibratingPct}%`;
+        stringLengthText.textContent = `${Math.round(vibratingPct)}%`;
+        noteNameText.textContent = note;
+        fretboard.setAttribute("aria-valuenow", String(fingerPct));
+
+        // Buttons
+        soundToggleBtn.classList.toggle("active-sound", soundOn && !state.micActive);
+        soundToggleBtn.querySelector("span").textContent = soundOn && !state.micActive ? "🔊" : "🔇";
+        soundToggleText.textContent = soundOn && !state.micActive ? "Sound On" : "Sound Off";
+
+        micToggleBtn.classList.toggle("active-mic", state.micActive);
+        micToggleText.textContent = state.micActive ? "Mic Live" : "Live Mic";
+
+        labelsToggleBtn.classList.toggle("active-purple", state.showLabels);
+
+        const hasCompare = Boolean(state.compareTrace);
+        compareToggleBtn.classList.toggle("active-amber", hasCompare);
+        compareToggleText.textContent = hasCompare ? `Clear (${state.compareTrace.freq} Hz)` : "Pin Compare";
+
+        freezeBtn.classList.toggle("is-amber", state.frozen);
+        freezeBtn.textContent = state.frozen ? "▶ Resume Trace" : "⏸ Freeze Trace";
+
+        const isSage = state.scopeTheme === "sage";
+        crtScreenWrap.classList.toggle("theme-sage", isSage);
+        themeToggleBtn.textContent = isSage ? "🎨 Dark CRT" : "🎨 Sage Scope";
+
+        document.querySelectorAll(".shape-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.wave === state.wave);
+        });
+        document.querySelectorAll(".preset-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.preset === state.activePreset);
+        });
+
+        if (state.compareTrace) {
+          const cmpFreq = state.compareTrace.freq;
+          const rel = state.freq > cmpFreq ? "higher pitch & shorter wavelength" : state.freq < cmpFreq ? "lower pitch & longer wavelength" : "identical frequency";
+          dynamicTakeaway.innerHTML =
+            `<span class="red-emph">Comparing Live (${state.freq} Hz) vs Pinned (${cmpFreq} Hz):</span> ` +
+            `Live wave shows <span class="purple-emph">${rel}</span> on the exact same ${totalWindowMs.toFixed(0)} ms screen!`;
+        } else {
+          dynamicTakeaway.innerHTML =
+            `<span class="red-emph">Pitch = Frequency (${state.freq} Hz):</span> ${pitchLabel} — ${wavesVisible.toFixed(1)} waves fit across the screen. ` +
+            `<span class="purple-emph">Volume = Amplitude (${state.amp}%):</span> Taller wave height means louder sound.`;
+        }
+
+        syncAudioTone();
+      }
+
+      // Canvas resize handling
+      function resizeCanvas() {
+        const rect = crtScreenWrap.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(300, Math.floor(rect.width * dpr));
+        const h = Math.max(180, Math.floor(rect.height * dpr));
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+      }
+
+      let animPhase = 0;
+      let lastFrameTs = performance.now();
+
+      function drawScope(now) {
+        resizeCanvas();
+        const w = canvas.width;
+        const h = canvas.height;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const dt = Math.min(0.05, (now - lastFrameTs) / 1000);
+        lastFrameTs = now;
+
+        if (!state.frozen) {
+          // Subtle live shimmer/drift when running
+          animPhase += dt * 2.2;
+        }
+
+        const isSage = state.scopeTheme === "sage";
+        ctx.clearRect(0, 0, w, h);
+
+        const padL = Math.round(44 * dpr);
+        const padR = Math.round(16 * dpr);
+        const padT = Math.round(18 * dpr);
+        const padB = Math.round(28 * dpr);
+        const plotW = Math.max(100, w - padL - padR);
+        const plotH = Math.max(80, h - padT - padB);
+        const midY = padT + plotH / 2;
+
+        // 1. Graticule Grid (10 cols x 8 rows)
+        ctx.lineWidth = Math.max(1, dpr * 0.9);
+        ctx.strokeStyle = isSage ? "rgba(255, 255, 255, 0.28)" : "rgba(52, 211, 153, 0.17)";
+        ctx.beginPath();
+        for (let c = 0; c <= 10; c++) {
+          const x = padL + (c / 10) * plotW;
+          ctx.moveTo(x, padT);
+          ctx.lineTo(x, padT + plotH);
+        }
+        for (let r = 0; r <= 8; r++) {
+          const y = padT + (r / 8) * plotH;
+          ctx.moveTo(padL, y);
+          ctx.lineTo(padL + plotW, y);
+        }
+        ctx.stroke();
+
+        // Centre equilibrium rest line & vertical centre crosshair
+        ctx.strokeStyle = isSage ? "rgba(255, 255, 255, 0.6)" : "rgba(110, 231, 183, 0.48)";
+        ctx.lineWidth = Math.max(1.2, dpr * 1.2);
+        ctx.beginPath();
+        ctx.moveTo(padL, midY);
+        ctx.lineTo(padL + plotW, midY);
+        ctx.moveTo(padL + plotW / 2, padT);
+        ctx.lineTo(padL + plotW / 2, padT + plotH);
+        ctx.stroke();
+
+        // Axis time ticks (ms) & displacement labels
+        const msPerDiv = TIMEBASES_MS_PER_DIV[state.timebaseIdx];
+        const totalWindowMs = msPerDiv * 10;
+        ctx.fillStyle = isSage ? "rgba(255,255,255,0.88)" : "#94a3b8";
+        ctx.font = `600 ${Math.round(11 * dpr)}px "Source Code Pro", monospace`;
+        for (let c = 0; c <= 10; c += 2) {
+          const x = padL + (c / 10) * plotW;
+          const numText = `${(c * msPerDiv).toFixed(msPerDiv < 1 ? 1 : 0)}`;
+          if (c === 10) {
+            ctx.textAlign = "right";
+            ctx.fillText(`${numText} ms`, x, padT + plotH + Math.round(17 * dpr));
+          } else {
+            ctx.textAlign = "center";
+            ctx.fillText(numText, x, padT + plotH + Math.round(17 * dpr));
+          }
+        }
+        ctx.textAlign = "right";
+        ctx.fillText("+100", padL - 6 * dpr, padT + 10 * dpr);
+        ctx.fillText("0", padL - 6 * dpr, midY + 4 * dpr);
+        ctx.fillText("-100", padL - 6 * dpr, padT + plotH);
+
+        const maxAmpPx = plotH * 0.42;
+
+        // 2. Pinned Comparison Trace (Amber dashed)
+        if (state.compareTrace && !state.micActive) {
+          const cmp = state.compareTrace;
+          const cmpAmpPx = (cmp.amp / 100) * maxAmpPx;
+          ctx.save();
+          ctx.strokeStyle = isSage ? "#fef08a" : "#f59e0b";
+          ctx.lineWidth = Math.max(1.8, 2.2 * dpr);
+          ctx.setLineDash([7 * dpr, 5 * dpr]);
+          ctx.beginPath();
+          const steps = 420;
+          for (let i = 0; i <= steps; i++) {
+            const frac = i / steps;
+            const tSec = (frac * totalWindowMs) / 1000;
+            const phase = 2 * Math.PI * cmp.freq * tSec;
+            const yVal = evaluateWave(phase, cmp.wave);
+            const x = padL + frac * plotW;
+            const y = midY - yVal * cmpAmpPx;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 3. Main Live Trace (either Live Mic or Signal Generator)
+        ctx.save();
+        ctx.strokeStyle = isSage ? "#d1fae5" : "#39ff6d";
+        ctx.lineWidth = Math.max(2.2, 2.8 * dpr);
+        ctx.shadowColor = isSage ? "rgba(209, 250, 229, 0.7)" : "rgba(57, 255, 109, 0.85)";
+        ctx.shadowBlur = 10 * dpr;
+        ctx.beginPath();
+
+        if (state.micActive && micAnalyser && micData) {
+          if (!state.frozen) {
+            micAnalyser.getFloatTimeDomainData(micData);
+          }
+          // Rising zero-crossing trigger for stable waveform
+          let triggerIdx = 0;
+          for (let i = 1; i < micData.length / 2; i++) {
+            if (micData[i - 1] < 0 && micData[i] >= 0) {
+              triggerIdx = i;
+              break;
+            }
+          }
+          const sampleRate = audioCtx?.sampleRate || 44100;
+          const samplesInWindow = Math.min(micData.length - triggerIdx - 1, Math.floor((totalWindowMs / 1000) * sampleRate));
+          const count = Math.max(64, samplesInWindow);
+          for (let i = 0; i < count; i++) {
+            const frac = i / (count - 1);
+            const x = padL + frac * plotW;
+            const y = midY - Math.max(-1, Math.min(1, micData[triggerIdx + i] * 2.6)) * maxAmpPx;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+        } else {
+          const ampPx = (state.amp / 100) * maxAmpPx;
+          // Trigger-locked phase with gentle alive breathing when unfrozen (or clean locked phase when labels are shown)
+          const phaseOffset = state.showLabels ? 0 : (state.frozen ? 0 : Math.sin(animPhase) * 0.08);
+          const steps = 600;
+          for (let i = 0; i <= steps; i++) {
+            const frac = i / steps;
+            const tSec = (frac * totalWindowMs) / 1000;
+            const phase = 2 * Math.PI * state.freq * tSec + phaseOffset;
+            const yVal = evaluateWave(phase, state.wave);
+            const x = padL + frac * plotW;
+            const y = midY - yVal * ampPx;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        // 4. GCSE Wave Labels Overlay (Peak, Trough, Amplitude, Wavelength / Period)
+        if (state.showLabels && !state.micActive) {
+          const periodMs = 1000 / state.freq;
+          const pxPerMs = plotW / totalWindowMs;
+          const periodPx = periodMs * pxPerMs;
+          const ampPx = (state.amp / 100) * maxAmpPx;
+
+          // First crest at 0.25 period, second crest at 1.25 period, first trough at 0.75 period
+          const crest1X = padL + 0.25 * periodPx;
+          const trough1X = padL + 0.75 * periodPx;
+          const crest2X = padL + 1.25 * periodPx;
+          const peakY = midY - ampPx;
+          const troughY = midY + ampPx;
+
+          const drawLabelPill = (text, x, y, bg, fg = "#ffffff") => {
+            ctx.save();
+            ctx.font = `700 ${Math.round(11.5 * dpr)}px "Source Code Pro", monospace`;
+            const tw = ctx.measureText(text).width;
+            const ph = 20 * dpr;
+            const pw = tw + 12 * dpr;
+            const rx = Math.max(padL + 4, Math.min(padL + plotW - pw - 4, x - pw / 2));
+            const ry = Math.max(padT + 4, Math.min(padT + plotH - ph - 4, y - ph / 2));
+            ctx.fillStyle = bg;
+            ctx.beginPath();
+            ctx.roundRect(rx, ry, pw, ph, 6 * dpr);
+            ctx.fill();
+            ctx.fillStyle = fg;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(text, rx + pw / 2, ry + ph / 2 + 0.5 * dpr);
+            ctx.restore();
+          };
+
+          // Amplitude arrow (on crest 1 or crest 2 if visible)
+          const ampX = crest1X < padL + plotW - 40 * dpr ? crest1X : padL + plotW * 0.25;
+          ctx.save();
+          ctx.strokeStyle = "#c084fc";
+          ctx.fillStyle = "#c084fc";
+          ctx.lineWidth = 2.2 * dpr;
+          ctx.beginPath();
+          ctx.moveTo(ampX, midY);
+          ctx.lineTo(ampX, peakY);
+          ctx.stroke();
+          // Arrowheads
+          ctx.beginPath();
+          ctx.moveTo(ampX, peakY);
+          ctx.lineTo(ampX - 5 * dpr, peakY + 8 * dpr);
+          ctx.lineTo(ampX + 5 * dpr, peakY + 8 * dpr);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+          drawLabelPill("Amplitude", ampX + 46 * dpr, (midY + peakY) / 2, "rgba(112, 48, 160, 0.92)");
+
+          // Wavelength / Time Period bracket (crest 1 -> crest 2)
+          const showWavelengthBracket = crest2X < padL + plotW - 6 * dpr && periodPx >= 26 * dpr;
+          if (showWavelengthBracket) {
+            const bracketY = Math.max(padT + 22 * dpr, peakY - 10 * dpr);
+            ctx.save();
+            ctx.strokeStyle = "#f87171";
+            ctx.fillStyle = "#f87171";
+            ctx.lineWidth = 2.2 * dpr;
+            ctx.beginPath();
+            ctx.moveTo(crest1X, peakY);
+            ctx.lineTo(crest1X, bracketY - 5 * dpr);
+            ctx.moveTo(crest2X, peakY);
+            ctx.lineTo(crest2X, bracketY - 5 * dpr);
+            ctx.moveTo(crest1X, bracketY);
+            ctx.lineTo(crest2X, bracketY);
+            ctx.stroke();
+            ctx.restore();
+            drawLabelPill(`1 Wave (T = ${periodMs.toFixed(1)} ms)`, (crest1X + crest2X) / 2, bracketY - 14 * dpr, "rgba(224, 36, 24, 0.94)");
+          }
+
+          // Peak marker: choose a crest well clear of the red 1-Wave pill so labels never collide at high frequency
+          let peakMarkX = crest1X;
+          if (showWavelengthBracket) {
+            const minSafeX = padL + 195 * dpr;
+            let k = 2;
+            while (padL + (k + 0.25) * periodPx < minSafeX && padL + (k + 1.25) * periodPx < padL + plotW - 28 * dpr) {
+              k++;
+            }
+            const candidateX = padL + (k + 0.25) * periodPx;
+            if (candidateX < padL + plotW - 24 * dpr) {
+              peakMarkX = candidateX;
+            }
+          }
+          if (peakMarkX > padL + 10 && peakMarkX < padL + plotW - 10) {
+            ctx.save();
+            ctx.fillStyle = "#38bdf8";
+            ctx.beginPath();
+            ctx.arc(peakMarkX, peakY, 4.5 * dpr, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+            if (!showWavelengthBracket || peakMarkX !== crest1X) {
+              drawLabelPill("Peak", peakMarkX, peakY - 16 * dpr, "rgba(2, 132, 199, 0.94)");
+            }
+          }
+
+          // Trough marker
+          if (trough1X > padL + 10 && trough1X < padL + plotW - 10) {
+            ctx.save();
+            ctx.fillStyle = "#4ade80";
+            ctx.beginPath();
+            ctx.arc(trough1X, troughY, 4.5 * dpr, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+            drawLabelPill("Trough", trough1X, troughY + 16 * dpr, "rgba(22, 163, 74, 0.94)");
+          }
+        }
+
+        requestAnimationFrame(drawScope);
+      }
+
+      // Event listeners
+      freqSlider.addEventListener("input", () => {
+        if (state.micActive) stopLiveMic();
+        state.freq = Number(freqSlider.value);
+        state.activePreset = null;
+        updateUI();
+        broadcastState("freq");
+      });
+
+      ampSlider.addEventListener("input", () => {
+        if (state.micActive) stopLiveMic();
+        state.amp = Number(ampSlider.value);
+        state.activePreset = null;
+        updateUI();
+        broadcastState("amp");
+      });
+
+      document.querySelectorAll(".shape-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (state.micActive) stopLiveMic();
+          state.wave = btn.dataset.wave;
+          state.activePreset = null;
+          updateUI();
+          broadcastState("wave");
+        });
+      });
+
+      document.querySelectorAll(".preset-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const p = PRESETS[btn.dataset.preset];
+          if (!p) return;
+          if (state.micActive) stopLiveMic();
+          state.freq = p.freq;
+          state.amp = p.amp;
+          state.wave = p.wave;
+          state.timebaseIdx = p.timebaseIdx;
+          state.activePreset = btn.dataset.preset;
+          updateUI();
+          broadcastState("preset");
+        });
+      });
+
+      soundToggleBtn.addEventListener("click", () => {
+        if (state.micActive) stopLiveMic();
+        soundOn = !soundOn;
+        updateUI();
+      });
+
+      micToggleBtn.addEventListener("click", () => {
+        toggleLiveMic();
+      });
+
+      labelsToggleBtn.addEventListener("click", () => {
+        state.showLabels = !state.showLabels;
+        updateUI();
+        broadcastState("labels");
+      });
+
+      compareToggleBtn.addEventListener("click", () => {
+        if (state.compareTrace) {
+          state.compareTrace = null;
+        } else {
+          state.compareTrace = { freq: state.freq, amp: state.amp, wave: state.wave };
+        }
+        updateUI();
+        broadcastState("compare");
+      });
+
+      freezeBtn.addEventListener("click", () => {
+        state.frozen = !state.frozen;
+        updateUI();
+        broadcastState("freeze");
+      });
+
+      timeDecBtn.addEventListener("click", () => {
+        state.timebaseIdx = Math.max(0, state.timebaseIdx - 1);
+        updateUI();
+        broadcastState("timebase");
+      });
+
+      timeIncBtn.addEventListener("click", () => {
+        state.timebaseIdx = Math.min(TIMEBASES_MS_PER_DIV.length - 1, state.timebaseIdx + 1);
+        updateUI();
+        broadcastState("timebase");
+      });
+
+      themeToggleBtn.addEventListener("click", () => {
+        state.scopeTheme = state.scopeTheme === "crt" ? "sage" : "crt";
+        updateUI();
+        broadcastState("theme");
+      });
+
+      resetBtn.addEventListener("click", () => {
+        if (state.micActive) stopLiveMic();
+        state.freq = 262;
+        state.amp = 65;
+        state.wave = "sine";
+        state.timebaseIdx = 2;
+        state.frozen = false;
+        state.showLabels = true;
+        state.compareTrace = null;
+        state.activePreset = "mid";
+        updateUI();
+        broadcastState("reset");
+      });
+
+      // Interactive fretboard click & drag
+      let draggingFret = false;
+      function setFreqFromPointer(clientX) {
+        const rect = fretboard.getBoundingClientRect();
+        const pct = ((clientX - rect.left) / rect.width) * 100;
+        if (state.micActive) stopLiveMic();
+        state.freq = fretPercentToFreq(pct);
+        state.activePreset = null;
+        updateUI();
+        broadcastState("fret");
+      }
+
+      fretboard.addEventListener("pointerdown", (e) => {
+        draggingFret = true;
+        fretboard.setPointerCapture?.(e.pointerId);
+        setFreqFromPointer(e.clientX);
+      });
+      fretboard.addEventListener("pointermove", (e) => {
+        if (!draggingFret) return;
+        setFreqFromPointer(e.clientX);
+      });
+      fretboard.addEventListener("pointerup", () => { draggingFret = false; });
+      fretboard.addEventListener("pointercancel", () => { draggingFret = false; });
+
+      // Keyboard shortcuts inside oscilloscope
+      window.addEventListener("keydown", (e) => {
+        if (e.target instanceof HTMLInputElement) return;
+        if (e.key === " ") {
+          e.preventDefault();
+          state.frozen = !state.frozen;
+          updateUI();
+          broadcastState("freeze");
+        } else if (e.key.toLowerCase() === "l") {
+          state.showLabels = !state.showLabels;
+          updateUI();
+          broadcastState("labels");
+        } else if (e.key.toLowerCase() === "c") {
+          compareToggleBtn.click();
+        } else if (e.key.toLowerCase() === "r") {
+          resetBtn.click();
+        } else if (e.key.toLowerCase() === "a") {
+          soundToggleBtn.click();
+        }
+      });
+
+      // Dual-Screen Sync Receiver
+      window.addEventListener("message", (event) => {
+        const data = event.data;
+        if (!data || typeof data !== "object") return;
+        if (data.type === "APPLY_INTERACTIVE_STATE" && data.state) {
+          const s = data.state;
+          if (Number.isFinite(Number(s.freq))) state.freq = Math.max(65, Math.min(880, Number(s.freq)));
+          if (Number.isFinite(Number(s.amp))) state.amp = Math.max(10, Math.min(100, Number(s.amp)));
+          if (typeof s.wave === "string") state.wave = s.wave;
+          if (Number.isFinite(Number(s.timebaseIdx))) {
+            state.timebaseIdx = Math.max(0, Math.min(TIMEBASES_MS_PER_DIV.length - 1, Number(s.timebaseIdx)));
+          }
+          if (typeof s.frozen === "boolean") state.frozen = s.frozen;
+          if (typeof s.showLabels === "boolean") state.showLabels = s.showLabels;
+          if (s.scopeTheme === "crt" || s.scopeTheme === "sage") state.scopeTheme = s.scopeTheme;
+          state.compareTrace = s.compareTrace && typeof s.compareTrace === "object" ? { ...s.compareTrace } : null;
+          state.activePreset = s.activePreset ?? null;
+          updateUI();
+        }
+      });
+
+      try {
+        window.parent?.postMessage({
+          type: "REQUEST_INTERACTIVE_STATE",
+          interactiveId: INTERACTIVE_ID,
+          interactiveUrl: INTERACTIVE_URL
+        }, "*");
+      } catch (_) {}
+
+      updateUI();
+      requestAnimationFrame(drawScope);
+    })();
+  </script>
+</body>
+</html>
