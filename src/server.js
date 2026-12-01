@@ -5,6 +5,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { extractPptxDeck } from "./pptx-extractor.js";
 import {
+  computeDeckShareMetadata,
+  resolveDeckBySharePath,
+  renderDeckShareHtml,
+  renderDeckDirectoryHtml
+} from "./deck-share-pages.js";
+import {
   ingestPowerPointDeck,
   isPowerPointAvailable
 } from "./powerpoint-slide-agent.js";
@@ -269,11 +275,14 @@ export async function scanAllDecks(decksDir) {
       let isDirectDeck = false;
       try {
         const raw = await fs.readFile(directManifest, "utf8");
+        const parsed = JSON.parse(raw);
+        const deckDir = path.join(decksDir, entry.name);
+        const shareMeta = computeDeckShareMetadata(parsed, { unitId: parsed.slideSet || null, deckDir });
         convertedMap.set(entry.name, {
-          manifest: JSON.parse(raw),
+          manifest: { ...parsed, ...shareMeta },
           manifestPath: directManifest,
           unitId: null,
-          deckDir: path.join(decksDir, entry.name)
+          deckDir
         });
         isDirectDeck = true;
       } catch {}
@@ -286,11 +295,14 @@ export async function scanAllDecks(decksDir) {
             const subManifest = path.join(decksDir, entry.name, subEntry.name, "manifest.json");
             try {
               const raw = await fs.readFile(subManifest, "utf8");
+              const parsed = JSON.parse(raw);
+              const deckDir = path.join(decksDir, entry.name, subEntry.name);
+              const shareMeta = computeDeckShareMetadata(parsed, { unitId: entry.name, deckDir });
               convertedMap.set(subEntry.name, {
-                manifest: JSON.parse(raw),
+                manifest: { ...parsed, ...shareMeta },
                 manifestPath: subManifest,
                 unitId: entry.name,
-                deckDir: path.join(decksDir, entry.name, subEntry.name)
+                deckDir
               });
             } catch {}
           }
@@ -1193,6 +1205,177 @@ export function createApp({
     next();
   });
 
+  // Helper to resolve origin for canonical/OG URLs in shareable `.html` deck pages
+  function resolveRequestOrigin(req) {
+    const proto = String(req.headers["x-forwarded-proto"] || req.protocol || "http").split(",")[0].trim();
+    const host = String(req.headers["x-forwarded-host"] || req.get("host") || "").split(",")[0].trim();
+    return host ? `${proto}://${host}` : "";
+  }
+
+  async function buildSlideSetsDirectoryData() {
+    try {
+      await fs.mkdir(decksDir, { recursive: true });
+    } catch (err) {
+      if (err.code !== "EROFS" && err.code !== "EEXIST") throw err;
+    }
+
+    const convertedMap = await scanAllDecks(decksDir);
+    const slideSets = [];
+    const usedDeckIds = new Set();
+
+    for (const setCfg of KNOWN_SLIDE_SETS) {
+      const setDecks = [];
+
+      // 1. Existing converted decks in decksDir
+      for (const [dId, { manifest, unitId, deckDir }] of convertedMap.entries()) {
+        const assignedUnit = manifest.slideSet || unitId || inferSlideSetId(dId, manifest);
+        if (assignedUnit === setCfg.id) {
+          const shareMeta = computeDeckShareMetadata(manifest, {
+            unitId: unitId || setCfg.id,
+            deckDir
+          });
+          setDecks.push({
+            id: manifest.id,
+            title: formatDisplayTitle(manifest.title || manifest.id, manifest.id || dId),
+            totalSlides: manifest.totalSlides || manifest.slides?.length || 0,
+            isExtracted: true,
+            ...shareMeta
+          });
+          usedDeckIds.add(dId);
+          usedDeckIds.add(manifest.id);
+        }
+      }
+
+      // 2. Source sequence directory in KNOWN_OUTPUT_DIR for any additional decks
+      if (setCfg.folder) {
+        try {
+          const folderPath = path.join(KNOWN_OUTPUT_DIR, setCfg.folder);
+          const folderStat = await fs.stat(folderPath).catch(() => null);
+          if (folderStat && folderStat.isDirectory()) {
+            const files = await fs.readdir(folderPath);
+            for (const file of files) {
+              if (!file.endsWith(".pptx")) continue;
+              if (!file.startsWith("Lesson_") && !file.startsWith("Classic_")) continue;
+              const baseId = path.basename(file, ".pptx");
+              const dId = setCfg.id === "ecology_atmosphere_classic" && !baseId.startsWith("Classic_") ? `Classic_${baseId}` : baseId;
+
+              const lessonMatch = baseId.match(/Lesson_0?(\d+)/i);
+              const lessonNum = lessonMatch ? parseInt(lessonMatch[1], 10) : null;
+              const hasExistingLesson = lessonNum !== null && setDecks.some((d) => {
+                const m = d.id.match(/Lesson_0?(\d+)/i) || d.title.match(/^0?(\d+)\./);
+                return m && parseInt(m[1], 10) === lessonNum;
+              });
+
+              if (!hasExistingLesson && !usedDeckIds.has(dId) && !setDecks.some((d) => d.id === dId)) {
+                const shareMeta = computeDeckShareMetadata({ id: dId, slideSet: setCfg.id }, { unitId: setCfg.id });
+                setDecks.push({
+                  id: dId,
+                  title: formatDisplayTitle(dId, dId),
+                  totalSlides: 0,
+                  isExtracted: false,
+                  ...shareMeta
+                });
+                usedDeckIds.add(dId);
+              }
+            }
+          }
+        } catch {}
+      }
+
+      if (setDecks.length > 0) {
+        setDecks.sort(
+          (a, b) =>
+            lessonSortValue(a) - lessonSortValue(b) ||
+            a.title.localeCompare(b.title)
+        );
+        slideSets.push({
+          id: setCfg.id,
+          title: setCfg.title,
+          category: setCfg.category,
+          icon: setCfg.icon || "📊",
+          description: setCfg.description || "",
+          totalLessons: setDecks.length,
+          decks: setDecks
+        });
+      }
+    }
+
+    // 3. Any newly created decks whose unitId isn't yet in KNOWN_SLIDE_SETS still appear automatically!
+    const extraByUnit = new Map();
+    for (const [dId, { manifest, unitId, deckDir }] of convertedMap.entries()) {
+      if (usedDeckIds.has(dId) || usedDeckIds.has(manifest.id)) continue;
+      const bucketId = manifest.slideSet || unitId || "general";
+      if (!extraByUnit.has(bucketId)) extraByUnit.set(bucketId, []);
+      const shareMeta = computeDeckShareMetadata(manifest, { unitId: bucketId, deckDir });
+      extraByUnit.get(bucketId).push({
+        id: manifest.id,
+        title: formatDisplayTitle(manifest.title || manifest.id, manifest.id || dId),
+        totalSlides: manifest.totalSlides || manifest.slides?.length || 0,
+        isExtracted: true,
+        ...shareMeta
+      });
+    }
+    for (const [unitKey, decksList] of extraByUnit.entries()) {
+      decksList.sort((a, b) => lessonSortValue(a) - lessonSortValue(b) || a.title.localeCompare(b.title));
+      slideSets.push({
+        id: unitKey,
+        title: unitKey.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
+        category: "Other Decks",
+        icon: "📑",
+        description: "Additional interactive slide decks.",
+        totalLessons: decksList.length,
+        decks: decksList
+      });
+    }
+
+    const defaultSlideSetId =
+      slideSets.find((s) => s.id === "cell_biology")?.id ||
+      slideSets[0]?.id ||
+      null;
+    const defaultDeckId =
+      slideSets.find((s) => s.id === defaultSlideSetId)?.decks[0]?.id ||
+      slideSets[0]?.decks[0]?.id ||
+      null;
+
+    return { slideSets, defaultSlideSetId, defaultDeckId, convertedMap };
+  }
+
+  // Shareable `.html` sub-URL directory (`/slides` & `/slides/index.html`)
+  app.get(["/slides", "/slides/", "/slides/index.html"], async (req, res) => {
+    try {
+      const { slideSets } = await buildSlideSetsDirectoryData();
+      const html = renderDeckDirectoryHtml(slideSets, { origin: resolveRequestOrigin(req) });
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      res.setHeader("Cache-Control", "public, max-age=0, s-maxage=60, stale-while-revalidate=300");
+      return res.send(html);
+    } catch (error) {
+      return res.status(500).send(`Failed to build slide deck directory: ${error.message}`);
+    }
+  });
+
+  // Dedicated shareable `.html` sub-web address for every slide deck (existing & newly built)
+  async function handleDeckShareHtmlRoute(req, res) {
+    try {
+      const convertedMap = await scanAllDecks(decksDir);
+      const matched = resolveDeckBySharePath(convertedMap, req.path);
+      if (!matched) {
+        res.status(404).setHeader("Content-Type", "text/html; charset=utf-8");
+        return res.send(`<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>Slide Deck Not Found · Vibe Deck Agent</title><style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:48px 24px;background:#f8fafc;color:#0f2942;text-align:center}a{color:#4f46e5;font-weight:700}</style></head><body><h1>Slide deck not found</h1><p>No presentation matched <code>${String(req.path).replace(/</g, "&lt;")}</code>.</p><p><a href="/slides/index.html">Browse all shareable slide deck links →</a></p></body></html>`);
+      }
+
+      const indexHtml = await fs.readFile(path.join(publicDir, "index.html"), "utf8");
+      const html = renderDeckShareHtml(indexHtml, matched, { origin: resolveRequestOrigin(req) });
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      res.setHeader("Cache-Control", "public, max-age=0, s-maxage=60, stale-while-revalidate=300");
+      return res.send(html);
+    } catch (error) {
+      return res.status(500).send(`Failed to render slide deck page: ${error.message}`);
+    }
+  }
+
+  app.get("/slides/:unit/:slug.html", handleDeckShareHtmlRoute);
+  app.get("/slides/:slug.html", handleDeckShareHtmlRoute);
+
   app.use(express.static(publicDir));
 
   // Cloud / Vercel fallback: if a slide image or video under /decks/... is not on local disk
@@ -1271,98 +1454,7 @@ export function createApp({
 
   app.get("/api/slide-sets", async (req, res) => {
     try {
-      try {
-        await fs.mkdir(decksDir, { recursive: true });
-      } catch (err) {
-        if (err.code !== "EROFS" && err.code !== "EEXIST") throw err;
-      }
-
-      const convertedMap = await scanAllDecks(decksDir);
-      const slideSets = [];
-      const usedDeckIds = new Set();
-
-      for (const setCfg of KNOWN_SLIDE_SETS) {
-        const setDecks = [];
-
-        // 1. Existing converted decks in decksDir
-        for (const [dId, { manifest, unitId }] of convertedMap.entries()) {
-          const assignedUnit = manifest.slideSet || unitId || inferSlideSetId(dId, manifest);
-          if (assignedUnit === setCfg.id) {
-            setDecks.push({
-              id: manifest.id,
-              title: formatDisplayTitle(manifest.title || manifest.id, manifest.id || dId),
-              totalSlides: manifest.totalSlides || manifest.slides?.length || 0,
-              isExtracted: true
-            });
-            usedDeckIds.add(dId);
-            usedDeckIds.add(manifest.id);
-          }
-        }
-
-        // 2. Source sequence directory in KNOWN_OUTPUT_DIR for any additional decks
-        if (setCfg.folder) {
-          try {
-            const folderPath = path.join(KNOWN_OUTPUT_DIR, setCfg.folder);
-            const folderStat = await fs.stat(folderPath).catch(() => null);
-            if (folderStat && folderStat.isDirectory()) {
-              const files = await fs.readdir(folderPath);
-              for (const file of files) {
-                if (!file.endsWith(".pptx")) continue;
-                if (!file.startsWith("Lesson_") && !file.startsWith("Classic_")) continue;
-                const baseId = path.basename(file, ".pptx");
-                const dId = setCfg.id === "ecology_atmosphere_classic" && !baseId.startsWith("Classic_") ? `Classic_${baseId}` : baseId;
-
-                // Check if this lesson number has already been extracted in this set
-                const lessonMatch = baseId.match(/Lesson_0?(\d+)/i);
-                const lessonNum = lessonMatch ? parseInt(lessonMatch[1], 10) : null;
-                const hasExistingLesson = lessonNum !== null && setDecks.some((d) => {
-                  const m = d.id.match(/Lesson_0?(\d+)/i) || d.title.match(/^0?(\d+)\./);
-                  return m && parseInt(m[1], 10) === lessonNum;
-                });
-
-                if (!hasExistingLesson && !usedDeckIds.has(dId) && !setDecks.some((d) => d.id === dId)) {
-                  setDecks.push({
-                    id: dId,
-                    title: formatDisplayTitle(dId, dId),
-                    totalSlides: 0,
-                    isExtracted: false
-                  });
-                  usedDeckIds.add(dId);
-                }
-              }
-            }
-          } catch {}
-        }
-
-        if (setDecks.length > 0) {
-          setDecks.sort(
-            (a, b) =>
-              lessonSortValue(a) - lessonSortValue(b) ||
-              a.title.localeCompare(b.title)
-          );
-          slideSets.push({
-            id: setCfg.id,
-            title: setCfg.title,
-            category: setCfg.category,
-            icon: setCfg.icon || "📊",
-            description: setCfg.description || "",
-            totalLessons: setDecks.length,
-            decks: setDecks
-          });
-        }
-      }
-
-
-
-      const defaultSlideSetId =
-        slideSets.find((s) => s.id === "cell_biology")?.id ||
-        slideSets[0]?.id ||
-        null;
-      const defaultDeckId =
-        slideSets.find((s) => s.id === defaultSlideSetId)?.decks[0]?.id ||
-        slideSets[0]?.decks[0]?.id ||
-        null;
-
+      const { slideSets, defaultSlideSetId, defaultDeckId } = await buildSlideSetsDirectoryData();
       res.json({ slideSets, defaultSlideSetId, defaultDeckId });
     } catch (error) {
       res.status(500).json({ error: error.message });
@@ -1371,13 +1463,20 @@ export function createApp({
 
   app.get("/api/decks/:deckId", async (req, res) => {
     try {
-      const { manifest } = await readManifest(decksDir, req.params.deckId);
-      res.json(manifest);
+      const { manifest, unitId, deckDir } = await readManifest(decksDir, req.params.deckId);
+      const shareMeta = computeDeckShareMetadata(manifest, {
+        unitId: unitId || manifest.slideSet || null,
+        deckDir
+      });
+      res.json({ ...manifest, ...shareMeta });
     } catch (error) {
       try {
         const autoExtracted = await tryAutoExtractDeck(req.params.deckId, decksDir);
         if (autoExtracted) {
-          return res.json(autoExtracted);
+          const shareMeta = computeDeckShareMetadata(autoExtracted, {
+            unitId: autoExtracted.slideSet || null
+          });
+          return res.json({ ...autoExtracted, ...shareMeta });
         }
       } catch (extractErr) {
         console.warn(`[Server] Auto-extract failed for ${req.params.deckId}:`, extractErr);

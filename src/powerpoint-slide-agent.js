@@ -11,6 +11,7 @@ import { analyzeSlideCognitiveLoad } from "./cognitive-model.js";
 import { planSlideAnimation } from "./slide-animation-planner.js";
 import { getCurrentStarterGrid } from "./current-slide-catalog.js";
 import { getCurrentQuestionReveal } from "./current-question-catalog.js";
+import { computeDeckShareMetadata } from "./deck-share-pages.js";
 
 const execFileAsync = promisify(execFile);
 const __filename = fileURLToPath(import.meta.url);
@@ -565,11 +566,17 @@ export async function ingestPowerPointDeck(pptxPath, outputBaseDir, options = {}
     );
   }
 
+  const resolvedSlideSet = unitId || previousManifest?.slideSet;
+  const shareMeta = computeDeckShareMetadata(
+    { id: deckId, slideSet: resolvedSlideSet, lessonNumber: previousManifest?.lessonNumber },
+    { unitId: resolvedSlideSet, deckDir: targetDir }
+  );
   const manifest = {
     ...(previousManifest || {}),
     id: deckId,
     title: options.title || previousManifest?.title || xmlData.title,
-    slideSet: unitId || previousManifest?.slideSet,
+    slideSet: resolvedSlideSet,
+    ...shareMeta,
     filename: path.basename(resolvedPptx),
     totalSlides: slides.length,
     agent: {
@@ -585,7 +592,7 @@ export async function ingestPowerPointDeck(pptxPath, outputBaseDir, options = {}
   console.log(
     `[PowerPoint Agent] Ingestion complete for ${deckId}: ${slides.length} slides, ${
       slides.filter((s) => s.hasProgressiveBuilds).length
-    } animated slides.`
+    } animated slides (shareUrl: ${manifest.shareUrl}).`
   );
 
   return manifest;

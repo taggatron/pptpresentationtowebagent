@@ -9,11 +9,19 @@
     {
       "source": "/decks/(.*)",
       "destination": "/api"
+    },
+    {
+      "source": "/slides",
+      "destination": "/api"
+    },
+    {
+      "source": "/slides/(.*)",
+      "destination": "/api"
     }
   ],
   "functions": {
     "api/index.js": {
-      "includeFiles": "{public/decks/**/manifest.json,data/**}",
+      "includeFiles": "{public/index.html,public/decks/**/manifest.json,data/**}",
       "excludeFiles": "{public/**/*.{png,jpg,jpeg,mp4,pptx,pdf,xlsx,gif,webp,webm},public/decks/**/slides/**,output/**,scratch/**}"
     }
   }

@@ -7206,10 +7206,11 @@ async function fetchSlideSets() {
       availableSlideSets = data.slideSets;
       renderSlideSetsCards();
 
-      // Check URL query parameters
+      // Check URL query parameters and dedicated `.html` sub-URL bootstrap (`window.__VIBE_DECK_INITIAL__`)
       const urlParams = new URLSearchParams(window.location.search);
-      const urlDeck = urlParams.get("deck");
-      const urlSet = urlParams.get("set");
+      const initialDeckMeta = typeof window !== "undefined" ? window.__VIBE_DECK_INITIAL__ : null;
+      const urlDeck = urlParams.get("deck") || initialDeckMeta?.deckId || null;
+      const urlSet = urlParams.get("set") || (!urlParams.get("deck") ? initialDeckMeta?.slideSet : null) || null;
       const urlSlide = parseInt(urlParams.get("slide"), 10);
 
       let targetSet = null;
@@ -7318,7 +7319,8 @@ async function fetchDecks() {
       });
 
       const urlParams = new URLSearchParams(window.location.search);
-      const requestedDeckId = urlParams.get("deck");
+      const initialDeckMeta = typeof window !== "undefined" ? window.__VIBE_DECK_INITIAL__ : null;
+      const requestedDeckId = urlParams.get("deck") || initialDeckMeta?.deckId || null;
       const requestedSlideIdx = parseInt(urlParams.get("slide") || "0", 10);
       const requestedDeck = requestedDeckId ? data.decks.find((deck) => deck.id === requestedDeckId) : null;
       const trialDeck = data.decks.find((deck) => deck.id === DEFAULT_TRIAL_DECK);
@@ -7393,6 +7395,7 @@ async function loadDeck(deckId, initialSlideIndex = 0) {
     if (deckTitle) deckTitle.textContent = currentDeck.title || deckId;
     if (srDeckTitle) srDeckTitle.textContent = currentDeck.title || deckId;
     document.title = `${currentDeck.title || deckId} · Vibe Deck Agent`;
+    updateShareUrlForDeck(currentDeck);
     try {
       localStorage.setItem("vibe_deck_current_deck", currentDeck.id);
       if (currentSlideSetId)
@@ -7418,6 +7421,54 @@ async function loadDeck(deckId, initialSlideIndex = 0) {
   } catch (error) {
     console.error(`Error loading deck ${deckId}:`, error);
   }
+}
+
+function updateShareUrlForDeck(deck) {
+  if (!deck || typeof window === "undefined") return;
+  const sharePath = deck.shareUrl || null;
+  const copyBtn = document.getElementById("copyDeckShareBtn");
+  if (copyBtn && sharePath) {
+    const fullUrl = `${window.location.origin}${sharePath}`;
+    copyBtn.dataset.shareUrl = fullUrl;
+    copyBtn.title = `Copy shareable link: ${sharePath}`;
+  }
+  if (!isPresentationWindow && sharePath && typeof window.history?.replaceState === "function") {
+    try {
+      const currentUrl = new URL(window.location.href);
+      currentUrl.searchParams.delete("deck");
+      currentUrl.searchParams.delete("set");
+      const nextSearch = currentUrl.searchParams.toString();
+      const nextHref = `${sharePath}${nextSearch ? `?${nextSearch}` : ""}${currentUrl.hash || ""}`;
+      const currentHref = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+      if (nextHref !== currentHref) {
+        window.history.replaceState({ deckId: deck.id }, "", nextHref);
+      }
+    } catch { }
+  }
+}
+
+function initDeckShareButton() {
+  const copyBtn = document.getElementById("copyDeckShareBtn");
+  const copyLabel = document.getElementById("copyDeckShareLabel");
+  if (!copyBtn) return;
+  let resetTimer = null;
+  copyBtn.addEventListener("click", async () => {
+    const targetUrl =
+      copyBtn.dataset.shareUrl ||
+      (currentDeck?.shareUrl ? `${window.location.origin}${currentDeck.shareUrl}` : window.location.href);
+    try {
+      await navigator.clipboard.writeText(targetUrl);
+      copyBtn.classList.add("is-copied");
+      if (copyLabel) copyLabel.textContent = "Copied!";
+      clearTimeout(resetTimer);
+      resetTimer = setTimeout(() => {
+        copyBtn.classList.remove("is-copied");
+        if (copyLabel) copyLabel.textContent = "Share";
+      }, 2000);
+    } catch {
+      window.prompt("Copy shareable slide deck link:", targetUrl);
+    }
+  });
 }
 
 function restoreSavedBoundsForSlide(slide) {
@@ -9485,6 +9536,7 @@ function setupEventListeners() {
   tabOverviewBtn?.addEventListener("click", () => switchSidebarTab("overview"));
   tabEditorBtn?.addEventListener("click", () => switchSidebarTab("editor"));
   initSlideSorterModal();
+  initDeckShareButton();
   slideSetBtn?.addEventListener("click", () => {
     renderSlideSetsCards();
     if (setsModal) setsModal.classList.remove("hidden");

@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import { createWriteStream } from "node:fs";
 import path from "node:path";
 import yauzl from "yauzl";
+import { computeDeckShareMetadata } from "./deck-share-pages.js";
 
 /**
  * Extracts whole-slide images and metadata from a PPTX deck.
@@ -162,6 +163,11 @@ export async function extractPptxDeck(pptxPath, outputBaseDir, customDeckId = nu
   }
 
   const unitId = options.slideSet || (path.basename(outputBaseDir) !== "decks" ? path.basename(outputBaseDir) : null);
+  const resolvedSlideSet = options.slideSet || unitId || previousManifest?.slideSet;
+  const shareMeta = computeDeckShareMetadata(
+    { id: deckId, slideSet: resolvedSlideSet, lessonNumber: previousManifest?.lessonNumber },
+    { unitId: resolvedSlideSet, deckDir: targetDir }
+  );
   const manifest = {
     ...(previousManifest || {}),
     id: deckId,
@@ -169,7 +175,8 @@ export async function extractPptxDeck(pptxPath, outputBaseDir, customDeckId = nu
       options.title ||
       previousManifest?.title ||
       fileName.replace(/^Classic_/i, "").replace(/^Lesson_\d+_\d*_?/, "").replace(/_/g, " "),
-    slideSet: options.slideSet || unitId || previousManifest?.slideSet,
+    slideSet: resolvedSlideSet,
+    ...shareMeta,
     filename: path.basename(pptxPath),
     totalSlides: slides.length,
     slides
@@ -177,7 +184,7 @@ export async function extractPptxDeck(pptxPath, outputBaseDir, customDeckId = nu
 
   await fs.writeFile(manifestPath, JSON.stringify(manifest, null, 2));
 
-  console.log(`[PPTX Extractor] Successfully extracted ${slides.length} slides for ${deckId}`);
+  console.log(`[PPTX Extractor] Successfully extracted ${slides.length} slides for ${deckId} (shareUrl: ${manifest.shareUrl})`);
   return manifest;
 }
 

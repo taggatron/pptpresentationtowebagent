@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/styles.css?v=presenterview1">
+  <link rel="stylesheet" href="/css/styles.css?v=shareurls1">
 </head>
 <body class="theme-light presenter-mode">
   <nav class="skip-links" aria-label="Skip navigation">
@@ -124,6 +124,19 @@
               <option value="">Loading lessons…</option>
             </select>
           </div>
+          <button
+            id="copyDeckShareBtn"
+            class="share-deck-btn"
+            type="button"
+            title="Copy direct shareable .html link for this slide deck"
+            aria-label="Copy direct shareable HTML link for this slide deck"
+          >
+            <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8.5 11.5a4 4 0 0 0 5.66 0l2.12-2.12a4 4 0 0 0-5.66-5.66L9.4 4.94" />
+              <path d="M11.5 8.5a4 4 0 0 0-5.66 0L3.72 10.62a4 4 0 0 0 5.66 5.66l1.22-1.22" />
+            </svg>
+            <span id="copyDeckShareLabel">Share</span>
+          </button>
         </div>
         <h1 id="srDeckTitle" class="sr-only">1. Cell Structure</h1>
       </div>
@@ -313,6 +326,24 @@
                 </span>
                 <kbd class="settings-shortcut-badge">Alt+P</kbd>
               </button>
+
+              <a
+                id="shareDirectoryBtn"
+                class="settings-dropdown-item"
+                href="/slides/index.html"
+                role="menuitem"
+                title="Browse all direct shareable .html slide deck links"
+                aria-label="All Shareable Deck Links"
+              >
+                <span class="settings-item-icon-box dashboard-box" aria-hidden="true">
+                  <span class="settings-item-icon">🔗</span>
+                </span>
+                <span class="settings-item-text">
+                  <span class="settings-item-title">Shareable Deck Links</span>
+                  <span class="settings-item-desc">All direct .html addresses</span>
+                </span>
+                <span class="settings-link-pill">Open ↗</span>
+              </a>
 
               <a
                 id="dashboardBtn"
@@ -1768,6 +1799,6 @@
   </dialog>
 
   <script src="/js/firebase-init.js" type="module"></script>
-  <script src="/js/app.js?v=presenterview1" type="module"></script>
+  <script src="/js/app.js?v=shareurls1" type="module"></script>
 </body>
 </html>

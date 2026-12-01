@@ -655,6 +655,42 @@ body.theme-dark .brand {
   padding: 0 0.75rem;
 }
 
+.share-deck-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 36px;
+  padding: 0 0.7rem;
+  border-radius: 8px;
+  border: var(--glass-border);
+  background: var(--bg-input);
+  color: var(--text-main);
+  font-family: var(--font-family);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+.share-deck-btn:hover {
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.14);
+}
+
+.share-deck-btn.is-copied {
+  background: #ecfdf5;
+  border-color: #10b981;
+  color: #065f46;
+}
+
+body.theme-dark .share-deck-btn.is-copied {
+  background: rgba(16, 185, 129, 0.18);
+  border-color: #34d399;
+  color: #6ee7b7;
+}
+
 .selector-label {
   font-size: 0.7rem;
   font-weight: 700;
