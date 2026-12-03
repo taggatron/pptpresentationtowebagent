@@ -1,0 +1,1894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Specular vs Diffuse Reflection · Blender Material Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amatic+SC:wght@700&family=Source+Code+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --u: min(1vw, 1.7778vh);
+      --bg-canvas: #ebf6fe;
+      --bg-card: rgba(255, 255, 255, 0.9);
+      --border-soft: rgba(15, 23, 42, 0.14);
+      --ink-main: #111827;
+      --ink-muted: #475569;
+      --accent-red: #e02418;
+      --accent-purple: #7030a0;
+      --accent-teal: #0d9488;
+      --accent-amber: #d97706;
+      --accent-blue: #0284c7;
+      --blender-bg: #23262b;
+      --blender-panel: #2b2f36;
+      --blender-header: #2e7d32;
+      --blender-border: #3d434d;
+      --blender-text: #e5e7eb;
+      --blender-muted: #9ca3af;
+      --blender-track: #3e4451;
+      --blender-blue: #4c8bf5;
+      --font-display: "Amatic SC", "Arial Narrow", sans-serif;
+      --font-body: "Source Code Pro", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-canvas);
+      color: var(--ink-main);
+      font-family: var(--font-body);
+      user-select: none;
+    }
+
+    .lab-shell {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding: clamp(8px, 1.5vh, 18px) clamp(12px, 2vw, 28px) clamp(8px, 1.3vh, 15px);
+      gap: clamp(6px, 1.1vh, 12px);
+    }
+
+    /* Header matching Waves 26/27 Amatic SC + red/black underlined house style */
+    .lab-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .lab-title-group {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+
+    .lab-title {
+      font-family: var(--font-display);
+      font-size: clamp(28px, 3.8vw, 52px);
+      font-weight: 700;
+      line-height: 0.94;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .lab-title .red-prefix {
+      color: var(--accent-red);
+      text-decoration: underline;
+      text-decoration-thickness: 2.5px;
+      text-underline-offset: 4px;
+    }
+
+    .lab-title .black-rest {
+      color: var(--ink-main);
+    }
+
+    .lab-subtitle {
+      font-size: clamp(10.5px, 0.92vw, 14px);
+      color: var(--ink-muted);
+      font-weight: 500;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      flex-shrink: 0;
+    }
+
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: clamp(4px, 0.65vh, 7px) clamp(9px, 1vw, 14px);
+      border-radius: 999px;
+      border: 1.5px solid var(--border-soft);
+      background: var(--bg-card);
+      color: var(--ink-main);
+      font-family: var(--font-body);
+      font-size: clamp(10.5px, 0.88vw, 13px);
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+    }
+
+    .pill-btn:hover {
+      border-color: var(--accent-purple);
+      transform: translateY(-1px);
+    }
+
+    .pill-btn.active-purple {
+      background: var(--accent-purple);
+      border-color: #581c87;
+      color: #ffffff;
+    }
+
+    .pill-btn.active-teal {
+      background: var(--accent-teal);
+      border-color: #0f766e;
+      color: #ffffff;
+    }
+
+    .pill-btn.active-amber {
+      background: var(--accent-amber);
+      border-color: #b45309;
+      color: #ffffff;
+    }
+
+    /* Main Split Body */
+    .lab-main {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1.48fr) minmax(280px, 0.92fr);
+      gap: clamp(8px, 1.3vw, 18px);
+    }
+
+    /* Left Column: 3D Blender Viewport + Microscopic Ray Optics Diagram */
+    .visual-column {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(7px, 1.1vh, 12px);
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .viewport-bezel {
+      flex: 1.45 1 0;
+      min-height: 0;
+      background: #1a1d22;
+      border-radius: 14px;
+      padding: 8px;
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      position: relative;
+    }
+
+    .viewport-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 6px;
+      font-size: clamp(10px, 0.82vw, 12px);
+      color: #9ca3af;
+      flex-shrink: 0;
+    }
+
+    .viewport-topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 600;
+      color: #e5e7eb;
+    }
+
+    .blender-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #f97316;
+      box-shadow: 0 0 8px rgba(249, 115, 22, 0.7);
+    }
+
+    .viewport-stage {
+      flex: 1 1 auto;
+      min-height: 0;
+      position: relative;
+      border-radius: 9px;
+      overflow: hidden;
+      background: #14171d;
+      border: 1.5px solid #2e3440;
+      cursor: grab;
+    }
+
+    .viewport-stage:active {
+      cursor: grabbing;
+    }
+
+    canvas#glCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .viewport-overlay-badges {
+      position: absolute;
+      inset: 8px 10px auto 10px;
+      display: flex;
+      justify-content: space-between;
+      pointer-events: none;
+      gap: 8px;
+    }
+
+    .vp-badge {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: clamp(9.5px, 0.78vw, 11.5px);
+      font-weight: 700;
+      background: rgba(15, 23, 42, 0.74);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(6px);
+    }
+
+    .vp-badge.is-specular {
+      border-color: rgba(56, 189, 248, 0.7);
+      color: #7dd3fc;
+    }
+
+    .vp-badge.is-diffuse {
+      border-color: rgba(251, 191, 36, 0.7);
+      color: #fde68a;
+    }
+
+    .vp-badge.hidden {
+      display: none;
+    }
+
+    .viewport-hint {
+      position: absolute;
+      right: 10px;
+      bottom: 8px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: clamp(9px, 0.72vw, 11px);
+      color: rgba(226, 232, 240, 0.85);
+      background: rgba(15, 23, 42, 0.62);
+      pointer-events: none;
+    }
+
+    /* Bottom-Left: Microscopic Surface & Ray Diagram */
+    .rays-card {
+      flex: 1 1 0;
+      min-height: 0;
+      background: #0d1520;
+      border: 1.5px solid #243347;
+      border-radius: 14px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
+    }
+
+    .rays-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: clamp(10px, 0.82vw, 12px);
+      color: #cbd5e1;
+      flex-shrink: 0;
+    }
+
+    .rays-head strong {
+      color: #38bdf8;
+    }
+
+    .rays-legend {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: clamp(9.5px, 0.76vw, 11px);
+      color: #94a3b8;
+    }
+
+    .legend-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .legend-line {
+      width: 12px;
+      height: 2.5px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .rays-canvas-wrap {
+      flex: 1 1 auto;
+      min-height: 0;
+      position: relative;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #080e16;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+    }
+
+    canvas#raysCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Right Column: Physics Readouts + Blender Principled BSDF Node + Presets + Takeaway */
+    .controls-column {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      gap: calc(var(--u) * 0.62);
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .metrics-grid {
+      flex: 1.15 1 0;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+      gap: calc(var(--u) * 0.42);
+    }
+
+    .metric-tile {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-soft);
+      border-radius: calc(var(--u) * 0.58);
+      padding: calc(var(--u) * 0.28) calc(var(--u) * 0.72);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: calc(var(--u) * 0.08);
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .metric-label {
+      font-size: max(8.8px, calc(var(--u) * 0.68));
+      font-weight: 700;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      line-height: 1.1;
+    }
+
+    .metric-val {
+      font-size: max(13.5px, calc(var(--u) * 1.48));
+      font-weight: 700;
+      color: var(--ink-main);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+
+    .metric-val.is-blue { color: var(--accent-blue); }
+    .metric-val.is-amber { color: var(--accent-amber); }
+    .metric-val.is-purple { color: var(--accent-purple); }
+    .metric-val.is-red { color: var(--accent-red); }
+
+    .metric-sub {
+      font-size: max(8.8px, calc(var(--u) * 0.68));
+      color: var(--ink-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.2;
+    }
+
+    /* Authentic Blender Principled BSDF Node Card */
+    .blender-node {
+      flex: 1.82 1 0;
+      min-height: 0;
+      background: var(--blender-panel);
+      border: 1.5px solid #15181d;
+      border-radius: calc(var(--u) * 0.62);
+      overflow: hidden;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .blender-node-header {
+      flex-shrink: 0;
+      background: linear-gradient(90deg, #2b6f36 0%, #348642 100%);
+      color: #f8fafc;
+      padding: calc(var(--u) * 0.40) calc(var(--u) * 0.78);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: max(11px, calc(var(--u) * 0.94));
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .blender-node-header .node-badge {
+      font-size: max(9.5px, calc(var(--u) * 0.66));
+      font-weight: 600;
+      padding: calc(var(--u) * 0.10) calc(var(--u) * 0.50);
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.28);
+      color: #dcfce7;
+    }
+
+    .blender-node-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      padding: calc(var(--u) * 0.56) calc(var(--u) * 0.78);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: calc(var(--u) * 0.32);
+    }
+
+    .b-slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: calc(var(--u) * 0.20);
+    }
+
+    .b-slider-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: max(10px, calc(var(--u) * 0.84));
+      color: var(--blender-text);
+      font-weight: 600;
+      line-height: 1.15;
+    }
+
+    .b-socket {
+      display: inline-flex;
+      align-items: center;
+      gap: calc(var(--u) * 0.36);
+    }
+
+    .b-socket-dot {
+      width: max(7px, calc(var(--u) * 0.50));
+      height: max(7px, calc(var(--u) * 0.50));
+      border-radius: 50%;
+      background: #9ca3af;
+      border: 1px solid #111827;
+      flex-shrink: 0;
+    }
+
+    .b-socket-dot.yellow { background: #eab308; }
+    .b-socket-dot.blue { background: #38bdf8; }
+    .b-socket-dot.purple { background: #c084fc; }
+    .b-socket-dot.orange { background: #fb923c; }
+
+    .b-val {
+      color: #93c5fd;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .b-slider-row input[type="range"] {
+      width: 100%;
+      height: max(5px, calc(var(--u) * 0.42));
+      accent-color: #4c8bf5;
+      cursor: pointer;
+    }
+
+    .b-slider-row input[type="range"].rough-range { accent-color: #f59e0b; }
+    .b-slider-row input[type="range"].spec-range { accent-color: #38bdf8; }
+    .b-slider-row input[type="range"].metal-range { accent-color: #a78bfa; }
+    .b-slider-row input[type="range"].coat-range { accent-color: #34d399; }
+    .b-slider-row input[type="range"].angle-range { accent-color: #fb7185; }
+
+    .b-dual-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: calc(var(--u) * 0.65);
+    }
+
+    .color-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: calc(var(--u) * 0.50);
+      padding-top: calc(var(--u) * 0.30);
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .b-color-label {
+      font-size: max(10px, calc(var(--u) * 0.84));
+      color: var(--blender-text);
+      font-weight: 600;
+    }
+
+    .color-swatches {
+      display: flex;
+      align-items: center;
+      gap: calc(var(--u) * 0.42);
+    }
+
+    .swatch-btn {
+      width: max(18px, calc(var(--u) * 1.48));
+      height: max(18px, calc(var(--u) * 1.48));
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.28);
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+
+    .swatch-btn:hover {
+      transform: scale(1.12);
+    }
+
+    .swatch-btn.active {
+      border-color: #ffffff;
+      box-shadow: 0 0 0 2px #4c8bf5;
+      transform: scale(1.12);
+    }
+
+    /* Presets Card */
+    .panel-card {
+      flex: 1.20 1 0;
+      min-height: 0;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-soft);
+      border-radius: calc(var(--u) * 0.62);
+      padding: calc(var(--u) * 0.50) calc(var(--u) * 0.72);
+      display: flex;
+      flex-direction: column;
+      gap: calc(var(--u) * 0.40);
+      overflow: hidden;
+    }
+
+    .panel-heading {
+      flex-shrink: 0;
+      font-family: var(--font-display);
+      font-size: max(19px, calc(var(--u) * 1.75));
+      font-weight: 700;
+      line-height: 0.96;
+      letter-spacing: 0.03em;
+      color: var(--ink-main);
+    }
+
+    .preset-grid {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+      gap: calc(var(--u) * 0.40);
+    }
+
+    .preset-btn {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      padding: 0 calc(var(--u) * 0.62);
+      border-radius: calc(var(--u) * 0.45);
+      border: 1.5px solid var(--border-soft);
+      background: #ffffff;
+      color: var(--ink-main);
+      font-family: var(--font-body);
+      font-size: max(10px, calc(var(--u) * 0.84));
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.14s ease;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--accent-purple);
+      background: #f5f3ff;
+    }
+
+    .preset-btn.active {
+      border-color: var(--accent-red);
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .takeaway-card {
+      flex: 0.76 1 0;
+      min-height: 0;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1.5px solid rgba(112, 48, 160, 0.28);
+      border-left: 5px solid var(--accent-purple);
+      border-radius: calc(var(--u) * 0.58);
+      padding: calc(var(--u) * 0.50) calc(var(--u) * 0.78);
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    .takeaway-text {
+      font-size: max(10px, calc(var(--u) * 0.84));
+      line-height: 1.38;
+      color: var(--ink-main);
+    }
+
+    .takeaway-card .spec-emph {
+      color: var(--accent-blue);
+      font-weight: 700;
+    }
+
+    .takeaway-card .diff-emph {
+      color: var(--accent-amber);
+      font-weight: 700;
+    }
+
+    .takeaway-card .red-emph {
+      color: var(--accent-red);
+      font-weight: 700;
+    }
+
+    @media (max-height: 700px) {
+      .lab-shell {
+        padding: 7px 14px;
+        gap: 6px;
+      }
+      .lab-title {
+        font-size: clamp(24px, 3vw, 36px);
+      }
+      .lab-subtitle {
+        font-size: 10.5px;
+      }
+    }
+
+    @media (max-width: 980px) {
+      .lab-subtitle {
+        display: none;
+      }
+      .pill-btn {
+        padding: 3px 8px;
+        font-size: 10px;
+      }
+      .lab-main {
+        grid-template-columns: minmax(0, 1.35fr) minmax(255px, 0.95fr);
+        gap: 8px;
+      }
+      .metric-sub {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="lab-shell">
+    <header class="lab-header">
+      <div class="lab-title-group">
+        <h1 class="lab-title">
+          <span class="red-prefix">SPECULAR VS DIFFUSE</span>
+          <span class="black-rest"> – BLENDER MATERIAL LAB</span>
+        </h1>
+        <span class="lab-subtitle">Adjust Blender Principled BSDF sliders to see how surface roughness controls light reflection</span>
+      </div>
+      <div class="header-actions">
+        <button id="compareBtn" class="pill-btn" type="button" title="Compare Specular Chrome Sphere vs Live Material side-by-side (C)">
+          <span aria-hidden="true">⚖️</span>
+          <span id="compareBtnText">Split Compare</span>
+        </button>
+        <button id="normalsBtn" class="pill-btn active-purple" type="button" title="Toggle local normal lines (i = r at every micro-surface) (N)">
+          <span aria-hidden="true">📐</span>
+          <span>Normals</span>
+        </button>
+        <button id="pauseBtn" class="pill-btn" type="button" title="Pause or resume animated photon rays (Space)">
+          <span aria-hidden="true">⏸</span>
+          <span id="pauseBtnText">Pause Rays</span>
+        </button>
+        <button id="resetBtn" class="pill-btn" type="button" title="Reset material to Chrome Mirror preset (R)">
+          <span aria-hidden="true">↺</span>
+          <span>Reset</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="lab-main">
+      <!-- Left: 3D Blender-Style Viewport + Synchronized Microscopic Ray Optics Cross-Section -->
+      <section class="visual-column" aria-label="3D material viewport and ray optics diagram">
+        <div class="viewport-bezel">
+          <div class="viewport-topbar">
+            <div class="viewport-topbar-left">
+              <span class="blender-dot"></span>
+              <span>BLENDER VIEWPORT · PRINCIPLED BSDF</span>
+            </div>
+            <span id="vpReadout">Roughness: 0.92 · Specular: 0.14 · Metallic: 0.00</span>
+          </div>
+          <div id="viewportStage" class="viewport-stage">
+            <canvas id="glCanvas" aria-label="Interactive 3D physically based material sphere"></canvas>
+            <div class="viewport-overlay-badges">
+              <span id="leftBadge" class="vp-badge is-specular">🪞 Specular Mirror (Roughness 0.02)</span>
+              <span id="rightBadge" class="vp-badge is-diffuse hidden">Live Material</span>
+            </div>
+            <span class="viewport-hint">Drag sphere to orbit · Scroll or presets to inspect reflections</span>
+          </div>
+        </div>
+
+        <div class="rays-card" aria-label="Microscopic surface reflection ray diagram">
+          <div class="rays-head">
+            <span><strong>🔬 Microscopic Surface Cross-Section:</strong> <span id="raysModeLabel">Smooth surface → Parallel reflected rays (Specular)</span></span>
+            <div class="rays-legend">
+              <span class="legend-chip"><span class="legend-line" style="background:#facc15;"></span>Incident</span>
+              <span class="legend-chip"><span class="legend-line" style="background:#38bdf8;"></span>Specular</span>
+              <span class="legend-chip"><span class="legend-line" style="background:#f97316;"></span>Diffuse</span>
+            </div>
+          </div>
+          <div class="rays-canvas-wrap">
+            <canvas id="raysCanvas" aria-label="Microscopic light ray reflection diagram"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Physics Metrics, Blender Principled BSDF Sliders, Material Presets & GCSE Takeaway -->
+      <aside class="controls-column" aria-label="Blender shader controls">
+        <div class="metrics-grid">
+          <div class="metric-tile">
+            <span class="metric-label">Reflection Type</span>
+            <span id="typeMetric" class="metric-val is-blue">Pure Specular</span>
+            <span id="typeSub" class="metric-sub">Clear mirror image formed</span>
+          </div>
+          <div class="metric-tile">
+            <span class="metric-label">Micro-Surface</span>
+            <span id="roughMetric" class="metric-val is-amber">0.04</span>
+            <span id="roughSub" class="metric-sub">Mirror smooth (aligned normals)</span>
+          </div>
+          <div class="metric-tile">
+            <span class="metric-label">Specular Ray Focus</span>
+            <span id="specPctMetric" class="metric-val is-purple">96%</span>
+            <span id="specSub" class="metric-sub">Parallel rays at angle r = i</span>
+          </div>
+          <div class="metric-tile">
+            <span class="metric-label">Diffuse Scatter</span>
+            <span id="diffPctMetric" class="metric-val is-red">4%</span>
+            <span id="diffSub" class="metric-sub">Scattered across all angles</span>
+          </div>
+        </div>
+
+        <div class="blender-node" aria-label="Blender Principled BSDF shader controls">
+          <div class="blender-node-header">
+            <span>Principled BSDF</span>
+            <span class="node-badge">Blender Shader</span>
+          </div>
+          <div class="blender-node-body">
+            <div class="b-slider-row">
+              <div class="b-slider-head">
+                <label class="b-socket" for="roughnessSlider"><span class="b-socket-dot orange"></span>Roughness (Smooth ↔ Rough)</label>
+                <span id="roughnessVal" class="b-val">0.04</span>
+              </div>
+              <input id="roughnessSlider" class="rough-range" type="range" min="0" max="1" step="0.01" value="0.04" />
+            </div>
+
+            <div class="b-dual-grid">
+              <div class="b-slider-row">
+                <div class="b-slider-head">
+                  <label class="b-socket" for="specularSlider"><span class="b-socket-dot blue"></span>Specular IOR</label>
+                  <span id="specularVal" class="b-val">1.00</span>
+                </div>
+                <input id="specularSlider" class="spec-range" type="range" min="0" max="1" step="0.01" value="1.00" />
+              </div>
+
+              <div class="b-slider-row">
+                <div class="b-slider-head">
+                  <label class="b-socket" for="metallicSlider"><span class="b-socket-dot purple"></span>Metallic</label>
+                  <span id="metallicVal" class="b-val">1.00</span>
+                </div>
+                <input id="metallicSlider" class="metal-range" type="range" min="0" max="1" step="0.01" value="1.00" />
+              </div>
+            </div>
+
+            <div class="b-dual-grid">
+              <div class="b-slider-row">
+                <div class="b-slider-head">
+                  <label class="b-socket" for="coatSlider"><span class="b-socket-dot"></span>Coat (Gloss)</label>
+                  <span id="coatVal" class="b-val">0.00</span>
+                </div>
+                <input id="coatSlider" class="coat-range" type="range" min="0" max="1" step="0.01" value="0.00" />
+              </div>
+
+              <div class="b-slider-row">
+                <div class="b-slider-head">
+                  <label class="b-socket" for="angleSlider"><span class="b-socket-dot yellow"></span>Light Angle (i)</label>
+                  <span id="angleVal" class="b-val">38°</span>
+                </div>
+                <input id="angleSlider" class="angle-range" type="range" min="15" max="72" step="1" value="38" />
+              </div>
+            </div>
+
+            <div class="color-row">
+              <span class="b-socket b-color-label">
+                <span class="b-socket-dot yellow"></span>Base Color
+              </span>
+              <div class="color-swatches" role="group" aria-label="Base color presets">
+                <button type="button" class="swatch-btn active" data-color="#dfe6ee" style="background:#dfe6ee;" title="Mirror Silver"></button>
+                <button type="button" class="swatch-btn" data-color="#a8a29e" style="background:#a8a29e;" title="Rough Stone"></button>
+                <button type="button" class="swatch-btn" data-color="#38a14c" style="background:#38a14c;" title="Green Leaf"></button>
+                <button type="button" class="swatch-btn" data-color="#2563eb" style="background:#2563eb;" title="Cobalt Ceramic"></button>
+                <button type="button" class="swatch-btn" data-color="#e5b84b" style="background:#e5b84b;" title="Polished Gold"></button>
+                <button type="button" class="swatch-btn" data-color="#dc2626" style="background:#dc2626;" title="Crimson Paint"></button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-heading">BLENDER MATERIAL PRESETS</div>
+          <div class="preset-grid">
+            <button type="button" class="preset-btn active" data-preset="chrome">🪞 Chrome Mirror</button>
+            <button type="button" class="preset-btn" data-preset="stone">🪨 Rough Stone</button>
+            <button type="button" class="preset-btn" data-preset="leaf">🍃 Glossy Leaf</button>
+            <button type="button" class="preset-btn" data-preset="plastic">🎱 Glossy Plastic</button>
+            <button type="button" class="preset-btn" data-preset="gold">🪙 Brushed Gold</button>
+            <button type="button" class="preset-btn" data-preset="chalk">🎨 Matte Chalk</button>
+          </div>
+        </div>
+
+        <div class="takeaway-card">
+          <div id="dynamicTakeaway" class="takeaway-text">
+            <span class="spec-emph">Specular Reflection:</span> A microscopically smooth surface reflects parallel rays in a single direction (angle i = r), producing a sharp mirror image.
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      const INTERACTIVE_ID = "specular_diffuse_blender_lab";
+      const INTERACTIVE_URL = "/interactives/physics/specular_diffuse_blender_lab.html";
+      const IS_PRESENTATION = new URLSearchParams(window.location.search).get("presentation") === "1";
+
+      const PRESETS = {
+        chrome:  { label: "Chrome Mirror",  roughness: 0.03, specular: 1.00, metallic: 1.00, coat: 0.00, color: "#dfe6ee" },
+        stone:   { label: "Rough Stone",    roughness: 0.92, specular: 0.14, metallic: 0.00, coat: 0.00, color: "#a8a29e" },
+        leaf:    { label: "Glossy Leaf",    roughness: 0.42, specular: 0.55, metallic: 0.00, coat: 0.65, color: "#38a14c" },
+        plastic: { label: "Glossy Plastic", roughness: 0.14, specular: 0.78, metallic: 0.00, coat: 0.35, color: "#2563eb" },
+        gold:    { label: "Brushed Gold",   roughness: 0.28, specular: 0.95, metallic: 1.00, coat: 0.00, color: "#e5b84b" },
+        chalk:   { label: "Matte Chalk",    roughness: 1.00, specular: 0.00, metallic: 0.00, coat: 0.00, color: "#dc2626" }
+      };
+
+      const state = {
+        roughness: 0.03,
+        specular: 1.00,
+        metallic: 1.00,
+        coat: 0.00,
+        lightAngle: 38,
+        color: "#dfe6ee",
+        activePreset: "chrome",
+        compareMode: true, // Opens in Split Compare (Chrome Mirror vs Rough Stone/Live) just like Slide 26!
+        showNormals: true,
+        paused: false,
+        camYaw: 0.35,
+        camPitch: 0.16
+      };
+
+      // When Split Compare starts, show Chrome Mirror on the left and Rough Stone on the right so students immediately see Specular vs Diffuse!
+      state.roughness = 0.92;
+      state.specular = 0.14;
+      state.metallic = 0.00;
+      state.coat = 0.00;
+      state.color = "#a8a29e";
+      state.activePreset = "stone";
+
+      // DOM refs
+      const glCanvas = document.getElementById("glCanvas");
+      const raysCanvas = document.getElementById("raysCanvas");
+      const raysCtx = raysCanvas.getContext("2d");
+      const viewportStage = document.getElementById("viewportStage");
+      const vpReadout = document.getElementById("vpReadout");
+      const leftBadge = document.getElementById("leftBadge");
+      const rightBadge = document.getElementById("rightBadge");
+      const raysModeLabel = document.getElementById("raysModeLabel");
+
+      const compareBtn = document.getElementById("compareBtn");
+      const compareBtnText = document.getElementById("compareBtnText");
+      const normalsBtn = document.getElementById("normalsBtn");
+      const pauseBtn = document.getElementById("pauseBtn");
+      const pauseBtnText = document.getElementById("pauseBtnText");
+      const resetBtn = document.getElementById("resetBtn");
+
+      const roughnessSlider = document.getElementById("roughnessSlider");
+      const specularSlider = document.getElementById("specularSlider");
+      const metallicSlider = document.getElementById("metallicSlider");
+      const coatSlider = document.getElementById("coatSlider");
+      const angleSlider = document.getElementById("angleSlider");
+
+      const roughnessVal = document.getElementById("roughnessVal");
+      const specularVal = document.getElementById("specularVal");
+      const metallicVal = document.getElementById("metallicVal");
+      const coatVal = document.getElementById("coatVal");
+      const angleVal = document.getElementById("angleVal");
+
+      const typeMetric = document.getElementById("typeMetric");
+      const typeSub = document.getElementById("typeSub");
+      const roughMetric = document.getElementById("roughMetric");
+      const roughSub = document.getElementById("roughSub");
+      const specPctMetric = document.getElementById("specPctMetric");
+      const specSub = document.getElementById("specSub");
+      const diffPctMetric = document.getElementById("diffPctMetric");
+      const diffSub = document.getElementById("diffSub");
+      const dynamicTakeaway = document.getElementById("dynamicTakeaway");
+
+      function hexToRgb(hex) {
+        const clean = hex.replace("#", "");
+        const n = parseInt(clean, 16);
+        return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+      }
+
+      // Compute physics specular vs diffuse share for UI readouts
+      function computeReflectionShares() {
+        const smooth = Math.pow(1 - state.roughness, 1.45);
+        const metalSpec = state.metallic * (0.28 + 0.72 * smooth);
+        const dielSpec = (1 - state.metallic) * (state.specular * 0.42 * smooth + state.coat * 0.36);
+        const rawSpec = Math.max(0, Math.min(1, metalSpec + dielSpec));
+        const specPct = Math.round(rawSpec * 100);
+        const diffPct = 100 - specPct;
+        return { specPct, diffPct, smooth };
+      }
+
+      function broadcastState(action = "update") {
+        if (IS_PRESENTATION) return;
+        try {
+          window.parent?.postMessage({
+            type: "INTERACTIVE_STATE_UPDATE",
+            interactiveId: INTERACTIVE_ID,
+            interactiveUrl: INTERACTIVE_URL,
+            action,
+            state: {
+              roughness: state.roughness,
+              specular: state.specular,
+              metallic: state.metallic,
+              coat: state.coat,
+              lightAngle: state.lightAngle,
+              color: state.color,
+              activePreset: state.activePreset,
+              compareMode: state.compareMode,
+              showNormals: state.showNormals,
+              paused: state.paused,
+              camYaw: state.camYaw,
+              camPitch: state.camPitch
+            },
+            timestamp: Date.now()
+          }, "*");
+        } catch (_) {}
+      }
+
+      function updateUI() {
+        roughnessSlider.value = state.roughness.toFixed(2);
+        specularSlider.value = state.specular.toFixed(2);
+        metallicSlider.value = state.metallic.toFixed(2);
+        coatSlider.value = state.coat.toFixed(2);
+        angleSlider.value = String(Math.round(state.lightAngle));
+
+        roughnessVal.textContent = state.roughness.toFixed(2);
+        specularVal.textContent = state.specular.toFixed(2);
+        metallicVal.textContent = state.metallic.toFixed(2);
+        coatVal.textContent = state.coat.toFixed(2);
+        angleVal.textContent = `${Math.round(state.lightAngle)}°`;
+
+        vpReadout.textContent =
+          `Roughness: ${state.roughness.toFixed(2)} · Specular: ${state.specular.toFixed(2)} · Metallic: ${state.metallic.toFixed(2)}${state.coat > 0.01 ? ` · Coat: ${state.coat.toFixed(2)}` : ""}`;
+
+        const { specPct, diffPct } = computeReflectionShares();
+        specPctMetric.textContent = `${specPct}%`;
+        diffPctMetric.textContent = `${diffPct}%`;
+        roughMetric.textContent = state.roughness.toFixed(2);
+
+        let reflType = "Glossy / Mixed";
+        let typeClass = "metric-val is-purple";
+        let typeDesc = "Both highlight & scattered light";
+        let raysSummary = "Partly bumpy → Soft glossy spread + diffuse scatter";
+        let roughDesc = "Semi-gloss satin micro-surface";
+
+        if (state.roughness <= 0.14 && specPct >= 68) {
+          reflType = "Specular";
+          typeClass = "metric-val is-blue";
+          typeDesc = "Clear mirror image formed";
+          raysSummary = "Smooth flat surface → Parallel reflected rays (i = r)";
+          roughDesc = "Mirror smooth (aligned normals)";
+        } else if (state.roughness >= 0.72 && state.coat < 0.25) {
+          reflType = "Diffuse";
+          typeClass = "metric-val is-amber";
+          typeDesc = "Scattered light · no mirror image";
+          raysSummary = "Rough uneven surface → Rays scatter in all directions";
+          roughDesc = "Rough matte (varied local normals)";
+        } else if (state.coat >= 0.35 && state.roughness >= 0.35) {
+          reflType = "Diffuse + Coat";
+          typeClass = "metric-val is-purple";
+          typeDesc = "Coloured scatter + glossy sheen";
+          raysSummary = "Rough base scatters colour · smooth coat gives glare";
+          roughDesc = "Textured base with smooth lacquer";
+        } else if (state.roughness < 0.35) {
+          roughDesc = "Fine glossy micro-texture";
+        }
+
+        typeMetric.textContent = reflType;
+        typeMetric.className = typeClass;
+        typeSub.textContent = typeDesc;
+        roughSub.textContent = roughDesc;
+        raysModeLabel.textContent = raysSummary;
+
+        specSub.textContent = specPct >= 60 ? "Strong parallel specular bounce" : "Weak mirror highlight";
+        diffSub.textContent = diffPct >= 60 ? "Visible clearly from every angle" : "Low wide-angle scatter";
+
+        // Viewport corner badges
+        if (state.compareMode) {
+          leftBadge.textContent = "🪞 Reference: Specular Mirror (R = 0.03)";
+          leftBadge.className = "vp-badge is-specular";
+          const presetName = state.activePreset && PRESETS[state.activePreset] ? PRESETS[state.activePreset].label : "Custom Material";
+          rightBadge.textContent = `Live: ${presetName} (R = ${state.roughness.toFixed(2)})`;
+          rightBadge.className = state.roughness > 0.5 ? "vp-badge is-diffuse" : "vp-badge is-specular";
+        } else {
+          const presetName = state.activePreset && PRESETS[state.activePreset] ? PRESETS[state.activePreset].label : "Custom Material";
+          leftBadge.textContent = `Live Sphere: ${presetName} · ${reflType}`;
+          leftBadge.className = state.roughness > 0.5 ? "vp-badge is-diffuse" : "vp-badge is-specular";
+          rightBadge.className = "vp-badge hidden";
+        }
+
+        compareBtn.classList.toggle("active-teal", state.compareMode);
+        compareBtnText.textContent = state.compareMode ? "Split: On" : "Split Compare";
+        normalsBtn.classList.toggle("active-purple", state.showNormals);
+        pauseBtn.classList.toggle("active-amber", state.paused);
+        pauseBtnText.textContent = state.paused ? "Resume Rays" : "Pause Rays";
+
+        document.querySelectorAll(".preset-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.preset === state.activePreset);
+        });
+        document.querySelectorAll(".swatch-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.color.toLowerCase() === state.color.toLowerCase());
+        });
+
+        // Dynamic GCSE Takeaway
+        if (state.activePreset === "leaf") {
+          dynamicTakeaway.innerHTML =
+            `<span class="diff-emph">Why are leaves green?</span> Chlorophyll absorbs red &amp; blue wavelengths and <span class="spec-emph">diffusely reflects green</span>, while the waxy cuticle adds a slight specular sheen!`;
+        } else if (reflType === "Specular") {
+          dynamicTakeaway.innerHTML =
+            `<span class="spec-emph">Specular Reflection (Roughness ${state.roughness.toFixed(2)}):</span> Every parallel ray hits a flat mirror surface at the same angle (<span class="red-emph">i = r</span>), staying parallel to form a crisp reflection.`;
+        } else if (reflType === "Diffuse") {
+          dynamicTakeaway.innerHTML =
+            `<span class="diff-emph">Diffuse Reflection (Roughness ${state.roughness.toFixed(2)}):</span> Each microscopic bump tilts the local normal, so <span class="red-emph">i = r</span> scatters rays in all directions — letting us see matte objects clearly from any angle!`;
+        } else {
+          dynamicTakeaway.innerHTML =
+            `<span class="spec-emph">Specular (${specPct}%)</span> + <span class="diff-emph">Diffuse (${diffPct}%)</span>: Real materials in Blender combine diffuse colour scattering with a glossy specular highlight controlled by <span class="red-emph">Roughness</span>.`;
+        }
+      }
+
+      // ============================================================
+      // 1. REAL-TIME WEBGL PHYSICALLY-BASED BLENDER PRINCIPLED BSDF
+      // ============================================================
+      const gl = glCanvas.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true })
+        || glCanvas.getContext("webgl", { antialias: true, preserveDrawingBuffer: true });
+      let glProg = null;
+      let glLocs = {};
+      let use2DFallback = !gl;
+
+      const VERT_SRC = `
+        attribute vec2 aPos;
+        varying vec2 vUv;
+        void main() {
+          vUv = aPos * 0.5 + 0.5;
+          gl_Position = vec4(aPos, 0.0, 1.0);
+        }
+      `;
+
+      const FRAG_SRC = `
+        precision highp float;
+        varying vec2 vUv;
+
+        uniform vec2 uRes;
+        uniform float uRoughness;
+        uniform float uSpecular;
+        uniform float uMetallic;
+        uniform float uCoat;
+        uniform vec3 uBaseColor;
+        uniform float uLightAngle;
+        uniform float uCamYaw;
+        uniform float uCamPitch;
+        uniform float uCompare;
+
+        const float PI = 3.14159265359;
+
+        // Smooth value noise for subtle tactile stone/rough micro-surface
+        float hash31(vec3 p) {
+          p = fract(p * 0.1031);
+          p += dot(p, p.yzx + 33.33);
+          return fract((p.x + p.y) * p.z);
+        }
+
+        float noise3(vec3 x) {
+          vec3 i = floor(x);
+          vec3 f = fract(x);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(mix(hash31(i + vec3(0,0,0)), hash31(i + vec3(1,0,0)), f.x),
+                mix(hash31(i + vec3(0,1,0)), hash31(i + vec3(1,1,0)), f.x), f.y),
+            mix(mix(hash31(i + vec3(0,0,1)), hash31(i + vec3(1,0,1)), f.x),
+                mix(hash31(i + vec3(0,1,1)), hash31(i + vec3(1,1,1)), f.x), f.y),
+            f.z
+          );
+        }
+
+        float fbm(vec3 p) {
+          float v = 0.0;
+          float a = 0.5;
+          for (int i = 0; i < 4; i++) {
+            v += a * noise3(p);
+            p *= 2.13;
+            a *= 0.5;
+          }
+          return v;
+        }
+
+        // Procedural HDR Outdoor Park + Studio Softbox Environment (smoothly band-limited by roughness!)
+        vec3 sampleEnv(vec3 d, float rough, vec3 sunDir) {
+          d = normalize(d);
+          float r = clamp(rough, 0.0, 1.0);
+          float blur = mix(0.008, 0.55, r * r);
+
+          // Sky dome gradient
+          float y = d.y;
+          vec3 zenith = vec3(0.20, 0.48, 0.88);
+          vec3 horizon = vec3(0.78, 0.88, 0.97);
+          vec3 sky = mix(horizon, zenith, smoothstep(-0.04, 0.65, y));
+
+          // Soft sunlit clouds (fade cleanly as roughness increases)
+          float az = atan(d.z, d.x);
+          float cloudPattern = sin(az * 3.0 + 0.7) * cos(y * 7.5 - 1.2) * 0.5 + 0.5;
+          cloudPattern *= sin(az * 5.0 - 1.8) * 0.5 + 0.5;
+          float cloudMask = smoothstep(0.06, 0.36, y) * (1.0 - smoothstep(0.55, 0.95, y));
+          sky = mix(sky, vec3(1.0, 0.99, 0.97), cloudMask * smoothstep(0.32 - blur, 0.72 + blur, cloudPattern) * (1.0 - r * 0.85) * 0.65);
+
+          // Distant sunlit architecture + green park treeline silhouette along the horizon (just like Slide 26 spheres!)
+          float bldgH = 0.055 + 0.085 * step(0.15, sin(az * 6.0 + 0.4)) * (0.45 + 0.55 * sin(az * 13.0));
+          float treeH = 0.04 + 0.045 * (0.5 + 0.5 * sin(az * 17.0 + 1.1));
+          float skylineH = max(bldgH, treeH);
+          float isBuilding = step(treeH, bldgH);
+          float skylineMask = smoothstep(skylineH + blur * 0.38, skylineH - blur * 0.38, y) * smoothstep(-blur * 0.25, 0.015, y);
+
+          vec3 bldgCol = mix(vec3(0.48, 0.34, 0.25), vec3(0.68, 0.55, 0.42), 0.5 + 0.5 * sin(az * 19.0));
+          // Tiny bright windows visible on smooth specular mirror!
+          float winGrid = step(0.45, fract(az * 24.0)) * step(0.42, fract(y * 72.0));
+          bldgCol = mix(bldgCol, vec3(0.95, 0.92, 0.82), winGrid * (1.0 - smoothstep(0.0, 0.28, r)) * 0.55);
+          vec3 treeCol = vec3(0.16, 0.34, 0.14);
+          vec3 skylineCol = mix(treeCol, bldgCol, isBuilding);
+          vec3 upper = mix(sky, skylineCol, skylineMask * (1.0 - r * 0.55));
+
+          // Studio softbox overhead panels (classic Blender HDRI look)
+          float sb1 = smoothstep(0.28 + blur, 0.18 - blur * 0.2, length(vec2(d.x - 0.48, d.y - 0.62) * vec2(1.1, 1.4))) * step(0.0, d.z + 0.4);
+          float sb2 = smoothstep(0.26 + blur, 0.16 - blur * 0.2, length(vec2(d.x + 0.55, d.y - 0.48) * vec2(1.2, 1.4))) * step(0.0, -d.z + 0.6);
+          upper += vec3(1.85, 1.92, 2.0) * sb1 * mix(1.0, 0.22, r);
+          upper += vec3(1.1, 1.25, 1.45) * sb2 * mix(1.0, 0.2, r);
+
+          // Bright Key Sun disc
+          float sunDot = max(dot(d, sunDir), 0.0);
+          float sunExp = mix(260.0, 6.0, pow(r, 0.72));
+          float sunGain = mix(4.6, 0.52, pow(r, 0.65));
+          upper += vec3(1.0, 0.96, 0.88) * pow(sunDot, sunExp) * sunGain;
+
+          // Ground hemisphere (park stone paving + soft horizon bounce)
+          vec2 gUv = d.xz / max(0.08, -y + 0.02);
+          float tiles = sin(gUv.x * 3.1) * sin(gUv.y * 3.1);
+          float tileMix = smoothstep(-0.15 - blur, 0.15 + blur, tiles) * (1.0 - r * 0.82);
+          vec3 paving = mix(vec3(0.24, 0.27, 0.30), vec3(0.38, 0.41, 0.44), tileMix);
+          paving = mix(paving, vec3(0.28, 0.34, 0.22), smoothstep(0.0, 0.35, sin(az * 2.0)) * 0.45);
+          paving = mix(paving, vec3(0.55, 0.58, 0.62), smoothstep(-0.35, 0.0, y) * 0.45);
+
+          float groundBlend = smoothstep(-0.02 - blur * 0.45, 0.02 + blur * 0.45, y);
+          return mix(paving, upper, groundBlend);
+        }
+
+        // Cook-Torrance GGX PBR functions (matches Blender Principled BSDF)
+        float distributionGGX(vec3 N, vec3 H, float rough) {
+          float a = max(0.02, rough * rough);
+          float a2 = a * a;
+          float NdotH = max(dot(N, H), 0.0);
+          float denom = NdotH * NdotH * (a2 - 1.0) + 1.0;
+          return a2 / max(PI * denom * denom, 0.0001);
+        }
+
+        float geometrySchlick(float NdotV, float rough) {
+          float r = rough + 1.0;
+          float k = (r * r) / 8.0;
+          return NdotV / max(NdotV * (1.0 - k) + k, 0.0001);
+        }
+
+        float geometrySmith(vec3 N, vec3 V, vec3 L, float rough) {
+          return geometrySchlick(max(dot(N, V), 0.0), rough) * geometrySchlick(max(dot(N, L), 0.0), rough);
+        }
+
+        vec3 fresnelSchlick(float cosTheta, vec3 F0) {
+          return F0 + (1.0 - F0) * pow(clamp(1.0 - cosTheta, 0.0, 1.0), 5.0);
+        }
+
+        vec3 fresnelSchlickRoughness(float cosTheta, vec3 F0, float rough) {
+          return F0 + (max(vec3(1.0 - rough), F0) - F0) * pow(clamp(1.0 - cosTheta, 0.0, 1.0), 5.0);
+        }
+
+        vec3 renderScene(vec2 p, float rough, float spec, float metal, float coat, vec3 baseCol) {
+          // Camera orbiting around sphere centred at (0, 1.0, 0)
+          float dist = 3.15;
+          vec3 target = vec3(0.0, 1.0, 0.0);
+          vec3 ro = target + vec3(
+            sin(uCamYaw) * cos(uCamPitch),
+            sin(uCamPitch),
+            cos(uCamYaw) * cos(uCamPitch)
+          ) * dist;
+
+          vec3 fwd = normalize(target - ro);
+          vec3 right = normalize(cross(fwd, vec3(0.0, 1.0, 0.0)));
+          vec3 up = cross(right, fwd);
+          vec3 rd = normalize(fwd * 1.72 + right * p.x + up * p.y);
+
+          // Light direction driven by Angle of Incidence slider (15..72 deg from vertical)
+          float angRad = uLightAngle * PI / 180.0;
+          vec3 L = normalize(vec3(-sin(angRad) * 0.92, cos(angRad), sin(angRad) * 0.42));
+          vec3 L2 = normalize(vec3(0.75, 0.45, -0.55));
+
+          // Ray-sphere intersection (sphere centre target, radius 1.0)
+          vec3 oc = ro - target;
+          float b = dot(oc, rd);
+          float c = dot(oc, oc) - 1.0;
+          float disc = b * b - c;
+          float tSphere = disc >= 0.0 ? (-b - sqrt(disc)) : -1.0;
+
+          // Ray-ground plane intersection (y = 0)
+          float tGround = rd.y < -0.0005 ? (-ro.y / rd.y) : -1.0;
+
+          vec3 col = vec3(0.0);
+
+          if (tSphere > 0.0 && (tGround < 0.0 || tSphere < tGround)) {
+            vec3 pos = ro + rd * tSphere;
+            vec3 N0 = normalize(pos - target);
+            vec3 V = -rd;
+
+            // Subtle physical micro-grain bump on rough non-metallic surfaces (makes Rough Stone look authentic!)
+            float microAmt = smoothstep(0.22, 0.95, rough) * (1.0 - metal * 0.72) * 0.14;
+            vec3 N = N0;
+            // Convert sRGB swatch color to linear space for authentic Blender PBR shading
+            vec3 albedo = pow(max(baseCol, vec3(0.001)), vec3(2.2));
+            if (microAmt > 0.002) {
+              vec3 q = N0 * 7.5;
+              float nC = fbm(q);
+              float nX = fbm(q + vec3(0.08, 0.0, 0.0));
+              float nY = fbm(q + vec3(0.0, 0.08, 0.0));
+              float nZ = fbm(q + vec3(0.0, 0.0, 0.08));
+              vec3 grad = vec3(nX - nC, nY - nC, nZ - nC) / 0.08;
+              N = normalize(N0 - (grad - N0 * dot(grad, N0)) * microAmt);
+              // Subtle mineral tonal variation on stone/rough materials
+              albedo *= mix(1.0, 0.78 + 0.42 * nC, smoothstep(0.45, 0.98, rough) * (1.0 - metal));
+            }
+
+            // Blender Principled BSDF dielectric F0 = 0.08 * Specular
+            vec3 F0 = mix(vec3(0.08 * spec), albedo, metal);
+            float NdotV = max(dot(N, V), 0.001);
+
+            // Direct key light (Cook-Torrance GGX + Lambertian Diffuse)
+            float NdotL = max(dot(N, L), 0.0);
+            vec3 H = normalize(V + L);
+            float D = distributionGGX(N, H, rough);
+            float G = geometrySmith(N, V, L, rough);
+            vec3 F = fresnelSchlick(max(dot(H, V), 0.0), F0);
+            vec3 specularDirect = (D * G * F) / max(4.0 * NdotV * NdotL, 0.001);
+            vec3 kD = (vec3(1.0) - F) * (1.0 - metal);
+            vec3 diffuseDirect = kD * albedo / PI;
+            vec3 Lo = (diffuseDirect + specularDirect) * vec3(2.85, 2.75, 2.55) * NdotL;
+
+            // Rim/fill light for 3D depth
+            float NdotL2 = max(dot(N, L2), 0.0);
+            vec3 H2 = normalize(V + L2);
+            vec3 F2 = fresnelSchlick(max(dot(H2, V), 0.0), F0);
+            vec3 spec2 = (distributionGGX(N, H2, rough) * geometrySmith(N, V, L2, rough) * F2) / max(4.0 * NdotV * NdotL2, 0.001);
+            Lo += ((vec3(1.0) - F2) * (1.0 - metal) * albedo / PI + spec2) * vec3(0.65, 0.80, 1.05) * NdotL2;
+
+            // Environment Image-Based Lighting (IBL) — crisp mirror at rough=0 -> smooth diffuse irradiance at rough=1
+            vec3 R = reflect(-V, N);
+            vec3 envSpec = sampleEnv(R, rough, L);
+            vec3 envDiff = sampleEnv(N, 1.0, L);
+            vec3 F_ibl = fresnelSchlickRoughness(NdotV, F0, rough);
+            vec3 kD_ibl = (vec3(1.0) - F_ibl) * (1.0 - metal);
+
+            // Ground bounce darkening under bottom of sphere
+            float ao = mix(0.45, 1.0, smoothstep(-0.95, 0.2, N0.y));
+            vec3 ambient = (kD_ibl * albedo * envDiff * 0.92 + F_ibl * envSpec * mix(1.0, 0.65, rough * 0.45)) * ao;
+
+            col = ambient + Lo;
+
+            // Blender Clearcoat layer (smooth transparent topcoat at roughness 0.05)
+            if (coat > 0.005) {
+              vec3 Nc = N0;
+              float cNdotV = max(dot(Nc, V), 0.001);
+              float cNdotL = max(dot(Nc, L), 0.0);
+              vec3 cH = normalize(V + L);
+              vec3 cF = fresnelSchlick(max(dot(cH, V), 0.0), vec3(0.04));
+              float cSpec = distributionGGX(Nc, cH, 0.055) * geometrySmith(Nc, V, L, 0.055) / max(4.0 * cNdotV * cNdotL, 0.001);
+              vec3 cEnv = sampleEnv(reflect(-V, Nc), 0.04, L);
+              vec3 cF_ibl = fresnelSchlick(cNdotV, vec3(0.04));
+              col = col * (1.0 - coat * 0.16) + coat * (cF * cSpec * vec3(2.8) * cNdotL + cF_ibl * cEnv * 1.15);
+            }
+          } else if (tGround > 0.0 && tGround < 45.0) {
+            // Blender viewport studio floor with subtle grid and soft contact shadow under sphere
+            vec3 gPos = ro + rd * tGround;
+            vec2 g = abs(fract(gPos.xz * 1.0 - 0.5) - 0.5) / max(0.006, 0.014 * tGround);
+            float line = 1.0 - min(min(g.x, g.y), 1.0);
+            float axisX = 1.0 - smoothstep(0.0, 0.025, abs(gPos.z));
+            float axisZ = 1.0 - smoothstep(0.0, 0.025, abs(gPos.x));
+
+            float distFromCenter = length(gPos.xz);
+            vec3 floorCol = mix(vec3(0.16, 0.19, 0.23), vec3(0.11, 0.13, 0.16), smoothstep(1.0, 11.0, distFromCenter));
+            floorCol = mix(floorCol, vec3(0.28, 0.33, 0.39), line * 0.55 * (1.0 - smoothstep(4.0, 18.0, distFromCenter)));
+            floorCol = mix(floorCol, vec3(0.75, 0.25, 0.25), axisX * 0.5 * (1.0 - smoothstep(3.0, 14.0, distFromCenter)));
+            floorCol = mix(floorCol, vec3(0.25, 0.65, 0.32), axisZ * 0.5 * (1.0 - smoothstep(3.0, 14.0, distFromCenter)));
+
+            // Soft contact occlusion + projected shadow away from light
+            float contactAO = smoothstep(0.15, 1.35, distFromCenter);
+            vec2 shadowCenter = -L.xz / max(0.28, L.y);
+            float projShadow = smoothstep(0.35, 1.35, length(gPos.xz - shadowCenter));
+            floorCol *= mix(0.26, 1.0, contactAO) * mix(0.56, 1.0, projShadow);
+
+            // Fade smoothly into soft studio backdrop at distance
+            vec3 bgCol = sampleEnv(rd, 0.42, L) * 0.62;
+            col = mix(floorCol, bgCol, smoothstep(7.0, 26.0, tGround));
+          } else {
+            // Soft blurred Blender Material Preview HDRI backdrop
+            col = sampleEnv(rd, 0.42, L) * 0.62;
+          }
+
+          // ACES Filmic tone mapping + gamma
+          col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);
+          return pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2));
+        }
+
+        void main() {
+          vec3 col;
+          if (uCompare > 0.5) {
+            bool isLeft = vUv.x < 0.5;
+            vec2 subUv = vec2(isLeft ? vUv.x * 2.0 : (vUv.x - 0.5) * 2.0, vUv.y);
+            float subAspect = (uRes.x * 0.5) / max(1.0, uRes.y);
+            vec2 p = (subUv * 2.0 - 1.0) * vec2(subAspect, 1.0);
+            // Slightly zoom out on narrow halves so full sphere always fits comfortably
+            float fit = max(1.0, 1.15 / max(0.55, subAspect));
+            p *= fit;
+            if (isLeft) {
+              col = renderScene(p, 0.03, 1.0, 1.0, 0.0, vec3(0.875, 0.902, 0.933));
+            } else {
+              col = renderScene(p, uRoughness, uSpecular, uMetallic, uCoat, uBaseColor);
+            }
+            // Crisp vertical split divider
+            float divDist = abs(vUv.x - 0.5) * uRes.x;
+            col = mix(col, vec3(0.95, 0.97, 1.0), smoothstep(1.6, 0.6, divDist) * 0.85);
+          } else {
+            float aspect = uRes.x / max(1.0, uRes.y);
+            vec2 p = (vUv * 2.0 - 1.0) * vec2(aspect, 1.0);
+            col = renderScene(p, uRoughness, uSpecular, uMetallic, uCoat, uBaseColor);
+          }
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `;
+
+      function initWebGL() {
+        if (!gl) return;
+        const compile = (type, src) => {
+          const sh = gl.createShader(type);
+          gl.shaderSource(sh, src);
+          gl.compileShader(sh);
+          if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+            console.warn("Shader compile failed:", gl.getShaderInfoLog(sh));
+            return null;
+          }
+          return sh;
+        };
+        const vs = compile(gl.VERTEX_SHADER, VERT_SRC);
+        const fs = compile(gl.FRAGMENT_SHADER, FRAG_SRC);
+        if (!vs || !fs) {
+          use2DFallback = true;
+          return;
+        }
+        glProg = gl.createProgram();
+        gl.attachShader(glProg, vs);
+        gl.attachShader(glProg, fs);
+        gl.linkProgram(glProg);
+        if (!gl.getProgramParameter(glProg, gl.LINK_STATUS)) {
+          use2DFallback = true;
+          return;
+        }
+        const buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+        const aPos = gl.getAttribLocation(glProg, "aPos");
+        gl.enableVertexAttribArray(aPos);
+        gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+        [
+          "uRes", "uRoughness", "uSpecular", "uMetallic", "uCoat",
+          "uBaseColor", "uLightAngle", "uCamYaw", "uCamPitch", "uCompare"
+        ].forEach((name) => {
+          glLocs[name] = gl.getUniformLocation(glProg, name);
+        });
+      }
+
+      initWebGL();
+
+      function renderViewport() {
+        const rect = viewportStage.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+        const w = Math.max(240, Math.floor(rect.width * dpr));
+        const h = Math.max(150, Math.floor(rect.height * dpr));
+        if (glCanvas.width !== w || glCanvas.height !== h) {
+          glCanvas.width = w;
+          glCanvas.height = h;
+        }
+
+        if (!use2DFallback && gl && glProg) {
+          gl.viewport(0, 0, w, h);
+          gl.useProgram(glProg);
+          gl.uniform2f(glLocs.uRes, w, h);
+          gl.uniform1f(glLocs.uRoughness, state.roughness);
+          gl.uniform1f(glLocs.uSpecular, state.specular);
+          gl.uniform1f(glLocs.uMetallic, state.metallic);
+          gl.uniform1f(glLocs.uCoat, state.coat);
+          const rgb = hexToRgb(state.color);
+          gl.uniform3f(glLocs.uBaseColor, rgb[0], rgb[1], rgb[2]);
+          gl.uniform1f(glLocs.uLightAngle, state.lightAngle);
+          gl.uniform1f(glLocs.uCamYaw, state.camYaw);
+          gl.uniform1f(glLocs.uCamPitch, state.camPitch);
+          gl.uniform1f(glLocs.uCompare, state.compareMode ? 1.0 : 0.0);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        }
+      }
+
+      // ============================================================
+      // 2. MICROSCOPIC SURFACE & RAY-OPTICS CROSS-SECTION CANVAS
+      // ============================================================
+      function surfaceHeight(normX, rough) {
+        if (rough <= 0.005) return 0;
+        const amp = rough * 0.92;
+        return amp * (
+          0.42 * Math.sin(normX * 23.0 + 0.5) +
+          0.34 * Math.sin(normX * 47.0 + 2.1) +
+          0.24 * Math.cos(normX * 79.0 - 0.8)
+        );
+      }
+
+      function surfaceSlope(normX, rough) {
+        if (rough <= 0.005) return 0;
+        const eps = 0.0015;
+        return (surfaceHeight(normX + eps, rough) - surfaceHeight(normX - eps, rough)) / (2 * eps);
+      }
+
+      let rayAnimTime = 0;
+      let lastTs = performance.now();
+
+      function renderRaysDiagram(now) {
+        const dt = Math.min(0.05, (now - lastTs) / 1000);
+        lastTs = now;
+        if (!state.paused) rayAnimTime += dt;
+
+        const wrap = raysCanvas.parentElement;
+        const rect = wrap.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(240, Math.floor(rect.width * dpr));
+        const h = Math.max(110, Math.floor(rect.height * dpr));
+        if (raysCanvas.width !== w || raysCanvas.height !== h) {
+          raysCanvas.width = w;
+          raysCanvas.height = h;
+        }
+
+        const c = raysCtx;
+        c.clearRect(0, 0, w, h);
+
+        // Subtle lab grid
+        c.strokeStyle = "rgba(148, 163, 184, 0.09)";
+        c.lineWidth = 1;
+        c.beginPath();
+        const step = Math.round(28 * dpr);
+        for (let x = step; x < w; x += step) {
+          c.moveTo(x, 0);
+          c.lineTo(x, h);
+        }
+        for (let y = step; y < h; y += step) {
+          c.moveTo(0, y);
+          c.lineTo(w, y);
+        }
+        c.stroke();
+
+        const baseSurfaceY = h * 0.74;
+        const maxBumpPx = h * 0.16;
+        const rough = state.roughness;
+
+        // Draw solid microscopic surface cross-section
+        const [rC, gC, bC] = hexToRgb(state.color);
+        const surfFillTop = `rgb(${Math.round(rC * 195 + 35)}, ${Math.round(gC * 195 + 35)}, ${Math.round(bC * 195 + 35)})`;
+        const surfFillBot = `rgb(${Math.round(rC * 75 + 15)}, ${Math.round(gC * 75 + 15)}, ${Math.round(bC * 75 + 15)})`;
+
+        c.beginPath();
+        c.moveTo(0, h);
+        for (let x = 0; x <= w; x += 2) {
+          const nx = x / w;
+          const y = baseSurfaceY - surfaceHeight(nx, rough) * maxBumpPx;
+          c.lineTo(x, y);
+        }
+        c.lineTo(w, h);
+        c.closePath();
+        const grad = c.createLinearGradient(0, baseSurfaceY - maxBumpPx, 0, h);
+        grad.addColorStop(0, surfFillTop);
+        grad.addColorStop(1, surfFillBot);
+        c.fillStyle = grad;
+        c.fill();
+
+        // Crisp highlighted surface boundary (plus clearcoat sheen line if coat > 0)
+        c.beginPath();
+        for (let x = 0; x <= w; x += 2) {
+          const nx = x / w;
+          const y = baseSurfaceY - surfaceHeight(nx, rough) * maxBumpPx;
+          if (x === 0) c.moveTo(x, y);
+          else c.lineTo(x, y);
+        }
+        c.strokeStyle = state.metallic > 0.5 ? "#e2e8f0" : "rgba(255, 255, 255, 0.75)";
+        c.lineWidth = Math.max(2, 2.2 * dpr);
+        c.stroke();
+
+        if (state.coat > 0.08) {
+          c.beginPath();
+          c.moveTo(0, baseSurfaceY - maxBumpPx * rough * 0.9 - 4 * dpr);
+          c.lineTo(w, baseSurfaceY - maxBumpPx * rough * 0.9 - 4 * dpr);
+          c.strokeStyle = `rgba(125, 211, 252, ${0.25 + state.coat * 0.55})`;
+          c.lineWidth = Math.max(1.5, 2 * dpr);
+          c.setLineDash([6 * dpr, 4 * dpr]);
+          c.stroke();
+          c.setLineDash([]);
+        }
+
+        // Incident & reflected rays (5 parallel incoming rays)
+        const angRad = (state.lightAngle * Math.PI) / 180;
+        // Incoming vector travels down-right: (+sin(i), +cos(i))
+        const ix = Math.sin(angRad);
+        const iy = Math.cos(angRad);
+        const rayLen = h * 0.88;
+        const { specPct } = computeReflectionShares();
+        const isMostlySpecular = rough < 0.25;
+
+        const hitFracs = [0.22, 0.34, 0.46, 0.58, 0.70];
+        const drawArrow = (x1, y1, x2, y2, color, widthPx, alpha = 1) => {
+          c.save();
+          c.globalAlpha = alpha;
+          c.strokeStyle = color;
+          c.fillStyle = color;
+          c.lineWidth = widthPx;
+          c.lineCap = "round";
+          c.beginPath();
+          c.moveTo(x1, y1);
+          c.lineTo(x2, y2);
+          c.stroke();
+
+          // Midpoint directional chevron
+          const mx = x1 + (x2 - x1) * 0.55;
+          const my = y1 + (y2 - y1) * 0.55;
+          const ang = Math.atan2(y2 - y1, x2 - x1);
+          const sz = 5.5 * dpr;
+          c.beginPath();
+          c.moveTo(mx + Math.cos(ang) * sz, my + Math.sin(ang) * sz);
+          c.lineTo(mx + Math.cos(ang + 2.45) * sz, my + Math.sin(ang + 2.45) * sz);
+          c.lineTo(mx + Math.cos(ang - 2.45) * sz, my + Math.sin(ang - 2.45) * sz);
+          c.closePath();
+          c.fill();
+          c.restore();
+        };
+
+        const pulseFrac = (rayAnimTime * 0.75) % 1.0;
+
+        hitFracs.forEach((nx, idx) => {
+          const hx = nx * w;
+          const hy = baseSurfaceY - surfaceHeight(nx, rough) * maxBumpPx;
+
+          // Compute exact local surface normal from slope dy/dx
+          const dh_dnx = surfaceSlope(nx, rough);
+          const dy_dx = -(dh_dnx * maxBumpPx) / w;
+          // Tangent (1, dy_dx) -> Upward normal (dy_dx, -1) normalized
+          const nLen = Math.hypot(dy_dx, -1);
+          let nmx = dy_dx / nLen;
+          let nmy = -1 / nLen;
+          // Amplify visual tilt gently on rough surfaces so GCSE scattering angles are unmistakably clear
+          const tiltScale = 1.0 + rough * 1.15;
+          const rawNx = nmx * tiltScale;
+          const normLen2 = Math.hypot(rawNx, nmy);
+          nmx = rawNx / normLen2;
+          nmy = nmy / normLen2;
+
+          // Start of incoming parallel ray
+          const sx = hx - ix * rayLen;
+          const sy = hy - iy * rayLen;
+          drawArrow(sx, sy, hx, hy, "#facc15", Math.max(1.8, 2.1 * dpr), 0.9);
+
+          // Optional dashed local normal
+          if (state.showNormals) {
+            c.save();
+            c.strokeStyle = "rgba(148, 163, 184, 0.55)";
+            c.lineWidth = Math.max(1, 1.2 * dpr);
+            c.setLineDash([4 * dpr, 4 * dpr]);
+            const nDrawLen = 46 * dpr;
+            c.beginPath();
+            c.moveTo(hx, hy);
+            c.lineTo(hx + nmx * nDrawLen, hy + nmy * nDrawLen);
+            c.stroke();
+            c.restore();
+          }
+
+          // Exact Law of Reflection about the local micro-normal: R = I - 2*(I·N)*N
+          const dotIN = ix * nmx + iy * nmy;
+          let rx = ix - 2 * dotIN * nmx;
+          let ry = iy - 2 * dotIN * nmy;
+          // Ensure reflected ray always clears adjacent micro-hills cleanly upward into air
+          if (ry > -0.34) {
+            ry = -0.34 - Math.abs(ry) * 0.45;
+            const rl = Math.hypot(rx, ry);
+            rx /= rl;
+            ry /= rl;
+          }
+
+          const ex = hx + rx * rayLen;
+          const ey = hy + ry * rayLen;
+          const reflColor = isMostlySpecular
+            ? "#38bdf8"
+            : (rough > 0.65 ? "#fb923c" : "#60a5fa");
+          const reflAlpha = Math.max(0.35, 0.45 + 0.55 * (state.specular * 0.5 + state.metallic * 0.5 + (1 - rough) * 0.3));
+          drawArrow(hx, hy, ex, ey, reflColor, Math.max(1.8, 2.2 * dpr), Math.min(1, reflAlpha));
+
+          // Secondary Lambertian diffuse scatter rays for matte/dielectric surfaces (tinted with Base Color!)
+          const diffuseStrength = (1 - state.metallic) * Math.max(0.0, rough * 0.85 + (1 - state.specular) * 0.25);
+          if (diffuseStrength > 0.28) {
+            const scatterColor = `rgb(${Math.min(255, Math.round(rC * 230 + 45))}, ${Math.min(255, Math.round(gC * 230 + 45))}, ${Math.min(255, Math.round(bC * 230 + 45))})`;
+            [-0.55, 0.55].forEach((offset) => {
+              const sAng = -Math.PI / 2 + offset + (idx - 2) * 0.12;
+              const scx = hx + Math.cos(sAng) * rayLen * 0.56;
+              const scy = hy + Math.sin(sAng) * rayLen * 0.56;
+              drawArrow(hx, hy, scx, scy, scatterColor, Math.max(1.2, 1.4 * dpr), Math.min(0.68, diffuseStrength * 0.72));
+            });
+          }
+
+          // Clearcoat smooth specular ray if Coat > 0.25 on a rough base
+          if (state.coat > 0.25 && rough > 0.2) {
+            const cx = hx + ix * rayLen * 0.82;
+            const cy = hy - iy * rayLen * 0.82;
+            drawArrow(hx, hy - 3 * dpr, cx, cy, "#7dd3fc", Math.max(1.3, 1.5 * dpr), state.coat * 0.65);
+          }
+
+          // Animated photon pulse gliding along incident -> reflected path
+          const pT = (pulseFrac + idx * 0.14) % 1.0;
+          let px, py, pCol;
+          if (pT < 0.5) {
+            const u = pT * 2;
+            px = sx + (hx - sx) * u;
+            py = sy + (hy - sy) * u;
+            pCol = "#fef08a";
+          } else {
+            const u = (pT - 0.5) * 2;
+            px = hx + (ex - hx) * u;
+            py = hy + (ey - hy) * u;
+            pCol = isMostlySpecular ? "#7dd3fc" : "#fdba74";
+          }
+          c.save();
+          c.fillStyle = pCol;
+          c.shadowColor = pCol;
+          c.shadowBlur = 7 * dpr;
+          c.beginPath();
+          c.arc(px, py, 3.2 * dpr, 0, Math.PI * 2);
+          c.fill();
+          c.restore();
+        });
+
+        // On-diagram GCSE Physics badge
+        const badgeText = rough <= 0.18
+          ? `SPECULAR · All rays parallel (i = r = ${Math.round(state.lightAngle)}°)`
+          : rough >= 0.7
+            ? `DIFFUSE · Local i = r scatters light in every direction`
+            : `MIXED · Specular ${specPct}% + Diffuse ${100 - specPct}%`;
+
+        c.save();
+        c.font = `700 ${Math.round(11 * dpr)}px "Source Code Pro", monospace`;
+        const tw = c.measureText(badgeText).width;
+        const bh = 21 * dpr;
+        const bw = tw + 16 * dpr;
+        const bx = w - bw - 10 * dpr;
+        const by = 8 * dpr;
+        c.fillStyle = rough <= 0.18 ? "rgba(2, 132, 199, 0.9)" : rough >= 0.7 ? "rgba(217, 119, 6, 0.92)" : "rgba(112, 48, 160, 0.9)";
+        c.beginPath();
+        c.roundRect(bx, by, bw, bh, 6 * dpr);
+        c.fill();
+        c.fillStyle = "#ffffff";
+        c.textAlign = "center";
+        c.textBaseline = "middle";
+        c.fillText(badgeText, bx + bw / 2, by + bh / 2 + 0.5 * dpr);
+        c.restore();
+      }
+
+      function tick(now) {
+        renderViewport();
+        renderRaysDiagram(now);
+        requestAnimationFrame(tick);
+      }
+
+      // ============================================================
+      // 3. INTERACTION LISTENERS & PRESENTER VIEW SYNC
+      // ============================================================
+      function bindSlider(el, prop, parseFn = Number) {
+        el.addEventListener("input", () => {
+          state[prop] = parseFn(el.value);
+          if (prop !== "lightAngle") state.activePreset = null;
+          updateUI();
+          broadcastState(prop);
+        });
+      }
+
+      bindSlider(roughnessSlider, "roughness");
+      bindSlider(specularSlider, "specular");
+      bindSlider(metallicSlider, "metallic");
+      bindSlider(coatSlider, "coat");
+      bindSlider(angleSlider, "lightAngle");
+
+      document.querySelectorAll(".preset-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const p = PRESETS[btn.dataset.preset];
+          if (!p) return;
+          state.roughness = p.roughness;
+          state.specular = p.specular;
+          state.metallic = p.metallic;
+          state.coat = p.coat;
+          state.color = p.color;
+          state.activePreset = btn.dataset.preset;
+          updateUI();
+          broadcastState("preset");
+        });
+      });
+
+      document.querySelectorAll(".swatch-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.color = btn.dataset.color;
+          state.activePreset = null;
+          updateUI();
+          broadcastState("color");
+        });
+      });
+
+      compareBtn.addEventListener("click", () => {
+        state.compareMode = !state.compareMode;
+        updateUI();
+        broadcastState("compare");
+      });
+
+      normalsBtn.addEventListener("click", () => {
+        state.showNormals = !state.showNormals;
+        updateUI();
+        broadcastState("normals");
+      });
+
+      pauseBtn.addEventListener("click", () => {
+        state.paused = !state.paused;
+        updateUI();
+        broadcastState("pause");
+      });
+
+      resetBtn.addEventListener("click", () => {
+        state.roughness = 0.92;
+        state.specular = 0.14;
+        state.metallic = 0.00;
+        state.coat = 0.00;
+        state.color = "#a8a29e";
+        state.lightAngle = 38;
+        state.activePreset = "stone";
+        state.compareMode = true;
+        state.showNormals = true;
+        state.paused = false;
+        state.camYaw = 0.35;
+        state.camPitch = 0.16;
+        updateUI();
+        broadcastState("reset");
+      });
+
+      // Drag 3D viewport to orbit reflections
+      let draggingCam = false;
+      let lastPointerX = 0;
+      let lastPointerY = 0;
+
+      viewportStage.addEventListener("pointerdown", (e) => {
+        draggingCam = true;
+        lastPointerX = e.clientX;
+        lastPointerY = e.clientY;
+        viewportStage.setPointerCapture?.(e.pointerId);
+      });
+
+      viewportStage.addEventListener("pointermove", (e) => {
+        if (!draggingCam) return;
+        const dx = e.clientX - lastPointerX;
+        const dy = e.clientY - lastPointerY;
+        lastPointerX = e.clientX;
+        lastPointerY = e.clientY;
+        state.camYaw -= dx * 0.009;
+        state.camPitch = Math.max(-0.22, Math.min(0.75, state.camPitch + dy * 0.007));
+      });
+
+      const endOrbit = () => {
+        if (!draggingCam) return;
+        draggingCam = false;
+        broadcastState("orbit");
+      };
+      viewportStage.addEventListener("pointerup", endOrbit);
+      viewportStage.addEventListener("pointercancel", endOrbit);
+
+      // Keyboard shortcuts
+      window.addEventListener("keydown", (e) => {
+        if (e.target instanceof HTMLInputElement) return;
+        if (e.key === " ") {
+          e.preventDefault();
+          pauseBtn.click();
+        } else if (e.key.toLowerCase() === "c") {
+          compareBtn.click();
+        } else if (e.key.toLowerCase() === "n") {
+          normalsBtn.click();
+        } else if (e.key.toLowerCase() === "r") {
+          resetBtn.click();
+        }
+      });
+
+      // Dual-screen Presenter View Sync Receiver
+      window.addEventListener("message", (event) => {
+        const data = event.data;
+        if (!data || typeof data !== "object") return;
+        if (data.type === "APPLY_INTERACTIVE_STATE" && data.state) {
+          const s = data.state;
+          if (Number.isFinite(Number(s.roughness))) state.roughness = Math.max(0, Math.min(1, Number(s.roughness)));
+          if (Number.isFinite(Number(s.specular))) state.specular = Math.max(0, Math.min(1, Number(s.specular)));
+          if (Number.isFinite(Number(s.metallic))) state.metallic = Math.max(0, Math.min(1, Number(s.metallic)));
+          if (Number.isFinite(Number(s.coat))) state.coat = Math.max(0, Math.min(1, Number(s.coat)));
+          if (Number.isFinite(Number(s.lightAngle))) state.lightAngle = Math.max(15, Math.min(72, Number(s.lightAngle)));
+          if (typeof s.color === "string") state.color = s.color;
+          if (typeof s.compareMode === "boolean") state.compareMode = s.compareMode;
+          if (typeof s.showNormals === "boolean") state.showNormals = s.showNormals;
+          if (typeof s.paused === "boolean") state.paused = s.paused;
+          if (Number.isFinite(Number(s.camYaw))) state.camYaw = Number(s.camYaw);
+          if (Number.isFinite(Number(s.camPitch))) state.camPitch = Number(s.camPitch);
+          state.activePreset = s.activePreset ?? null;
+          updateUI();
+        }
+      });
+
+      try {
+        window.parent?.postMessage({
+          type: "REQUEST_INTERACTIVE_STATE",
+          interactiveId: INTERACTIVE_ID,
+          interactiveUrl: INTERACTIVE_URL
+        }, "*");
+      } catch (_) {}
+
+      updateUI();
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
