@@ -296,6 +296,19 @@
       color: #ffffff;
     }
 
+    .crt-btn.is-teal {
+      background: #0d9488;
+      border-color: #14b8a6;
+      color: #ffffff;
+    }
+
+    .crt-gain-badge {
+      cursor: default;
+      background: #0f172a;
+      color: #4ade80;
+      font-variant-numeric: tabular-nums;
+    }
+
     /* Interactive Guitar String Length Strip (Directly connects Slides 2-4!) */
     .string-card {
       background: var(--bg-card);
@@ -490,6 +503,63 @@
       color: var(--accent-purple);
     }
 
+    .slider-row-head .val-tag.teal {
+      color: #0f766e;
+    }
+
+    .slider-row-head .val-tag.green {
+      color: #15803d;
+    }
+
+    .mic-dsp-box {
+      background: rgba(240, 253, 250, 0.85);
+      border: 1.5px solid rgba(13, 148, 136, 0.24);
+      border-radius: 9px;
+      padding: 7px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+    }
+
+    .mic-dsp-box.mic-live {
+      background: rgba(236, 253, 245, 0.96);
+      border-color: #16a34a;
+      box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.15);
+    }
+
+    .mic-dsp-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: clamp(10px, 0.82vw, 11.5px);
+      font-weight: 700;
+      color: #0f766e;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .mic-dsp-badge {
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(15, 118, 110, 0.12);
+      color: #0f766e;
+    }
+
+    .mic-dsp-box.mic-live .mic-dsp-badge {
+      background: #16a34a;
+      color: #ffffff;
+    }
+
+    .dual-slider-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
     input[type="range"] {
       width: 100%;
       accent-color: var(--accent-red);
@@ -503,6 +573,10 @@
 
     input[type="range"].teal-range {
       accent-color: #0d9488;
+    }
+
+    input[type="range"].green-range {
+      accent-color: #16a34a;
     }
 
     .preset-grid {
@@ -594,6 +668,61 @@
 
     .mic-notice.visible {
       display: block;
+    }
+
+    @media (max-height: 700px) {
+      .osc-shell {
+        padding: 8px 16px 8px;
+        gap: 6px;
+      }
+      .osc-title {
+        font-size: clamp(26px, 3.2vw, 38px);
+      }
+      .osc-subtitle {
+        font-size: 11px;
+      }
+      .controls-column {
+        gap: 6px;
+      }
+      .metrics-grid {
+        gap: 6px;
+      }
+      .metric-tile {
+        padding: 5px 9px;
+      }
+      .metric-val {
+        font-size: 17px;
+      }
+      .metric-sub {
+        font-size: 9.5px;
+      }
+      .panel-card {
+        padding: 7px 10px;
+        gap: 6px;
+      }
+      .panel-heading {
+        font-size: 21px;
+      }
+      .mic-dsp-box {
+        padding: 5px 8px;
+        gap: 4px;
+      }
+      .preset-btn {
+        padding: 4px 7px;
+        font-size: 10.5px;
+      }
+      .takeaway-card {
+        padding: 6px 10px;
+        font-size: 10.5px;
+        line-height: 1.32;
+      }
+      .string-card {
+        padding: 6px 12px;
+        gap: 4px;
+      }
+      .fretboard {
+        height: 28px;
+      }
     }
 
     @media (max-width: 980px) {
@@ -709,6 +838,7 @@
               <button id="timeIncBtn" class="crt-btn" type="button" title="Zoom out timebase (more ms per division)">Time +</button>
             </div>
             <div class="crt-mini-group">
+              <button id="smoothToggleBtn" class="crt-btn is-teal" type="button" title="Toggle live mic noise smoothing on or off (S)">✨ Smooth: 65%</button>
               <button id="themeToggleBtn" class="crt-btn" type="button" title="Switch between Black CRT and Sage-Teal Scope screen">🎨 Sage Scope</button>
               <button id="resetBtn" class="crt-btn" type="button" title="Reset oscilloscope to default Middle C (R)">↺ Reset</button>
             </div>
@@ -749,7 +879,7 @@
           </div>
           <div class="metric-tile">
             <span class="metric-label">Amplitude (Volume)</span>
-            <span id="ampMetric" class="metric-val is-purple">65%</span>
+            <span id="ampMetric" class="metric-val is-purple">75%</span>
             <span id="ampSub" class="metric-sub">Height from centre line</span>
           </div>
           <div class="metric-tile">
@@ -775,9 +905,33 @@
           <div class="slider-block">
             <div class="slider-row-head">
               <label for="ampSlider">Amplitude (Volume)</label>
-              <span id="ampSliderVal" class="val-tag purple">65%</span>
+              <span id="ampSliderVal" class="val-tag purple">75%</span>
             </div>
-            <input id="ampSlider" class="purple-range" type="range" min="10" max="100" step="1" value="65" />
+            <input id="ampSlider" class="purple-range" type="range" min="10" max="100" step="1" value="75" />
+          </div>
+
+          <div id="micDspBox" class="mic-dsp-box">
+            <div class="mic-dsp-head">
+              <span>Live Mic Gain &amp; Noise Smoothing</span>
+              <span id="micDspBadge" class="mic-dsp-badge">Ready for Mic</span>
+            </div>
+            <div class="dual-slider-row">
+              <div class="slider-block">
+                <div class="slider-row-head">
+                  <label for="micGainSlider">Mic Gain</label>
+                  <span id="micGainSliderVal" class="val-tag green">12.0×</span>
+                </div>
+                <input id="micGainSlider" class="green-range" type="range" min="1" max="30" step="0.5" value="12" />
+              </div>
+
+              <div class="slider-block">
+                <div class="slider-row-head">
+                  <label for="smoothingSlider">Smoothing</label>
+                  <span id="smoothingSliderVal" class="val-tag teal">65%</span>
+                </div>
+                <input id="smoothingSlider" class="teal-range" type="range" min="0" max="100" step="5" value="65" />
+              </div>
+            </div>
           </div>
 
           <div class="slider-block">
@@ -823,17 +977,19 @@
 
       const TIMEBASES_MS_PER_DIV = [0.5, 1.0, 2.0, 5.0, 10.0];
       const PRESETS = {
-        bass:    { freq: 82,  amp: 72, wave: "guitar", timebaseIdx: 3 },
-        low:     { freq: 130, amp: 65, wave: "sine",   timebaseIdx: 2 },
-        mid:     { freq: 262, amp: 65, wave: "sine",   timebaseIdx: 2 },
-        concert: { freq: 440, amp: 65, wave: "sine",   timebaseIdx: 2 },
-        high:    { freq: 660, amp: 65, wave: "sine",   timebaseIdx: 2 },
-        loud:    { freq: 140, amp: 95, wave: "sine",   timebaseIdx: 2 }
+        bass:    { freq: 82,  amp: 82, wave: "guitar", timebaseIdx: 3 },
+        low:     { freq: 130, amp: 75, wave: "sine",   timebaseIdx: 2 },
+        mid:     { freq: 262, amp: 75, wave: "sine",   timebaseIdx: 2 },
+        concert: { freq: 440, amp: 75, wave: "sine",   timebaseIdx: 2 },
+        high:    { freq: 660, amp: 75, wave: "sine",   timebaseIdx: 2 },
+        loud:    { freq: 140, amp: 98, wave: "sine",   timebaseIdx: 2 }
       };
 
       const state = {
         freq: 262,
-        amp: 65,
+        amp: 75,
+        micGain: 12.0,   // High-sensitivity mic boost (1x-30x; up from 2.6x)
+        smoothing: 65,   // Noise reduction & trace smoothing (0%-100%)
         wave: "sine",
         timebaseIdx: 2, // 2.0 ms/div -> 20 ms total across 10 divs
         frozen: false,
@@ -844,14 +1000,33 @@
         micActive: false
       };
 
+      let lastNonZeroSmoothing = 65;
+
       // Audio state (never auto-plays; muted on presentation window so audio never doubles)
       let soundOn = false;
       let audioCtx = null;
       let oscNode = null;
       let gainNode = null;
       let micStream = null;
+      let micSource = null;
+      let micHighpass = null;
+      let micLowpass = null;
       let micAnalyser = null;
       let micData = null;
+
+      // Preallocated real-time mic DSP buffers (zero per-frame allocations)
+      const MIC_FFT_SIZE = 8192;
+      const DISPLAY_POINTS = 320;
+      const micWorkBuf = new Float32Array(MIC_FFT_SIZE);
+      const micTempBuf = new Float32Array(MIC_FFT_SIZE);
+      const micPrefixBuf = new Float64Array(MIC_FFT_SIZE + 1);
+      const displayTraceBuf = new Float32Array(DISPLAY_POINTS);
+      const nextTraceBuf = new Float32Array(DISPLAY_POINTS);
+      let displayTraceReady = false;
+      let micEnvRms = 0;
+      let prevFrameRms = 0;
+      let lastMicMetricsTs = 0;
+      const liveMicStats = { peakPct: 0, estFreq: null, gated: true };
 
       // DOM Refs
       const canvas = document.getElementById("scopeCanvas");
@@ -872,17 +1047,25 @@
       const timeDecBtn = document.getElementById("timeDecBtn");
       const timeIncBtn = document.getElementById("timeIncBtn");
       const timebaseBadge = document.getElementById("timebaseBadge");
+      const smoothToggleBtn = document.getElementById("smoothToggleBtn");
       const themeToggleBtn = document.getElementById("themeToggleBtn");
       const resetBtn = document.getElementById("resetBtn");
       const freqSlider = document.getElementById("freqSlider");
       const ampSlider = document.getElementById("ampSlider");
+      const micGainSlider = document.getElementById("micGainSlider");
+      const smoothingSlider = document.getElementById("smoothingSlider");
       const freqSliderVal = document.getElementById("freqSliderVal");
       const ampSliderVal = document.getElementById("ampSliderVal");
+      const micGainSliderVal = document.getElementById("micGainSliderVal");
+      const smoothingSliderVal = document.getElementById("smoothingSliderVal");
+      const micDspBox = document.getElementById("micDspBox");
+      const micDspBadge = document.getElementById("micDspBadge");
       const freqMetric = document.getElementById("freqMetric");
       const pitchClassSub = document.getElementById("pitchClassSub");
       const periodMetric = document.getElementById("periodMetric");
       const periodSecSub = document.getElementById("periodSecSub");
       const ampMetric = document.getElementById("ampMetric");
+      const ampSub = document.getElementById("ampSub");
       const wavesCountMetric = document.getElementById("wavesCountMetric");
       const windowSub = document.getElementById("windowSub");
       const fretboard = document.getElementById("fretboard");
@@ -980,6 +1163,16 @@
         } catch (_) {}
       }
 
+      function syncMicFilters() {
+        if (!micLowpass || !audioCtx) return;
+        const s = Math.max(0, Math.min(1, state.smoothing / 100));
+        // Transparent at 0% smoothing (18 kHz); smoothly low-passes fan/room hiss down to 1.4 kHz at 100%
+        const cutoffHz = s <= 0.001 ? 18000 : 8500 * Math.pow(1400 / 8500, s);
+        try {
+          micLowpass.frequency.setTargetAtTime(cutoffHz, audioCtx.currentTime, 0.03);
+        } catch (_) {}
+      }
+
       async function toggleLiveMic() {
         micNotice.classList.remove("visible");
         if (state.micActive) {
@@ -1004,12 +1197,34 @@
           micStream = await navigator.mediaDevices.getUserMedia({
             audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
           });
-          const src = ac.createMediaStreamSource(micStream);
+          micSource = ac.createMediaStreamSource(micStream);
+          micHighpass = ac.createBiquadFilter();
+          micHighpass.type = "highpass";
+          micHighpass.frequency.value = 65; // Strips DC bias, desk rumble & 50 Hz mains hum while preserving Bass E2 (82 Hz)
+          micHighpass.Q.value = 0.707;
+
+          micLowpass = ac.createBiquadFilter();
+          micLowpass.type = "lowpass";
+          micLowpass.Q.value = 0.707;
+
           micAnalyser = ac.createAnalyser();
-          micAnalyser.fftSize = 2048;
+          micAnalyser.fftSize = MIC_FFT_SIZE;
           micData = new Float32Array(micAnalyser.fftSize);
-          src.connect(micAnalyser);
+
+          micSource.connect(micHighpass);
+          micHighpass.connect(micLowpass);
+          micLowpass.connect(micAnalyser);
+
+          displayTraceReady = false;
+          displayTraceBuf.fill(0);
+          micEnvRms = 0;
+          prevFrameRms = 0;
+          liveMicStats.peakPct = 0;
+          liveMicStats.estFreq = null;
+          liveMicStats.gated = true;
+
           state.micActive = true;
+          syncMicFilters();
           updateUI();
           broadcastState("mic_on");
         } catch (err) {
@@ -1021,12 +1236,26 @@
       }
 
       function stopLiveMic() {
+        try { micSource?.disconnect(); } catch (_) {}
+        try { micHighpass?.disconnect(); } catch (_) {}
+        try { micLowpass?.disconnect(); } catch (_) {}
+        try { micAnalyser?.disconnect(); } catch (_) {}
+        micSource = null;
+        micHighpass = null;
+        micLowpass = null;
         if (micStream) {
           micStream.getTracks().forEach((t) => t.stop());
           micStream = null;
         }
         micAnalyser = null;
         micData = null;
+        displayTraceReady = false;
+        displayTraceBuf.fill(0);
+        micEnvRms = 0;
+        prevFrameRms = 0;
+        liveMicStats.peakPct = 0;
+        liveMicStats.estFreq = null;
+        liveMicStats.gated = true;
         state.micActive = false;
       }
 
@@ -1041,6 +1270,8 @@
             state: {
               freq: state.freq,
               amp: state.amp,
+              micGain: state.micGain,
+              smoothing: state.smoothing,
               wave: state.wave,
               timebaseIdx: state.timebaseIdx,
               frozen: state.frozen,
@@ -1052,6 +1283,39 @@
             timestamp: Date.now()
           }, "*");
         } catch (_) {}
+      }
+
+      function formatGain(val) {
+        return `${Number(val).toFixed(1)}×`;
+      }
+
+      function updateLiveMicMetrics(totalWindowMs) {
+        if (!state.micActive) return;
+        const estFreq = liveMicStats.estFreq;
+        if (estFreq) {
+          const periodMs = 1000 / estFreq;
+          const periodSec = 1 / estFreq;
+          const note = freqToNoteName(estFreq);
+          const wavesVisible = totalWindowMs / periodMs;
+          freqMetric.textContent = `~${estFreq} Hz`;
+          pitchClassSub.textContent = `Live pitch (${note})`;
+          periodMetric.textContent = `${periodMs.toFixed(2)} ms`;
+          periodSecSub.textContent = `${periodSec.toFixed(4)} s per wave`;
+          wavesCountMetric.textContent = wavesVisible.toFixed(1);
+        } else {
+          freqMetric.textContent = liveMicStats.gated ? "Quiet" : "Live Mic";
+          pitchClassSub.textContent = liveMicStats.gated
+            ? "Background noise filtered"
+            : "Speak, hum or strum guitar";
+          periodMetric.textContent = "—";
+          periodSecSub.textContent = "Awaiting steady tone";
+          wavesCountMetric.textContent = "—";
+        }
+        ampMetric.textContent = `${liveMicStats.peakPct}%`;
+        ampSub.textContent = `Gain ${formatGain(state.micGain)} · Smooth ${state.smoothing}%`;
+        windowSub.textContent = `Across ${totalWindowMs.toFixed(1)} ms window`;
+        crtTopReadout.textContent =
+          `LIVE MIC · Gain ${formatGain(state.micGain)} · Smooth ${state.smoothing > 0 ? `${state.smoothing}%` : "OFF"} · ${totalWindowMs.toFixed(1)} ms${state.frozen ? " · FROZEN" : ""}`;
       }
 
       function updateUI() {
@@ -1066,25 +1330,38 @@
 
         freqSlider.value = String(state.freq);
         ampSlider.value = String(state.amp);
+        micGainSlider.value = String(state.micGain);
+        smoothingSlider.value = String(state.smoothing);
         freqSliderVal.textContent = `${state.freq} Hz`;
         ampSliderVal.textContent = `${state.amp}%`;
+        micGainSliderVal.textContent = formatGain(state.micGain);
+        smoothingSliderVal.textContent = state.smoothing > 0 ? `${state.smoothing}%` : "Off";
 
-        freqMetric.textContent = `${state.freq} Hz`;
-        pitchClassSub.textContent = `${pitchLabel} (${note})`;
-        periodMetric.textContent = `${periodMs.toFixed(2)} ms`;
-        periodSecSub.textContent = `${periodSec.toFixed(4)} s per wave`;
-        ampMetric.textContent = `${state.amp}%`;
-        wavesCountMetric.textContent = wavesVisible.toFixed(1);
-        windowSub.textContent = `Across ${totalWindowMs.toFixed(1)} ms window`;
+        micDspBox.classList.toggle("mic-live", state.micActive);
+        micDspBadge.textContent = state.micActive ? "MIC ACTIVE" : "Ready for Mic";
+        smoothToggleBtn.classList.toggle("is-teal", state.smoothing > 0);
+        smoothToggleBtn.textContent = state.smoothing > 0 ? `✨ Smooth: ${state.smoothing}%` : "✨ Smooth: Off";
+
         timebaseBadge.textContent = `${msPerDiv.toFixed(1)} ms/div`;
 
         crtLed.classList.toggle("paused", state.frozen);
         crtModeLabel.textContent = state.micActive
           ? "MODE: LIVE MICROPHONE INPUT"
           : `MODE: SIGNAL GENERATOR (${state.wave.toUpperCase()})`;
-        crtTopReadout.textContent = state.micActive
-          ? `LIVE MIC · ${totalWindowMs.toFixed(1)} ms window${state.frozen ? " · FROZEN" : ""}`
-          : `f = ${state.freq} Hz (${note}) · T = ${periodMs.toFixed(2)} ms · RMS: ${rmsDb} dB`;
+
+        if (state.micActive) {
+          updateLiveMicMetrics(totalWindowMs);
+        } else {
+          freqMetric.textContent = `${state.freq} Hz`;
+          pitchClassSub.textContent = `${pitchLabel} (${note})`;
+          periodMetric.textContent = `${periodMs.toFixed(2)} ms`;
+          periodSecSub.textContent = `${periodSec.toFixed(4)} s per wave`;
+          ampMetric.textContent = `${state.amp}%`;
+          ampSub.textContent = "Height from centre line";
+          wavesCountMetric.textContent = wavesVisible.toFixed(1);
+          windowSub.textContent = `Across ${totalWindowMs.toFixed(1)} ms window`;
+          crtTopReadout.textContent = `f = ${state.freq} Hz (${note}) · T = ${periodMs.toFixed(2)} ms · RMS: ${rmsDb} dB`;
+        }
 
         // Guitar fretboard visualization
         const fingerPct = freqToFretPercent(state.freq);
@@ -1123,7 +1400,11 @@
           b.classList.toggle("active", b.dataset.preset === state.activePreset);
         });
 
-        if (state.compareTrace) {
+        if (state.micActive) {
+          dynamicTakeaway.innerHTML =
+            `<span class="red-emph">Live Mic (Gain ${formatGain(state.micGain)}):</span> Boosts quiet voices &amp; guitars for tall, clear waves. ` +
+            `<span class="purple-emph">Smoothing (${state.smoothing > 0 ? `${state.smoothing}%` : "Off"}):</span> Filters room hiss &amp; stabilises the trace!`;
+        } else if (state.compareTrace) {
           const cmpFreq = state.compareTrace.freq;
           const rel = state.freq > cmpFreq ? "higher pitch & shorter wavelength" : state.freq < cmpFreq ? "lower pitch & longer wavelength" : "identical frequency";
           dynamicTakeaway.innerHTML =
@@ -1135,7 +1416,215 @@
             `<span class="purple-emph">Volume = Amplitude (${state.amp}%):</span> Taller wave height means louder sound.`;
         }
 
+        syncMicFilters();
         syncAudioTone();
+      }
+
+      // Real-time DSP helpers for Live Microphone gain, smoothing & background noise suppression
+      function boxcarPass(src, dst, len, radius, prefix) {
+        if (radius <= 0) {
+          for (let i = 0; i < len; i++) dst[i] = src[i];
+          return;
+        }
+        prefix[0] = 0;
+        for (let i = 0; i < len; i++) {
+          prefix[i + 1] = prefix[i] + src[i];
+        }
+        for (let i = 0; i < len; i++) {
+          const lo = i - radius < 0 ? 0 : i - radius;
+          const hi = i + radius >= len ? len - 1 : i + radius;
+          dst[i] = (prefix[hi + 1] - prefix[lo]) / (hi - lo + 1);
+        }
+      }
+
+      function applySoftLimit(v) {
+        // Strictly linear up to 78% screen height for authentic physics amplitude ratios,
+        // then smoothly rounds extreme peaks toward 100% without harsh flat-top clipping.
+        const abs = Math.abs(v);
+        if (abs <= 0.78) return v;
+        const excess = (abs - 0.78) / 0.22;
+        const limited = 0.78 + 0.22 * Math.tanh(excess);
+        return v < 0 ? -limited : limited;
+      }
+
+      function estimateMicPitchHz(buf, len, sampleRate) {
+        const minLag = Math.max(16, Math.floor(sampleRate / 1100));
+        const maxLag = Math.min(Math.floor(sampleRate / 65), Math.floor(len * 0.48));
+        if (maxLag <= minLag + 4) return null;
+        const evalLen = Math.min(len - maxLag, Math.floor(sampleRate * 0.032));
+        if (evalLen < 96) return null;
+
+        let e0 = 0;
+        for (let i = 0; i < evalLen; i++) e0 += buf[i] * buf[i];
+        if (e0 < 1e-7) return null;
+
+        const corrAt = (lag) => {
+          let num = 0;
+          let e1 = 0;
+          for (let i = 0; i < evalLen; i++) {
+            const a = buf[i];
+            const b = buf[i + lag];
+            num += a * b;
+            e1 += b * b;
+          }
+          const denom = Math.sqrt(e0 * e1);
+          return denom > 1e-9 ? num / denom : 0;
+        };
+
+        let bestR = -1;
+        const coarseCount = Math.floor((maxLag - minLag) / 2) + 1;
+        let firstPeakLag = -1;
+        let bestLag = -1;
+        const coarseVals = new Float32Array(coarseCount);
+        for (let k = 0; k < coarseCount; k++) {
+          const lag = minLag + k * 2;
+          const r = corrAt(lag);
+          coarseVals[k] = r;
+          if (r > bestR) {
+            bestR = r;
+            bestLag = lag;
+          }
+        }
+        if (bestR < 0.72) return null;
+
+        const peakThresh = Math.max(0.72, bestR * 0.84);
+        for (let k = 1; k < coarseCount - 1; k++) {
+          const r = coarseVals[k];
+          if (r >= peakThresh && r >= coarseVals[k - 1] && r >= coarseVals[k + 1]) {
+            firstPeakLag = minLag + k * 2;
+            break;
+          }
+        }
+        let targetLag = firstPeakLag > 0 ? firstPeakLag : bestLag;
+        let refinedLag = targetLag;
+        let refinedR = corrAt(targetLag);
+        for (let lag = Math.max(minLag, targetLag - 2); lag <= Math.min(maxLag, targetLag + 2); lag++) {
+          const r = corrAt(lag);
+          if (r > refinedR) {
+            refinedR = r;
+            refinedLag = lag;
+          }
+        }
+        const hz = sampleRate / refinedLag;
+        return hz >= 65 && hz <= 1100 ? Math.round(hz) : null;
+      }
+
+      function processMicFrame(now, totalWindowMs) {
+        const sampleRate = audioCtx?.sampleRate || 48000;
+        const desiredSamples = Math.max(64, Math.min(micData.length - 16, Math.round((totalWindowMs / 1000) * sampleRate)));
+        const triggerMargin = Math.min(1600, Math.max(320, Math.floor(desiredSamples * 0.6)));
+        const sliceLen = Math.min(micData.length, desiredSamples + triggerMargin);
+        const sliceStart = micData.length - sliceLen;
+
+        // 1. Copy newest audio slice & strip DC offset so trace centres cleanly on equilibrium line
+        let mean = 0;
+        for (let i = 0; i < sliceLen; i++) {
+          const v = micData[sliceStart + i];
+          micWorkBuf[i] = v;
+          mean += v;
+        }
+        mean /= sliceLen;
+        for (let i = 0; i < sliceLen; i++) {
+          micWorkBuf[i] -= mean;
+        }
+
+        // 2. Zero-phase multi-pass spatial smoothing (removes high-frequency fan/room hiss)
+        const s = Math.max(0, Math.min(1, state.smoothing / 100));
+        const radius = s > 0 ? Math.max(1, Math.round(s * 10)) : 0;
+        if (radius > 0) {
+          boxcarPass(micWorkBuf, micTempBuf, sliceLen, radius, micPrefixBuf);
+          boxcarPass(micTempBuf, micWorkBuf, sliceLen, radius, micPrefixBuf);
+          if (s >= 0.75) {
+            boxcarPass(micWorkBuf, micTempBuf, sliceLen, Math.max(1, Math.round(radius * 0.7)), micPrefixBuf);
+            for (let i = 0; i < sliceLen; i++) micWorkBuf[i] = micTempBuf[i];
+          }
+        }
+
+        // 3. Soft downward noise-gate expander (suppresses quiet classroom background noise)
+        let sumSq = 0;
+        for (let i = 0; i < sliceLen; i++) {
+          const v = micWorkBuf[i];
+          sumSq += v * v;
+        }
+        const frameRms = Math.sqrt(sumSq / sliceLen);
+        let effectiveRms = frameRms;
+        if (!state.frozen) {
+          const envAlpha = frameRms > micEnvRms ? 0.60 : 0.16;
+          micEnvRms = micEnvRms * (1 - envAlpha) + frameRms * envAlpha;
+          effectiveRms = micEnvRms;
+        }
+
+        const gateKnee = s * 0.016;
+        let gateGain = 1.0;
+        if (s > 0 && gateKnee > 0 && effectiveRms < gateKnee) {
+          const ratio = Math.max(0, effectiveRms / gateKnee);
+          gateGain = Math.pow(ratio, 2.6);
+        }
+        const isGated = s > 0 && gateGain < 0.18;
+
+        // 4. Stabilised hysteresis rising-edge trigger with sub-sample interpolation
+        const maxTriggerIdx = Math.max(1, sliceLen - desiredSamples - 2);
+        let searchPeak = 0;
+        for (let i = 0; i < maxTriggerIdx; i++) {
+          const a = Math.abs(micWorkBuf[i]);
+          if (a > searchPeak) searchPeak = a;
+        }
+        const hyst = Math.max(0.0012, searchPeak * (s > 0 ? 0.22 : 0.08));
+        let triggerPos = 0;
+        let armed = false;
+        for (let i = 1; i < maxTriggerIdx; i++) {
+          const prev = micWorkBuf[i - 1];
+          const curr = micWorkBuf[i];
+          if (!armed) {
+            if (prev <= -hyst) armed = true;
+          } else if (prev < 0 && curr >= 0) {
+            const denom = curr - prev;
+            const frac = denom > 1e-9 ? Math.max(0, Math.min(1, -prev / denom)) : 0;
+            triggerPos = (i - 1) + frac;
+            break;
+          }
+        }
+
+        // 5. Resample triggered window into DISPLAY_POINTS
+        for (let p = 0; p < DISPLAY_POINTS; p++) {
+          const samplePos = triggerPos + (p / (DISPLAY_POINTS - 1)) * (desiredSamples - 1);
+          const idx0 = Math.min(sliceLen - 2, Math.max(0, Math.floor(samplePos)));
+          const t = samplePos - idx0;
+          const interp = micWorkBuf[idx0] * (1 - t) + micWorkBuf[idx0 + 1] * t;
+          nextTraceBuf[p] = interp * gateGain;
+        }
+
+        // 6. Temporal frame averaging (cancels uncorrelated background noise while locking periodic waves)
+        if (s > 0 && !state.frozen && displayTraceReady) {
+          let alpha = 1 - s * 0.58;
+          if (frameRms > prevFrameRms * 2.4 && frameRms > gateKnee * 0.7) {
+            alpha = Math.max(alpha, 0.76); // Fast response on sudden claps or plucks
+          }
+          for (let p = 0; p < DISPLAY_POINTS; p++) {
+            displayTraceBuf[p] = displayTraceBuf[p] * (1 - alpha) + nextTraceBuf[p] * alpha;
+          }
+        } else {
+          for (let p = 0; p < DISPLAY_POINTS; p++) {
+            displayTraceBuf[p] = nextTraceBuf[p];
+          }
+          displayTraceReady = true;
+        }
+        prevFrameRms = frameRms;
+
+        // 7. Compute live scaled peak % & periodic pitch estimate (~every 140 ms)
+        let scaledPeak = 0;
+        for (let p = 0; p < DISPLAY_POINTS; p++) {
+          const scaled = Math.abs(applySoftLimit(displayTraceBuf[p] * state.micGain));
+          if (scaled > scaledPeak) scaledPeak = scaled;
+        }
+        liveMicStats.peakPct = Math.min(100, Math.round(scaledPeak * 100));
+        liveMicStats.gated = isGated;
+
+        if (now - lastMicMetricsTs >= 140 || state.frozen) {
+          lastMicMetricsTs = now;
+          liveMicStats.estFreq = isGated ? null : estimateMicPitchHz(micWorkBuf, sliceLen, sampleRate);
+          updateLiveMicMetrics(totalWindowMs);
+        }
       }
 
       // Canvas resize handling
@@ -1224,7 +1713,7 @@
         ctx.fillText("0", padL - 6 * dpr, midY + 4 * dpr);
         ctx.fillText("-100", padL - 6 * dpr, padT + plotH);
 
-        const maxAmpPx = plotH * 0.42;
+        const maxAmpPx = plotH * 0.47;
 
         // 2. Pinned Comparison Trace (Amber dashed)
         if (state.compareTrace && !state.micActive) {
@@ -1254,6 +1743,8 @@
         ctx.save();
         ctx.strokeStyle = isSage ? "#d1fae5" : "#39ff6d";
         ctx.lineWidth = Math.max(2.2, 2.8 * dpr);
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
         ctx.shadowColor = isSage ? "rgba(209, 250, 229, 0.7)" : "rgba(57, 255, 109, 0.85)";
         ctx.shadowBlur = 10 * dpr;
         ctx.beginPath();
@@ -1262,23 +1753,29 @@
           if (!state.frozen) {
             micAnalyser.getFloatTimeDomainData(micData);
           }
-          // Rising zero-crossing trigger for stable waveform
-          let triggerIdx = 0;
-          for (let i = 1; i < micData.length / 2; i++) {
-            if (micData[i - 1] < 0 && micData[i] >= 0) {
-              triggerIdx = i;
-              break;
+          processMicFrame(now, totalWindowMs);
+
+          const useSmoothCurve = state.smoothing > 0;
+          let prevX = padL;
+          let prevY = midY - applySoftLimit(displayTraceBuf[0] * state.micGain) * maxAmpPx;
+          ctx.moveTo(prevX, prevY);
+
+          for (let p = 1; p < DISPLAY_POINTS; p++) {
+            const frac = p / (DISPLAY_POINTS - 1);
+            const x = padL + frac * plotW;
+            const y = midY - applySoftLimit(displayTraceBuf[p] * state.micGain) * maxAmpPx;
+            if (useSmoothCurve) {
+              const midPtX = (prevX + x) * 0.5;
+              const midPtY = (prevY + y) * 0.5;
+              ctx.quadraticCurveTo(prevX, prevY, midPtX, midPtY);
+              prevX = x;
+              prevY = y;
+            } else {
+              ctx.lineTo(x, y);
             }
           }
-          const sampleRate = audioCtx?.sampleRate || 44100;
-          const samplesInWindow = Math.min(micData.length - triggerIdx - 1, Math.floor((totalWindowMs / 1000) * sampleRate));
-          const count = Math.max(64, samplesInWindow);
-          for (let i = 0; i < count; i++) {
-            const frac = i / (count - 1);
-            const x = padL + frac * plotW;
-            const y = midY - Math.max(-1, Math.min(1, micData[triggerIdx + i] * 2.6)) * maxAmpPx;
-            if (i === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
+          if (useSmoothCurve) {
+            ctx.lineTo(prevX, prevY);
           }
         } else {
           const ampPx = (state.amp / 100) * maxAmpPx;
@@ -1429,6 +1926,30 @@
         broadcastState("amp");
       });
 
+      micGainSlider.addEventListener("input", () => {
+        state.micGain = Math.max(1, Math.min(30, Number(micGainSlider.value)));
+        updateUI();
+        broadcastState("micGain");
+      });
+
+      smoothingSlider.addEventListener("input", () => {
+        state.smoothing = Math.max(0, Math.min(100, Number(smoothingSlider.value)));
+        if (state.smoothing > 0) lastNonZeroSmoothing = state.smoothing;
+        updateUI();
+        broadcastState("smoothing");
+      });
+
+      smoothToggleBtn.addEventListener("click", () => {
+        if (state.smoothing > 0) {
+          lastNonZeroSmoothing = state.smoothing;
+          state.smoothing = 0;
+        } else {
+          state.smoothing = lastNonZeroSmoothing || 65;
+        }
+        updateUI();
+        broadcastState("smoothing");
+      });
+
       document.querySelectorAll(".shape-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
           if (state.micActive) stopLiveMic();
@@ -1488,12 +2009,14 @@
 
       timeDecBtn.addEventListener("click", () => {
         state.timebaseIdx = Math.max(0, state.timebaseIdx - 1);
+        displayTraceReady = false;
         updateUI();
         broadcastState("timebase");
       });
 
       timeIncBtn.addEventListener("click", () => {
         state.timebaseIdx = Math.min(TIMEBASES_MS_PER_DIV.length - 1, state.timebaseIdx + 1);
+        displayTraceReady = false;
         updateUI();
         broadcastState("timebase");
       });
@@ -1507,7 +2030,10 @@
       resetBtn.addEventListener("click", () => {
         if (state.micActive) stopLiveMic();
         state.freq = 262;
-        state.amp = 65;
+        state.amp = 75;
+        state.micGain = 12.0;
+        state.smoothing = 65;
+        lastNonZeroSmoothing = 65;
         state.wave = "sine";
         state.timebaseIdx = 2;
         state.frozen = false;
@@ -1560,6 +2086,8 @@
           resetBtn.click();
         } else if (e.key.toLowerCase() === "a") {
           soundToggleBtn.click();
+        } else if (e.key.toLowerCase() === "s") {
+          smoothToggleBtn.click();
         }
       });
 
@@ -1571,9 +2099,15 @@
           const s = data.state;
           if (Number.isFinite(Number(s.freq))) state.freq = Math.max(65, Math.min(880, Number(s.freq)));
           if (Number.isFinite(Number(s.amp))) state.amp = Math.max(10, Math.min(100, Number(s.amp)));
+          if (Number.isFinite(Number(s.micGain))) state.micGain = Math.max(1, Math.min(30, Number(s.micGain)));
+          if (Number.isFinite(Number(s.smoothing))) {
+            state.smoothing = Math.max(0, Math.min(100, Number(s.smoothing)));
+            if (state.smoothing > 0) lastNonZeroSmoothing = state.smoothing;
+          }
           if (typeof s.wave === "string") state.wave = s.wave;
           if (Number.isFinite(Number(s.timebaseIdx))) {
             state.timebaseIdx = Math.max(0, Math.min(TIMEBASES_MS_PER_DIV.length - 1, Number(s.timebaseIdx)));
+            displayTraceReady = false;
           }
           if (typeof s.frozen === "boolean") state.frozen = s.frozen;
           if (typeof s.showLabels === "boolean") state.showLabels = s.showLabels;
