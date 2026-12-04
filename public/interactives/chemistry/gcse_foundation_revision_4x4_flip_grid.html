@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>4 × 4 Interactive Flip-Card Grid · GCSE Chemistry Foundation Revision</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-top: #e8f5ff;
+      --bg-bottom: #f7fbff;
+      --ink-main: #0f172a;
+      --ink-muted: #475569;
+      --surface: #ffffff;
+      --border-soft: rgba(15, 23, 42, 0.12);
+      --shadow-card: 0 6px 18px rgba(15, 23, 42, 0.08);
+      --shadow-hover: 0 12px 26px rgba(15, 23, 42, 0.16);
+      --font-display: "Outfit", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-body: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(125, 211, 252, 0.35), transparent 36%),
+        radial-gradient(circle at 88% 88%, rgba(167, 243, 208, 0.30), transparent 38%),
+        linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+      color: var(--ink-main);
+      font-family: var(--font-body);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    .app-shell {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding: clamp(10px, 1.5vh, 22px) clamp(14px, 2.2vw, 34px) clamp(10px, 1.4vh, 20px);
+      gap: clamp(6px, 1vh, 12px);
+    }
+
+    /* Header bar */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .title-block {
+      display: flex;
+      align-items: baseline;
+      gap: clamp(8px, 1vw, 16px);
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+
+    .title-block h1 {
+      font-family: var(--font-display);
+      font-size: clamp(20px, 2.3vw, 38px);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      color: var(--ink-main);
+      line-height: 1.05;
+      white-space: nowrap;
+    }
+
+    .title-block h1 .accent {
+      color: #0284c7;
+    }
+
+    .title-sub {
+      font-size: clamp(11px, 0.98vw, 16px);
+      font-weight: 600;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: clamp(6px, 0.65vw, 10px);
+      flex-shrink: 0;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .progress-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #ffffff;
+      border: 2px solid #7dd3fc;
+      border-radius: 999px;
+      padding: clamp(4px, 0.55vh, 7px) clamp(10px, 1vw, 16px);
+      font-family: var(--font-display);
+      font-size: clamp(12px, 1vw, 16px);
+      font-weight: 800;
+      color: #0369a1;
+      box-shadow: 0 3px 10px rgba(2, 132, 199, 0.12);
+    }
+
+    .progress-pill.all-done {
+      background: #ecfdf5;
+      border-color: #10b981;
+      color: #047857;
+    }
+
+    .progress-track {
+      width: clamp(42px, 4.2vw, 72px);
+      height: 8px;
+      border-radius: 999px;
+      background: #e0f2fe;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #0284c7, #10b981);
+      transition: width 0.3s ease;
+    }
+
+    .ctrl-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      border: 2px solid rgba(15, 23, 42, 0.14);
+      background: #ffffff;
+      color: var(--ink-main);
+      font-family: var(--font-display);
+      font-size: clamp(11px, 0.92vw, 15px);
+      font-weight: 700;
+      padding: clamp(5px, 0.55vh, 8px) clamp(10px, 0.95vw, 15px);
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+      white-space: nowrap;
+    }
+
+    .ctrl-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 5px 14px rgba(15, 23, 42, 0.12);
+      border-color: #0284c7;
+    }
+
+    .ctrl-btn:active {
+      transform: translateY(0);
+    }
+
+    .ctrl-btn.primary {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #ffffff;
+      border-color: #1d4ed8;
+    }
+
+    .ctrl-btn.primary:hover {
+      background: linear-gradient(135deg, #0369a1, #1d4ed8);
+    }
+
+    /* Topic highlight bar */
+    .topic-bar {
+      display: flex;
+      align-items: center;
+      gap: clamp(5px, 0.5vw, 8px);
+      flex-shrink: 0;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding: 1px 0;
+    }
+    .topic-bar::-webkit-scrollbar { display: none; }
+
+    .topic-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      border: 1.5px solid rgba(15, 23, 42, 0.12);
+      background: rgba(255, 255, 255, 0.9);
+      color: #334155;
+      font-family: var(--font-body);
+      font-size: clamp(10px, 0.8vw, 13.5px);
+      font-weight: 700;
+      padding: clamp(3px, 0.42vh, 5px) clamp(8px, 0.78vw, 12px);
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.16s ease;
+      flex-shrink: 0;
+    }
+
+    .topic-chip:hover {
+      background: #ffffff;
+      border-color: var(--chip-color, #0284c7);
+      color: var(--ink-main);
+    }
+
+    .topic-chip.active {
+      background: var(--chip-color, #0f172a);
+      border-color: var(--chip-color, #0f172a);
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.16);
+    }
+
+    .topic-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--chip-color, #0284c7);
+      flex-shrink: 0;
+    }
+
+    .topic-chip.active .topic-dot {
+      background: #ffffff;
+    }
+
+    /* 4 x 4 Grid */
+    .grid-4x4 {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-rows: repeat(4, minmax(0, 1fr));
+      gap: clamp(8px, 1vw, 15px);
+    }
+
+    .card-scene {
+      perspective: 1200px;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    .card-scene.is-dimmed {
+      opacity: 0.32;
+    }
+
+    .card-scene.is-dimmed:hover {
+      opacity: 0.85;
+    }
+
+    .flip-card {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: transparent;
+      padding: 0;
+      cursor: pointer;
+      text-align: left;
+      transform-style: preserve-3d;
+      -webkit-transform-style: preserve-3d;
+      transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+      border-radius: clamp(12px, 1.1vw, 18px);
+      outline: none;
+    }
+
+    .flip-card:focus-visible .card-face {
+      box-shadow: 0 0 0 4px #f59e0b, var(--shadow-hover);
+    }
+
+    .flip-card:not(.is-flipped):hover {
+      transform: translateY(-3px) scale(1.012);
+    }
+
+    .flip-card.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .flip-card.is-flipped:hover {
+      transform: rotateY(180deg) translateY(-2px);
+    }
+
+    .card-scene.is-picked .flip-card:not(.is-flipped) {
+      animation: spotlightPulse 1.15s ease-in-out infinite;
+    }
+
+    @keyframes spotlightPulse {
+      0%, 100% {
+        transform: scale(1);
+      }
+      50% {
+        transform: scale(1.032);
+      }
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border-radius: clamp(12px, 1.1vw, 18px);
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+      transition: box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .flip-card:hover .card-face {
+      box-shadow: var(--shadow-hover);
+    }
+
+    /* FRONT FACE (Question) */
+    .card-front {
+      background: linear-gradient(180deg, #ffffff 0%, var(--topic-tint, #f8fafc) 100%);
+      border: 2.5px solid var(--topic-border, #cbd5e1);
+      border-top: clamp(5px, 0.6vh, 8px) solid var(--topic-color, #0284c7);
+      padding: clamp(7px, 0.95vh, 13px) clamp(10px, 1.1vw, 16px);
+    }
+
+    .card-scene.is-picked .card-front {
+      border-color: #f59e0b;
+      box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.42), 0 14px 28px rgba(245, 158, 11, 0.26);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .topic-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--font-display);
+      font-size: clamp(9.5px, 0.8vw, 13.5px);
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: var(--topic-color, #0284c7);
+      background: var(--topic-badge-bg, #e0f2fe);
+      padding: 2px clamp(7px, 0.65vw, 10px);
+      border-radius: 999px;
+      max-width: 76%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-meta-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .tier-stars {
+      font-size: clamp(9px, 0.72vw, 12px);
+      color: #d97706;
+      letter-spacing: -1px;
+      font-weight: 800;
+    }
+
+    .card-num {
+      font-family: var(--font-display);
+      font-size: clamp(11px, 0.92vw, 15px);
+      font-weight: 900;
+      color: #64748b;
+      background: rgba(15, 23, 42, 0.06);
+      min-width: clamp(22px, 1.8vw, 28px);
+      height: clamp(20px, 1.7vw, 26px);
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 5px;
+    }
+
+    .question-text {
+      font-family: var(--font-display);
+      font-size: clamp(12.5px, 1.24vw, 22px);
+      font-weight: 700;
+      line-height: 1.22;
+      color: var(--ink-main);
+      display: flex;
+      align-items: center;
+      flex: 1 1 auto;
+      padding: clamp(3px, 0.4vh, 6px) 0;
+    }
+
+    .front-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .flip-cue {
+      font-size: clamp(9.5px, 0.76vw, 13px);
+      font-weight: 700;
+      color: var(--topic-color, #0284c7);
+      opacity: 0.88;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .picked-tag {
+      display: none;
+      font-family: var(--font-display);
+      font-size: clamp(9.5px, 0.78vw, 13px);
+      font-weight: 800;
+      color: #92400e;
+      background: #fef3c7;
+      border: 1.5px solid #f59e0b;
+      padding: 1px 8px;
+      border-radius: 999px;
+    }
+
+    .card-scene.is-picked .picked-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    /* BACK FACE (Answer) */
+    .card-back {
+      transform: rotateY(180deg);
+      background: linear-gradient(145deg, var(--topic-dark, #0f172a) 0%, var(--topic-color, #0369a1) 100%);
+      border: 2.5px solid rgba(255, 255, 255, 0.42);
+      color: #ffffff;
+      padding: clamp(7px, 0.95vh, 13px) clamp(10px, 1.1vw, 16px);
+    }
+
+    .back-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .answer-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--font-display);
+      font-size: clamp(9.5px, 0.78vw, 13px);
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: rgba(255, 255, 255, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.38);
+      color: #ffffff;
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+
+    .back-topic-label {
+      font-size: clamp(9px, 0.72vw, 12px);
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.86);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .answer-text {
+      font-family: var(--font-display);
+      font-size: clamp(12.5px, 1.24vw, 22px);
+      font-weight: 800;
+      line-height: 1.2;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      flex: 1 1 auto;
+      padding: clamp(3px, 0.35vh, 5px) 0;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+    }
+
+    .memory-tip {
+      font-size: clamp(9.5px, 0.76vw, 13px);
+      font-weight: 600;
+      line-height: 1.24;
+      color: #ffffff;
+      background: rgba(15, 23, 42, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 9px;
+      padding: clamp(3px, 0.42vh, 6px) clamp(7px, 0.7vw, 10px);
+      flex-shrink: 0;
+    }
+
+    .memory-tip strong {
+      color: #fde68a;
+      font-weight: 800;
+    }
+
+    /* Footer tip strip */
+    .bottom-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+      font-size: clamp(10px, 0.82vw, 13.5px);
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+
+    .legend-key {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .legend-key span {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .star-inline {
+      color: #d97706;
+      font-weight: 800;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="header">
+      <div class="title-block">
+        <h1>4 × 4 <span class="accent">Chemistry Flip-Card</span> Grid</h1>
+        <span class="title-sub">Click any question card to flip &amp; reveal the answer</span>
+      </div>
+      <div class="controls">
+        <div class="progress-pill" id="progressPill" aria-live="polite">
+          <span id="progressLabel">0 / 16 Flipped</span>
+          <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        </div>
+        <button type="button" class="ctrl-btn primary" id="randomPickBtn" title="Pick a random unflipped question">🎲 Random Pick</button>
+        <button type="button" class="ctrl-btn" id="flipAllBtn" title="Reveal or hide all 16 answers">↻ Flip All</button>
+        <button type="button" class="ctrl-btn" id="shuffleBtn" title="Shuffle the 4 × 4 grid order">🔀 Shuffle</button>
+        <button type="button" class="ctrl-btn" id="resetBtn" title="Flip all cards back to questions">↺ Reset</button>
+      </div>
+    </header>
+
+    <nav class="topic-bar" id="topicBar" aria-label="Highlight cards by chemistry topic"></nav>
+
+    <main class="grid-4x4" id="cardGrid" aria-label="4 by 4 GCSE Chemistry revision flip-card grid"></main>
+
+    <footer class="bottom-strip">
+      <div class="legend-key">
+        <span><span class="star-inline">★</span> Rows 1–2: Core Recall</span>
+        <span><span class="star-inline">★★</span> Rows 3–4: Explain &amp; Apply</span>
+        <span>Tip: Click a flipped card again to turn it back over.</span>
+      </div>
+      <span id="statusBanner">All 8 GCSE Foundation Chemistry topics · 2 cards per topic</span>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      const INTERACTIVE_ID = "gcse_foundation_revision_4x4_flip_grid";
+      const INTERACTIVE_URL = "/interactives/chemistry/gcse_foundation_revision_4x4_flip_grid.html";
+      const IS_PRESENTATION = new URLSearchParams(window.location.search).get("presentation") === "1";
+
+      const TOPICS = {
+        periodic: {
+          id: "periodic",
+          label: "Periodic Table",
+          color: "#1d4ed8",
+          dark: "#1e3a8a",
+          tint: "#eff6ff",
+          border: "#93c5fd",
+          badgeBg: "#dbeafe"
+        },
+        ionic: {
+          id: "ionic",
+          label: "Ionic Bonding",
+          color: "#7c3aed",
+          dark: "#4c1d95",
+          tint: "#f5f3ff",
+          border: "#c4b5fd",
+          badgeBg: "#ede9fe"
+        },
+        covalent: {
+          id: "covalent",
+          label: "Covalent Bonding",
+          color: "#0f766e",
+          dark: "#134e4a",
+          tint: "#f0fdfa",
+          border: "#5eead4",
+          badgeBg: "#ccfbf1"
+        },
+        giant: {
+          id: "giant",
+          label: "Giant Covalent",
+          color: "#4338ca",
+          dark: "#312e81",
+          tint: "#eef2ff",
+          border: "#a5b4fc",
+          badgeBg: "#e0e7ff"
+        },
+        metallic: {
+          id: "metallic",
+          label: "Metallic Bonds",
+          color: "#b45309",
+          dark: "#78350f",
+          tint: "#fffbeb",
+          border: "#fcd34d",
+          badgeBg: "#fef3c7"
+        },
+        polymers_alloys: {
+          id: "polymers_alloys",
+          label: "Polymers & Alloys",
+          color: "#be123c",
+          dark: "#881337",
+          tint: "#fff1f2",
+          border: "#fda4af",
+          badgeBg: "#ffe4e6"
+        },
+        purity: {
+          id: "purity",
+          label: "Purity",
+          color: "#047857",
+          dark: "#064e3b",
+          tint: "#ecfdf5",
+          border: "#6ee7b7",
+          badgeBg: "#d1fae5"
+        },
+        chromatography: {
+          id: "chromatography",
+          label: "Chromatography",
+          color: "#a21caf",
+          dark: "#701a75",
+          tint: "#fdf4ff",
+          border: "#f0abfc",
+          badgeBg: "#fae8ff"
+        }
+      };
+
+      const CARDS = [
+        // Row 1 — Core Recall (★)
+        {
+          id: "c01",
+          num: "01",
+          topic: "periodic",
+          tier: 1,
+          question: "How are elements ordered in the modern periodic table?",
+          answer: "By atomic number (number of protons).",
+          tip: "Atomic number increases by 1 as you move left to right."
+        },
+        {
+          id: "c02",
+          num: "02",
+          topic: "ionic",
+          tier: 1,
+          question: "Ionic bonding happens between which two types of elements?",
+          answer: "A metal and a non-metal.",
+          tip: "Metals lose electrons (+ ions); non-metals gain electrons (− ions)."
+        },
+        {
+          id: "c03",
+          num: "03",
+          topic: "covalent",
+          tier: 1,
+          question: "What happens to electrons in a covalent bond?",
+          answer: "Pairs of electrons are SHARED between non-metal atoms.",
+          tip: "\"Co-\" = together — sharing gives atoms full outer shells."
+        },
+        {
+          id: "c04",
+          num: "04",
+          topic: "giant",
+          tier: 1,
+          question: "Why is diamond very hard with a very high melting point?",
+          answer: "Each carbon forms 4 strong covalent bonds in a giant lattice.",
+          tip: "Lots of energy is needed to break many strong bonds."
+        },
+
+        // Row 2 — Core Recall (★)
+        {
+          id: "c05",
+          num: "05",
+          topic: "metallic",
+          tier: 1,
+          question: "Why can metals conduct electricity and heat so well?",
+          answer: "Delocalised (free) electrons can move through the metal.",
+          tip: "Free electrons carry electric charge and thermal energy."
+        },
+        {
+          id: "c06",
+          num: "06",
+          topic: "polymers_alloys",
+          tier: 1,
+          question: "What is a polymer made from?",
+          answer: "Many small molecules (monomers) joined into a long chain.",
+          tip: "\"Mono\" = one, \"Poly\" = many (e.g. ethene → poly(ethene))."
+        },
+        {
+          id: "c07",
+          num: "07",
+          topic: "purity",
+          tier: 1,
+          question: "In chemistry, what is a pure substance?",
+          answer: "A single element or compound, not mixed with anything else.",
+          tip: "\"Pure\" orange juice from a shop is actually a mixture!"
+        },
+        {
+          id: "c08",
+          num: "08",
+          topic: "chromatography",
+          tier: 1,
+          question: "Why must the chromatography start line be drawn in PENCIL?",
+          answer: "Pencil is insoluble, so it will not dissolve and run up the paper.",
+          tip: "Pen ink would dissolve in the solvent and ruin the test."
+        },
+
+        // Row 3 — Explain & Apply (★★)
+        {
+          id: "c09",
+          num: "09",
+          topic: "periodic",
+          tier: 2,
+          question: "What do elements in the same vertical Group have in common?",
+          answer: "The same number of outer electrons (and similar properties).",
+          tip: "Group 1 has 1 outer electron; Group 7 has 7 outer electrons."
+        },
+        {
+          id: "c10",
+          num: "10",
+          topic: "ionic",
+          tier: 2,
+          question: "When can an ionic compound conduct electricity?",
+          answer: "Only when molten (melted) or dissolved in water.",
+          tip: "Solid ions are fixed; liquid/dissolved ions are free to move."
+        },
+        {
+          id: "c11",
+          num: "11",
+          topic: "covalent",
+          tier: 2,
+          question: "Why do simple molecules (like H₂O) have low boiling points?",
+          answer: "Weak forces BETWEEN molecules need little energy to overcome.",
+          tip: "Strong covalent bonds inside molecules do NOT break."
+        },
+        {
+          id: "c12",
+          num: "12",
+          topic: "giant",
+          tier: 2,
+          question: "Why can graphite conduct electricity, unlike diamond?",
+          answer: "Each carbon makes 3 bonds, leaving 1 free (delocalised) electron.",
+          tip: "Those free electrons move along the layers carrying charge."
+        },
+
+        // Row 4 — Explain & Apply (★★)
+        {
+          id: "c13",
+          num: "13",
+          topic: "metallic",
+          tier: 2,
+          question: "Why are pure metals malleable (easy to bend into shape)?",
+          answer: "Neat layers of metal atoms can slide over each other.",
+          tip: "All atoms are the same size, forming regular smooth rows."
+        },
+        {
+          id: "c14",
+          num: "14",
+          topic: "polymers_alloys",
+          tier: 2,
+          question: "Why are alloys (like steel) harder than pure metals?",
+          answer: "Different-sized atoms distort the layers so they cannot slide.",
+          tip: "Alloys are mixtures where atoms of different sizes jam the rows."
+        },
+        {
+          id: "c15",
+          num: "15",
+          topic: "purity",
+          tier: 2,
+          question: "How does melting or boiling point show a substance is pure?",
+          answer: "A pure substance melts and boils at one sharp, fixed temperature.",
+          tip: "Pure water = 0 °C & 100 °C. Mixtures melt over a range."
+        },
+        {
+          id: "c16",
+          num: "16",
+          topic: "chromatography",
+          tier: 2,
+          question: "On a chromatogram, how can you tell if an ink is a mixture?",
+          answer: "It separates into TWO OR MORE coloured spots.",
+          tip: "1 spot = pure substance · 2 or more spots = mixture."
+        }
+      ];
+
+      const CARD_BY_ID = new Map(CARDS.map((c) => [c.id, c]));
+      const DEFAULT_ORDER = CARDS.map((c) => c.id);
+
+      const state = {
+        order: [...DEFAULT_ORDER],
+        flippedIds: [],
+        pickedId: null,
+        activeTopic: "all"
+      };
+
+      const cardGrid = document.getElementById("cardGrid");
+      const topicBar = document.getElementById("topicBar");
+      const progressPill = document.getElementById("progressPill");
+      const progressLabel = document.getElementById("progressLabel");
+      const progressFill = document.getElementById("progressFill");
+      const statusBanner = document.getElementById("statusBanner");
+      const randomPickBtn = document.getElementById("randomPickBtn");
+      const flipAllBtn = document.getElementById("flipAllBtn");
+      const shuffleBtn = document.getElementById("shuffleBtn");
+      const resetBtn = document.getElementById("resetBtn");
+
+      const sceneMap = new Map();
+      const buttonMap = new Map();
+
+      function broadcastState(action = "update") {
+        if (IS_PRESENTATION) return;
+        try {
+          window.parent?.postMessage({
+            type: "INTERACTIVE_STATE_UPDATE",
+            interactiveId: INTERACTIVE_ID,
+            interactiveUrl: INTERACTIVE_URL,
+            action,
+            state: {
+              order: [...state.order],
+              flippedIds: [...state.flippedIds],
+              pickedId: state.pickedId,
+              activeTopic: state.activeTopic
+            },
+            timestamp: Date.now()
+          }, "*");
+        } catch (_) {}
+      }
+
+      function buildTopicBar() {
+        topicBar.innerHTML = "";
+        const allChip = document.createElement("button");
+        allChip.type = "button";
+        allChip.className = "topic-chip";
+        allChip.dataset.topic = "all";
+        allChip.style.setProperty("--chip-color", "#0f172a");
+        allChip.innerHTML = `<span>All 8 Topics (16)</span>`;
+        allChip.addEventListener("click", () => {
+          state.activeTopic = "all";
+          syncDom();
+          broadcastState("filter");
+        });
+        topicBar.appendChild(allChip);
+
+        Object.values(TOPICS).forEach((t) => {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "topic-chip";
+          chip.dataset.topic = t.id;
+          chip.style.setProperty("--chip-color", t.color);
+          chip.innerHTML = `<span class="topic-dot"></span><span>${t.label}</span>`;
+          chip.addEventListener("click", () => {
+            state.activeTopic = state.activeTopic === t.id ? "all" : t.id;
+            syncDom();
+            broadcastState("filter");
+          });
+          topicBar.appendChild(chip);
+        });
+      }
+
+      function renderGridStructure() {
+        cardGrid.innerHTML = "";
+        sceneMap.clear();
+        buttonMap.clear();
+
+        state.order.forEach((id) => {
+          const card = CARD_BY_ID.get(id);
+          if (!card) return;
+          const t = TOPICS[card.topic];
+
+          const scene = document.createElement("div");
+          scene.className = "card-scene";
+          scene.dataset.cardId = card.id;
+          scene.dataset.topic = card.topic;
+          scene.style.setProperty("--topic-color", t.color);
+          scene.style.setProperty("--topic-dark", t.dark);
+          scene.style.setProperty("--topic-tint", t.tint);
+          scene.style.setProperty("--topic-border", t.border);
+          scene.style.setProperty("--topic-badge-bg", t.badgeBg);
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "flip-card";
+          btn.id = `card_${card.id}`;
+          btn.setAttribute("aria-pressed", "false");
+          btn.setAttribute("aria-label", `Question ${card.num} (${t.label}): ${card.question}. Click to flip for answer.`);
+
+          const stars = card.tier === 2 ? "★★" : "★";
+
+          btn.innerHTML = `
+            <div class="card-face card-front">
+              <div class="card-top">
+                <span class="topic-badge">${t.label}</span>
+                <span class="card-meta-right">
+                  <span class="tier-stars" title="${card.tier === 2 ? "Explain & Apply" : "Core Recall"}">${stars}</span>
+                  <span class="card-num">${card.num}</span>
+                </span>
+              </div>
+              <div class="question-text">${card.question}</div>
+              <div class="front-footer">
+                <span class="flip-cue">↻ Tap to flip</span>
+                <span class="picked-tag">★ Picked!</span>
+              </div>
+            </div>
+            <div class="card-face card-back">
+              <div class="back-top">
+                <span class="answer-badge">✓ Answer · ${card.num}</span>
+                <span class="back-topic-label">${t.label}</span>
+              </div>
+              <div class="answer-text">${card.answer}</div>
+              <div class="memory-tip"><strong>Tip:</strong> ${card.tip}</div>
+            </div>
+          `;
+
+          btn.addEventListener("click", () => toggleCard(card.id));
+          scene.appendChild(btn);
+          cardGrid.appendChild(scene);
+          sceneMap.set(card.id, scene);
+          buttonMap.set(card.id, btn);
+        });
+      }
+
+      function toggleCard(cardId) {
+        const idx = state.flippedIds.indexOf(cardId);
+        if (idx === -1) {
+          state.flippedIds.push(cardId);
+          if (state.pickedId === cardId) {
+            state.pickedId = null;
+          }
+        } else {
+          state.flippedIds.splice(idx, 1);
+        }
+        syncDom();
+        broadcastState("flip");
+      }
+
+      function syncDom() {
+        const flippedSet = new Set(state.flippedIds);
+        const total = CARDS.length;
+        const flippedCount = flippedSet.size;
+
+        // Update topic chips
+        topicBar.querySelectorAll(".topic-chip").forEach((chip) => {
+          chip.classList.toggle("active", chip.dataset.topic === state.activeTopic);
+        });
+
+        // Update cards
+        state.order.forEach((id) => {
+          const card = CARD_BY_ID.get(id);
+          const scene = sceneMap.get(id);
+          const btn = buttonMap.get(id);
+          if (!card || !scene || !btn) return;
+
+          const isFlipped = flippedSet.has(id);
+          const isPicked = state.pickedId === id && !isFlipped;
+          const isDimmed = state.activeTopic !== "all" && card.topic !== state.activeTopic;
+
+          btn.classList.toggle("is-flipped", isFlipped);
+          btn.setAttribute("aria-pressed", String(isFlipped));
+          scene.classList.toggle("is-picked", isPicked);
+          scene.classList.toggle("is-dimmed", isDimmed);
+        });
+
+        // Progress UI
+        progressLabel.textContent = `${flippedCount} / ${total} Flipped`;
+        progressFill.style.width = `${Math.round((flippedCount / total) * 100)}%`;
+        progressPill.classList.toggle("all-done", flippedCount === total);
+
+        flipAllBtn.textContent = flippedCount === total ? "↺ Hide All" : "↻ Flip All";
+
+        if (flippedCount === total) {
+          statusBanner.textContent = "Brilliant work! All 16 revision cards revealed — click Shuffle or Reset for Round 2!";
+        } else if (state.pickedId && !flippedSet.has(state.pickedId)) {
+          const pickedCard = CARD_BY_ID.get(state.pickedId);
+          const pickedTopic = TOPICS[pickedCard.topic]?.label || "";
+          statusBanner.textContent = `Random Pick → Card ${pickedCard.num} (${pickedTopic})! Discuss first, then click it to flip.`;
+        } else if (state.activeTopic !== "all") {
+          statusBanner.textContent = `Highlighting: ${TOPICS[state.activeTopic]?.label || ""} (2 cards in this topic)`;
+        } else {
+          statusBanner.textContent = "All 8 GCSE Foundation Chemistry topics · 2 cards per topic";
+        }
+      }
+
+      randomPickBtn.addEventListener("click", () => {
+        const flippedSet = new Set(state.flippedIds);
+        const candidates = state.order.filter((id) => {
+          if (flippedSet.has(id)) return false;
+          if (state.activeTopic !== "all" && CARD_BY_ID.get(id)?.topic !== state.activeTopic) return false;
+          return true;
+        });
+        const pool = candidates.length > 0
+          ? candidates
+          : state.order.filter((id) => !flippedSet.has(id));
+
+        if (pool.length === 0) {
+          state.pickedId = null;
+          statusBanner.textContent = "All 16 cards are already flipped! Click Reset to play again.";
+          return;
+        }
+        const filteredPool = pool.length > 1 ? pool.filter((id) => id !== state.pickedId) : pool;
+        const chosen = filteredPool[Math.floor(Math.random() * filteredPool.length)];
+        state.pickedId = chosen;
+        syncDom();
+        broadcastState("random_pick");
+      });
+
+      flipAllBtn.addEventListener("click", () => {
+        if (state.flippedIds.length === CARDS.length) {
+          state.flippedIds = [];
+        } else {
+          state.flippedIds = [...state.order];
+          state.pickedId = null;
+        }
+        syncDom();
+        broadcastState("flip_all");
+      });
+
+      shuffleBtn.addEventListener("click", () => {
+        const next = [...state.order];
+        for (let i = next.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [next[i], next[j]] = [next[j], next[i]];
+        }
+        state.order = next;
+        state.flippedIds = [];
+        state.pickedId = null;
+        renderGridStructure();
+        syncDom();
+        broadcastState("shuffle");
+      });
+
+      resetBtn.addEventListener("click", () => {
+        state.order = [...DEFAULT_ORDER];
+        state.flippedIds = [];
+        state.pickedId = null;
+        state.activeTopic = "all";
+        renderGridStructure();
+        syncDom();
+        broadcastState("reset");
+      });
+
+      // Dual-screen Presenter View sync receiver
+      window.addEventListener("message", (event) => {
+        const data = event.data;
+        if (!data || typeof data !== "object") return;
+        if (data.type === "APPLY_INTERACTIVE_STATE" && data.state) {
+          const incoming = data.state;
+          let orderChanged = false;
+          if (Array.isArray(incoming.order) && incoming.order.length === CARDS.length) {
+            const valid = incoming.order.every((id) => CARD_BY_ID.has(id));
+            if (valid) {
+              orderChanged = incoming.order.join(",") !== state.order.join(",");
+              state.order = [...incoming.order];
+            }
+          }
+          if (Array.isArray(incoming.flippedIds)) {
+            state.flippedIds = incoming.flippedIds.filter((id) => CARD_BY_ID.has(id));
+          }
+          state.pickedId = typeof incoming.pickedId === "string" && CARD_BY_ID.has(incoming.pickedId)
+            ? incoming.pickedId
+            : null;
+          state.activeTopic = incoming.activeTopic && (incoming.activeTopic === "all" || TOPICS[incoming.activeTopic])
+            ? incoming.activeTopic
+            : "all";
+
+          if (orderChanged) renderGridStructure();
+          syncDom();
+        }
+      });
+
+      try {
+        window.parent?.postMessage({
+          type: "REQUEST_INTERACTIVE_STATE",
+          interactiveId: INTERACTIVE_ID,
+          interactiveUrl: INTERACTIVE_URL
+        }, "*");
+      } catch (_) {}
+
+      buildTopicBar();
+      renderGridStructure();
+      syncDom();
+    })();
+  </script>
+</body>
+</html>
