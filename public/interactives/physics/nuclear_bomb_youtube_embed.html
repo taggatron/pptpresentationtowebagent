@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>What do we mean by a nuclear Bomb? — Embedded Video</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500;600;700&family=Inter:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #E7F6FF;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #0f172a;
+      user-select: none;
+    }
+
+    .slide-canvas {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: #E7F6FF;
+      overflow: hidden;
+    }
+
+    /* Pixel-exact original PowerPoint slide underneath (keeps Amatic SC title & red bullet untouched) */
+    .slide-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+      display: block;
+    }
+
+    /* Seamless #E7F6FF masks hiding the old static BBC thumbnail and static bottom-left link */
+    .mask-thumb {
+      position: absolute;
+      left: 53.5%;
+      top: 48.5%;
+      right: 0;
+      bottom: 0;
+      background: #E7F6FF;
+      pointer-events: none;
+    }
+
+    .mask-link {
+      position: absolute;
+      left: 0;
+      top: 84%;
+      width: 45%;
+      bottom: 0;
+      background: #E7F6FF;
+      pointer-events: none;
+    }
+
+    /* Left-hand control card matching the slide's light-sky palette */
+    .control-panel {
+      position: absolute;
+      left: 3.4%;
+      top: 47.5%;
+      width: 36.2%;
+      bottom: 5.5%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: clamp(8px, 1.4vh, 14px);
+      z-index: 4;
+    }
+
+    .video-card {
+      background: rgba(255, 255, 255, 0.78);
+      border: 1.5px solid rgba(14, 116, 144, 0.22);
+      border-radius: 14px;
+      padding: clamp(12px, 2vh, 20px) clamp(14px, 1.8vw, 22px);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(10px, 1.6vh, 16px);
+      backdrop-filter: blur(6px);
+    }
+
+    .video-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .video-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'Source Code Pro', monospace;
+      font-size: clamp(10px, 1.15vw, 13px);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #dc2626;
+    }
+
+    .video-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #dc2626;
+      display: inline-block;
+    }
+
+    .video-title {
+      font-family: 'Source Code Pro', monospace;
+      font-size: clamp(13px, 1.55vw, 20px);
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.25;
+    }
+
+    .btn-stack {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(7px, 1.1vh, 10px);
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: clamp(7px, 0.9vw, 10px);
+    }
+
+    .ctrl-btn {
+      appearance: none;
+      border: 1.5px solid transparent;
+      border-radius: 10px;
+      padding: clamp(8px, 1.3vh, 13px) clamp(10px, 1.2vw, 16px);
+      font-family: 'Inter', sans-serif;
+      font-size: clamp(12px, 1.3vw, 16px);
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+      line-height: 1.15;
+    }
+
+    .ctrl-btn:active {
+      transform: translateY(1px);
+    }
+
+    .ctrl-btn-primary {
+      background: #0f172a;
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.22);
+    }
+
+    .ctrl-btn-primary:hover {
+      background: #1e293b;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.28);
+    }
+
+    .ctrl-btn-secondary {
+      background: #ffffff;
+      color: #0f172a;
+      border-color: rgba(15, 23, 42, 0.22);
+    }
+
+    .ctrl-btn-secondary:hover {
+      background: #f0f9ff;
+      border-color: #0284c7;
+      color: #0369a1;
+    }
+
+    .ctrl-btn-accent {
+      background: #fef2f2;
+      color: #b91c1c;
+      border-color: rgba(220, 38, 38, 0.28);
+      font-size: clamp(11px, 1.15vw, 14px);
+    }
+
+    .ctrl-btn-accent:hover {
+      background: #fee2e2;
+      border-color: #dc2626;
+    }
+
+    .ctrl-btn-subtle {
+      background: #f8fafc;
+      color: #334155;
+      border-color: rgba(100, 116, 139, 0.28);
+      font-size: clamp(11px, 1.15vw, 14px);
+    }
+
+    .ctrl-btn-subtle:hover {
+      background: #f1f5f9;
+      border-color: #475569;
+      color: #0f172a;
+    }
+
+    .source-link {
+      font-family: 'Source Code Pro', monospace;
+      font-size: clamp(11px, 1.15vw, 14px);
+      color: #c62828;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      word-break: break-all;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 2px;
+      transition: color 0.15s ease;
+    }
+
+    .source-link:hover {
+      color: #991b1b;
+    }
+
+    /* Embedded YouTube player stage */
+    .video-stage {
+      position: absolute;
+      left: 42.2%;
+      top: 44.5%;
+      right: 2.6%;
+      bottom: 4.5%;
+      z-index: 6;
+      background: #020617;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 2px solid rgba(15, 23, 42, 0.2);
+      box-shadow: 0 16px 36px rgba(15, 23, 42, 0.22);
+      transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Expanded full-slide mode (fills 100% of the slide frame) */
+    .video-stage.is-expanded {
+      left: 0;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      border-radius: 0;
+      border: none;
+      box-shadow: none;
+      z-index: 50;
+    }
+
+    /* True OS/browser fullscreen styling */
+    .video-stage:fullscreen,
+    .video-stage:-webkit-full-screen {
+      width: 100vw;
+      height: 100vh;
+      left: 0;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      border-radius: 0;
+      border: none;
+      background: #000000;
+    }
+
+    .yt-frame {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+      background: #000000;
+    }
+
+    /* Floating toolbar visible inside expanded / fullscreen stage */
+    .stage-overlay-bar {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 60;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 6px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .video-stage.is-expanded .stage-overlay-bar,
+    .video-stage:fullscreen .stage-overlay-bar,
+    .video-stage:-webkit-full-screen .stage-overlay-bar {
+      display: flex;
+    }
+
+    .stage-pill-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(30, 41, 59, 0.9);
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .stage-pill-btn:hover {
+      background: #334155;
+      border-color: rgba(255, 255, 255, 0.45);
+    }
+
+    .stage-pill-btn.is-close {
+      background: rgba(220, 38, 38, 0.85);
+      border-color: rgba(254, 202, 202, 0.4);
+    }
+
+    .stage-pill-btn.is-close:hover {
+      background: #dc2626;
+    }
+  </style>
+</head>
+<body>
+  <div class="slide-canvas">
+    <img
+      class="slide-bg"
+      src="/decks/waves_radioactivity/Lesson_11_Isotopes_and_Radiation_2425_HT/slides/slide_25.png"
+      alt="What do we mean by a nuclear Bomb?"
+    />
+    <div class="mask-thumb" aria-hidden="true"></div>
+    <div class="mask-link" aria-hidden="true"></div>
+
+    <div class="control-panel">
+      <div class="video-card">
+        <div class="video-meta">
+          <span class="video-badge"><span class="video-dot"></span> BBC Studios · YouTube Clip</span>
+          <div class="video-title">Hiroshima: Dropping The Bomb</div>
+        </div>
+
+        <div class="btn-stack">
+          <button id="fullscreenVideoBtn" class="ctrl-btn ctrl-btn-primary" type="button" title="View video in full screen">
+            <span aria-hidden="true">⛶</span>
+            <span>View Full Screen</span>
+          </button>
+
+          <button id="expandSlideBtn" class="ctrl-btn ctrl-btn-secondary" type="button" title="Expand video to fill the entire slide">
+            <span aria-hidden="true">⤢</span>
+            <span>Expand to Fill Slide</span>
+          </button>
+
+          <div class="btn-row">
+            <button id="playFrom210Btn" class="ctrl-btn ctrl-btn-accent" type="button" title="Play clip starting from 2:10 (per lesson notes)">
+              <span aria-hidden="true">▶</span>
+              <span>Start at 2:10</span>
+            </button>
+            <button id="playFromStartBtn" class="ctrl-btn ctrl-btn-subtle" type="button" title="Play clip from 0:00">
+              <span aria-hidden="true">↺</span>
+              <span>From 0:00</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <a
+        class="source-link"
+        href="https://www.youtube.com/watch?v=3wxWNAM8Cso"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        https://www.youtube.com/watch?v=3wxWNAM8Cso ↗
+      </a>
+    </div>
+
+    <div id="videoStage" class="video-stage">
+      <div class="stage-overlay-bar" role="toolbar" aria-label="Video view controls">
+        <button id="stageFsToggleBtn" class="stage-pill-btn" type="button">
+          <span aria-hidden="true">⛶</span>
+          <span id="stageFsToggleLabel">Full Screen</span>
+        </button>
+        <button id="stageRestoreBtn" class="stage-pill-btn is-close" type="button">
+          <span aria-hidden="true">✕</span>
+          <span>Back to Slide</span>
+        </button>
+      </div>
+
+      <iframe
+        id="ytIframe"
+        class="yt-frame"
+        src="https://www.youtube.com/embed/3wxWNAM8Cso?rel=0&modestbranding=1&fs=1&enablejsapi=1"
+        title="Hiroshima: Dropping The Bomb - Hiroshima - BBC"
+        referrerpolicy="strict-origin-when-cross-origin"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
+        allowfullscreen
+      ></iframe>
+    </div>
+  </div>
+
+  <script>
+    const VIDEO_ID = "3wxWNAM8Cso";
+    const INTERACTIVE_URL = "/interactives/physics/nuclear_bomb_youtube_embed.html";
+
+    const videoStage = document.getElementById("videoStage");
+    const ytIframe = document.getElementById("ytIframe");
+    const fullscreenVideoBtn = document.getElementById("fullscreenVideoBtn");
+    const expandSlideBtn = document.getElementById("expandSlideBtn");
+    const playFrom210Btn = document.getElementById("playFrom210Btn");
+    const playFromStartBtn = document.getElementById("playFromStartBtn");
+    const stageFsToggleBtn = document.getElementById("stageFsToggleBtn");
+    const stageFsToggleLabel = document.getElementById("stageFsToggleLabel");
+    const stageRestoreBtn = document.getElementById("stageRestoreBtn");
+
+    let isExpanded = false;
+
+    function buildEmbedUrl({ start = 0, autoplay = false } = {}) {
+      const params = new URLSearchParams({
+        rel: "0",
+        modestbranding: "1",
+        fs: "1",
+        enablejsapi: "1"
+      });
+      if (start > 0) params.set("start", String(start));
+      if (autoplay) params.set("autoplay", "1");
+      return `https://www.youtube.com/embed/${VIDEO_ID}?${params.toString()}`;
+    }
+
+    function isNativeFullscreen() {
+      return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    }
+
+    function updateFsLabels() {
+      const fs = isNativeFullscreen();
+      if (stageFsToggleLabel) {
+        stageFsToggleLabel.textContent = fs ? "Exit Full Screen" : "Full Screen";
+      }
+      if (expandSlideBtn) {
+        expandSlideBtn.querySelector("span:last-child").textContent = isExpanded
+          ? "Restore Slide Layout"
+          : "Expand to Fill Slide";
+      }
+    }
+
+    function setExpanded(next, broadcast = true) {
+      isExpanded = Boolean(next);
+      videoStage.classList.toggle("is-expanded", isExpanded);
+      updateFsLabels();
+      if (broadcast) {
+        broadcastState({ expanded: isExpanded });
+      }
+    }
+
+    async function toggleNativeFullscreen() {
+      try {
+        if (isNativeFullscreen()) {
+          if (document.exitFullscreen) await document.exitFullscreen();
+          else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+          return;
+        }
+        const req =
+          videoStage.requestFullscreen ||
+          videoStage.webkitRequestFullscreen ||
+          videoStage.mozRequestFullScreen ||
+          videoStage.msRequestFullscreen;
+        if (req) {
+          await req.call(videoStage);
+        } else {
+          setExpanded(true);
+        }
+      } catch (_) {
+        // Fallback smoothly to full-slide viewport if browser blocks native fullscreen
+        setExpanded(true);
+      }
+    }
+
+    function loadAt(seconds, broadcast = true) {
+      ytIframe.src = buildEmbedUrl({ start: seconds, autoplay: true });
+      if (broadcast) {
+        broadcastState({ expanded: isExpanded, startAt: seconds, playToken: Date.now() });
+      }
+    }
+
+    function pauseVideo() {
+      try {
+        ytIframe.contentWindow?.postMessage(
+          JSON.stringify({ event: "command", func: "pauseVideo", args: "" }),
+          "*"
+        );
+      } catch (_) {}
+    }
+
+    function broadcastState(state) {
+      try {
+        window.parent?.postMessage(
+          {
+            type: "VIBE_INTERACTIVE_STATE",
+            interactiveUrl: INTERACTIVE_URL,
+            state
+          },
+          "*"
+        );
+      } catch (_) {}
+    }
+
+    fullscreenVideoBtn.addEventListener("click", () => {
+      toggleNativeFullscreen();
+    });
+
+    expandSlideBtn.addEventListener("click", () => {
+      setExpanded(!isExpanded);
+    });
+
+    stageFsToggleBtn.addEventListener("click", () => {
+      toggleNativeFullscreen();
+    });
+
+    stageRestoreBtn.addEventListener("click", async () => {
+      if (isNativeFullscreen()) {
+        try {
+          if (document.exitFullscreen) await document.exitFullscreen();
+          else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        } catch (_) {}
+      }
+      setExpanded(false);
+    });
+
+    playFrom210Btn.addEventListener("click", () => loadAt(130));
+    playFromStartBtn.addEventListener("click", () => loadAt(0));
+
+    document.addEventListener("fullscreenchange", updateFsLabels);
+    document.addEventListener("webkitfullscreenchange", updateFsLabels);
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && isExpanded && !isNativeFullscreen()) {
+        setExpanded(false);
+      }
+    });
+
+    window.addEventListener("message", (event) => {
+      const data = event.data;
+      if (!data) return;
+      if (data.type === "SLIDE_CHANGED" || data.action === "pause") {
+        pauseVideo();
+        return;
+      }
+      if (data.type === "VIBE_INTERACTIVE_SYNC" && data.state) {
+        if (typeof data.state.expanded === "boolean") {
+          setExpanded(data.state.expanded, false);
+        }
+        if (typeof data.state.startAt === "number" && data.state.playToken) {
+          loadAt(data.state.startAt, false);
+        }
+      }
+    });
+
+    updateFsLabels();
+  </script>
+</body>
+</html>
