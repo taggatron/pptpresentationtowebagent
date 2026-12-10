@@ -1259,8 +1259,9 @@
         state.micActive = false;
       }
 
+      let isApplyingRemoteState = false;
       function broadcastState(action = "update") {
-        if (IS_PRESENTATION) return;
+        if (isApplyingRemoteState) return;
         try {
           window.parent?.postMessage({
             type: "INTERACTIVE_STATE_UPDATE",
@@ -2095,8 +2096,14 @@
       window.addEventListener("message", (event) => {
         const data = event.data;
         if (!data || typeof data !== "object") return;
+        if (data.type === "REQUEST_INTERACTIVE_STATE") {
+          broadcastState("state_reply");
+          return;
+        }
         if (data.type === "APPLY_INTERACTIVE_STATE" && data.state) {
-          const s = data.state;
+          isApplyingRemoteState = true;
+          try {
+            const s = data.state;
           if (Number.isFinite(Number(s.freq))) state.freq = Math.max(65, Math.min(880, Number(s.freq)));
           if (Number.isFinite(Number(s.amp))) state.amp = Math.max(10, Math.min(100, Number(s.amp)));
           if (Number.isFinite(Number(s.micGain))) state.micGain = Math.max(1, Math.min(30, Number(s.micGain)));
@@ -2113,8 +2120,11 @@
           if (typeof s.showLabels === "boolean") state.showLabels = s.showLabels;
           if (s.scopeTheme === "crt" || s.scopeTheme === "sage") state.scopeTheme = s.scopeTheme;
           state.compareTrace = s.compareTrace && typeof s.compareTrace === "object" ? { ...s.compareTrace } : null;
-          state.activePreset = s.activePreset ?? null;
-          updateUI();
+            state.activePreset = s.activePreset ?? null;
+            updateUI();
+          } finally {
+            isApplyingRemoteState = false;
+          }
         }
       });
 

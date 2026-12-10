@@ -952,8 +952,9 @@
         return { specPct, diffPct, smooth };
       }
 
+      let isApplyingRemoteState = false;
       function broadcastState(action = "update") {
-        if (IS_PRESENTATION) return;
+        if (isApplyingRemoteState) return;
         try {
           window.parent?.postMessage({
             type: "INTERACTIVE_STATE_UPDATE",
@@ -1860,8 +1861,14 @@
       window.addEventListener("message", (event) => {
         const data = event.data;
         if (!data || typeof data !== "object") return;
+        if (data.type === "REQUEST_INTERACTIVE_STATE") {
+          broadcastState("state_reply");
+          return;
+        }
         if (data.type === "APPLY_INTERACTIVE_STATE" && data.state) {
-          const s = data.state;
+          isApplyingRemoteState = true;
+          try {
+            const s = data.state;
           if (Number.isFinite(Number(s.roughness))) state.roughness = Math.max(0, Math.min(1, Number(s.roughness)));
           if (Number.isFinite(Number(s.specular))) state.specular = Math.max(0, Math.min(1, Number(s.specular)));
           if (Number.isFinite(Number(s.metallic))) state.metallic = Math.max(0, Math.min(1, Number(s.metallic)));
@@ -1873,8 +1880,11 @@
           if (typeof s.paused === "boolean") state.paused = s.paused;
           if (Number.isFinite(Number(s.camYaw))) state.camYaw = Number(s.camYaw);
           if (Number.isFinite(Number(s.camPitch))) state.camPitch = Number(s.camPitch);
-          state.activePreset = s.activePreset ?? null;
-          updateUI();
+            state.activePreset = s.activePreset ?? null;
+            updateUI();
+          } finally {
+            isApplyingRemoteState = false;
+          }
         }
       });
 

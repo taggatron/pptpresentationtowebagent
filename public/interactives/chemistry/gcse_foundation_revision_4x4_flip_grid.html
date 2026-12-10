@@ -831,8 +831,9 @@
       const sceneMap = new Map();
       const buttonMap = new Map();
 
+      let isApplyingRemoteState = false;
       function broadcastState(action = "update") {
-        if (IS_PRESENTATION) return;
+        if (isApplyingRemoteState) return;
         try {
           window.parent?.postMessage({
             type: "INTERACTIVE_STATE_UPDATE",
@@ -1066,28 +1067,37 @@
       window.addEventListener("message", (event) => {
         const data = event.data;
         if (!data || typeof data !== "object") return;
+        if (data.type === "REQUEST_INTERACTIVE_STATE") {
+          broadcastState("state_reply");
+          return;
+        }
         if (data.type === "APPLY_INTERACTIVE_STATE" && data.state) {
-          const incoming = data.state;
-          let orderChanged = false;
-          if (Array.isArray(incoming.order) && incoming.order.length === CARDS.length) {
-            const valid = incoming.order.every((id) => CARD_BY_ID.has(id));
-            if (valid) {
-              orderChanged = incoming.order.join(",") !== state.order.join(",");
-              state.order = [...incoming.order];
+          isApplyingRemoteState = true;
+          try {
+            const incoming = data.state;
+            let orderChanged = false;
+            if (Array.isArray(incoming.order) && incoming.order.length === CARDS.length) {
+              const valid = incoming.order.every((id) => CARD_BY_ID.has(id));
+              if (valid) {
+                orderChanged = incoming.order.join(",") !== state.order.join(",");
+                state.order = [...incoming.order];
+              }
             }
-          }
-          if (Array.isArray(incoming.flippedIds)) {
-            state.flippedIds = incoming.flippedIds.filter((id) => CARD_BY_ID.has(id));
-          }
-          state.pickedId = typeof incoming.pickedId === "string" && CARD_BY_ID.has(incoming.pickedId)
-            ? incoming.pickedId
-            : null;
-          state.activeTopic = incoming.activeTopic && (incoming.activeTopic === "all" || TOPICS[incoming.activeTopic])
-            ? incoming.activeTopic
-            : "all";
+            if (Array.isArray(incoming.flippedIds)) {
+              state.flippedIds = incoming.flippedIds.filter((id) => CARD_BY_ID.has(id));
+            }
+            state.pickedId = typeof incoming.pickedId === "string" && CARD_BY_ID.has(incoming.pickedId)
+              ? incoming.pickedId
+              : null;
+            state.activeTopic = incoming.activeTopic && (incoming.activeTopic === "all" || TOPICS[incoming.activeTopic])
+              ? incoming.activeTopic
+              : "all";
 
-          if (orderChanged) renderGridStructure();
-          syncDom();
+            if (orderChanged) renderGridStructure();
+            syncDom();
+          } finally {
+            isApplyingRemoteState = false;
+          }
         }
       });
 

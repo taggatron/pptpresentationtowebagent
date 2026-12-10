@@ -64,14 +64,16 @@ if (webEmbedFrame) {
           } catch (_) { }
         }, 150);
       }
+      attachSameOriginDomSyncBridge(webEmbedFrame, embedUrl);
     }
-    if (embedUrl && activeInteractiveStateByUrl[embedUrl]) {
+    const cachedState = embedUrl ? getCachedInteractiveState(embedUrl) : null;
+    if (embedUrl && cachedState) {
       setTimeout(() => {
         forwardInteractiveStateToFrame({
-          interactiveUrl: embedUrl,
-          state: activeInteractiveStateByUrl[embedUrl]
+          interactiveUrl: canonicalInteractiveUrl(embedUrl),
+          state: cachedState
         });
-      }, 80);
+      }, 120);
     }
   });
 }
@@ -3356,85 +3358,371 @@ function initSettingsDropdown() {
 }
 
 let interactiveSyncChannel = null;
+const nativeSyncInteractiveUrls = new Set();
+let slideshowMessageSeq = 0;
+const seenSlideshowMessageIds = new Set();
+function markSlideshowMessageSeen(messageId) {
+  if (!messageId || typeof messageId !== "string") return false;
+  if (seenSlideshowMessageIds.has(messageId)) return true;
+  seenSlideshowMessageIds.add(messageId);
+  if (seenSlideshowMessageIds.size > 250) {
+    const oldest = seenSlideshowMessageIds.values().next().value;
+    if (oldest) seenSlideshowMessageIds.delete(oldest);
+  }
+  return false;
+}
+
+function canonicalInteractiveUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== "string") return "";
+  try {
+    const base = window?.location?.href || window?.location?.origin || "http://localhost";
+    const parsed = new URL(rawUrl, base);
+    parsed.searchParams.delete("presentation");
+    const sameOrigin = window?.location?.origin && parsed.origin === window.location.origin;
+    return sameOrigin ? `${parsed.pathname}${parsed.search}` : parsed.href;
+  } catch (_) {
+    return rawUrl.replace(/([?&])presentation=1(&?)/g, (m, p1, p2) => (p1 === "?" && p2 ? "?" : p2 ? p1 : ""));
+  }
+}
+
+function setCachedInteractiveState(rawUrl, nextState) {
+  if (!nextState || typeof nextState !== "object") return;
+  const slideUrl = currentDeck?.slides?.[currentSlideIndex]?.webEmbed?.url;
+  const keys = new Set();
+  if (rawUrl) {
+    keys.add(rawUrl);
+    keys.add(canonicalInteractiveUrl(rawUrl));
+  }
+  if (slideUrl) {
+    keys.add(slideUrl);
+    keys.add(canonicalInteractiveUrl(slideUrl));
+  }
+  for (const key of keys) {
+    if (key) activeInteractiveStateByUrl[key] = nextState;
+  }
+}
+
+function getCachedInteractiveState(rawUrl) {
+  const slideUrl = currentDeck?.slides?.[currentSlideIndex]?.webEmbed?.url;
+  const candidates = [
+    canonicalInteractiveUrl(rawUrl),
+    rawUrl,
+    canonicalInteractiveUrl(slideUrl),
+    slideUrl
+  ];
+  for (const key of candidates) {
+    if (key && activeInteractiveStateByUrl[key]) return activeInteractiveStateByUrl[key];
+  }
+  return null;
+}
+
+function buildDomSelectorPath(el, doc) {
+  if (!el || el.nodeType !== 1) return "";
+  if (el.id) return `#${el.id.replace(/([^\w-])/g, "\\$1")}`;
+  const parts = [];
+  let node = el;
+  while (node && node.nodeType === 1 && node !== doc.body && node !== doc.documentElement) {
+    const tag = node.tagName.toLowerCase();
+    if (node.id) {
+      parts.unshift(`#${node.id.replace(/([^\w-])/g, "\\$1")}`);
+      break;
+    }
+    let idx = 1;
+    let sib = node.previousElementSibling;
+    while (sib) {
+      if (sib.tagName === node.tagName) idx++;
+      sib = sib.previousElementSibling;
+    }
+    parts.unshift(`${tag}:nth-of-type(${idx})`);
+    node = node.parentElement;
+  }
+  return parts.join(" > ");
+}
+
+function resolveDomSyncTarget(doc, domAction) {
+  if (!doc || !domAction) return null;
+  if (domAction.id) {
+    const byId = doc.getElementById(domAction.id);
+    if (byId) return byId;
+  }
+  if (domAction.selector) {
+    try {
+      const bySel = doc.querySelector(domAction.selector);
+      if (bySel) return bySel;
+    } catch (_) { }
+  }
+  if (domAction.tag) {
+    const nodes = Array.from(doc.querySelectorAll(domAction.tag));
+    if (domAction.text) {
+      const byText = nodes.find((n) => (n.textContent || "").trim().slice(0, 80) === domAction.text);
+      if (byText) return byText;
+    }
+    if (Number.isInteger(domAction.indexAmongTag) && nodes[domAction.indexAmongTag]) {
+      return nodes[domAction.indexAmongTag];
+    }
+  }
+  return null;
+}
+
+function applyRemoteDomActionToFrame(domAction) {
+  if (!webEmbedFrame || !domAction) return false;
+  let doc = null;
+  try {
+    doc = webEmbedFrame.contentDocument;
+  } catch (_) {
+    return false;
+  }
+  if (!doc) return false;
+  const target = resolveDomSyncTarget(doc, domAction);
+  if (!target) return false;
+
+  webEmbedFrame.__vibeSuppressDomSync = true;
+  try {
+    const WinEvent = webEmbedFrame.contentWindow?.Event || (typeof Event === "function" ? Event : null);
+    if (domAction.kind === "input" || domAction.kind === "change") {
+      if (typeof domAction.checked === "boolean" && "checked" in target) {
+        target.checked = domAction.checked;
+      }
+      if (Number.isInteger(domAction.selectedIndex) && "selectedIndex" in target) {
+        target.selectedIndex = domAction.selectedIndex;
+      }
+      if (domAction.value !== undefined && "value" in target) {
+        target.value = domAction.value;
+      }
+      if (WinEvent) {
+        target.dispatchEvent(new WinEvent("input", { bubbles: true }));
+        if (domAction.kind === "change") {
+          target.dispatchEvent(new WinEvent("change", { bubbles: true }));
+        }
+      }
+    } else if (domAction.kind === "click") {
+      if (typeof target.click === "function") {
+        target.click();
+      } else if (WinEvent) {
+        target.dispatchEvent(new WinEvent("click", { bubbles: true, cancelable: true }));
+      }
+    }
+    return true;
+  } catch (_) {
+    return false;
+  } finally {
+    setTimeout(() => {
+      if (webEmbedFrame) webEmbedFrame.__vibeSuppressDomSync = false;
+    }, 0);
+  }
+}
+
+function attachSameOriginDomSyncBridge(frame, embedUrl) {
+  if (!frame || !embedUrl) return;
+  const urlKey = canonicalInteractiveUrl(embedUrl);
+  if (nativeSyncInteractiveUrls.has(urlKey)) return;
+
+  let doc = null;
+  let win = null;
+  try {
+    doc = frame.contentDocument;
+    win = frame.contentWindow;
+  } catch (_) {
+    // Cross-origin embed (e.g. Codex Radioactivity Lab): uses postMessage sync instead.
+    return;
+  }
+  if (!doc || !doc.documentElement || doc.__vibeDomSyncAttached) return;
+
+  // Skip interactives that already implement native APPLY_INTERACTIVE_STATE syncing
+  // so button clicks are never double-applied.
+  try {
+    const scripts = Array.from(doc.querySelectorAll("script"));
+    const hasNativeSync = Boolean(win?.__vibeDeckNativeSync) || scripts.some((s) => {
+      const txt = s.textContent || "";
+      return txt.includes("APPLY_INTERACTIVE_STATE") || txt.includes("INTERACTIVE_STATE_UPDATE");
+    });
+    if (hasNativeSync) {
+      nativeSyncInteractiveUrls.add(urlKey);
+      return;
+    }
+  } catch (_) { }
+
+  doc.__vibeDomSyncAttached = true;
+  const interactiveClickSelector = [
+    "button",
+    "[role='button']",
+    "a[href]",
+    "label",
+    "summary",
+    "input[type='button']",
+    "input[type='submit']",
+    "input[type='reset']",
+    ".btn",
+    ".card",
+    "#targetSeries",
+    "#targetParallel",
+    "#poolList",
+    "[onclick]",
+    "[data-action]",
+    "[data-choice]",
+    "[data-option]",
+    "[data-tab]",
+    "[data-mode]",
+    "[data-preset]",
+    "[data-step]",
+    "[data-id]",
+    "[data-card]",
+    "[data-zone]",
+    "[data-target]",
+    "[data-component]",
+    "[data-slot]",
+    "[data-answer]",
+    "[data-item]"
+  ].join(", ");
+
+  const emitDomAction = (kind, el) => {
+    if (!el || frame.__vibeSuppressDomSync || nativeSyncInteractiveUrls.has(urlKey)) return;
+    const tag = el.tagName ? el.tagName.toLowerCase() : "";
+    const sameTagNodes = tag ? Array.from(doc.querySelectorAll(tag)) : [];
+    const domAction = {
+      kind,
+      id: el.id || "",
+      tag,
+      selector: buildDomSelectorPath(el, doc),
+      indexAmongTag: sameTagNodes.indexOf(el),
+      text: (el.textContent || "").trim().slice(0, 80)
+    };
+    if (kind === "input" || kind === "change") {
+      if ("value" in el) domAction.value = el.value;
+      if ("checked" in el && (el.type === "checkbox" || el.type === "radio")) domAction.checked = Boolean(el.checked);
+      if ("selectedIndex" in el) domAction.selectedIndex = el.selectedIndex;
+    }
+    broadcastSlideshowMessage({
+      type: "INTERACTIVE_SYNC",
+      deckId: currentDeck?.id,
+      slideIndex: currentSlideIndex,
+      interactiveUrl: urlKey,
+      interactiveId: `dom:${urlKey}`,
+      action: `dom_${kind}`,
+      domAction,
+      timestamp: Date.now()
+    });
+  };
+
+  doc.addEventListener("click", (event) => {
+    if (frame.__vibeSuppressDomSync || !event.isTrusted) return;
+    const rawTarget = event.target?.nodeType === 1 ? event.target : event.target?.parentElement;
+    if (!rawTarget) return;
+    let target = rawTarget.closest?.(interactiveClickSelector) || null;
+    if (!target && rawTarget !== doc.body && rawTarget !== doc.documentElement) {
+      try {
+        const cursor = win?.getComputedStyle?.(rawTarget)?.cursor;
+        if (cursor === "pointer") target = rawTarget;
+      } catch (_) { }
+    }
+    if (!target) return;
+    // Skip native checkbox/radio/range clicks (and labels bound to them) since change/input syncs exact state
+    if (target.tagName === "INPUT" && (target.type === "checkbox" || target.type === "radio" || target.type === "range")) return;
+    if (target.tagName === "LABEL" && target.control && target.control.tagName === "INPUT" && (target.control.type === "checkbox" || target.control.type === "radio" || target.control.type === "range")) return;
+    emitDomAction("click", target);
+  }, true);
+
+  doc.addEventListener("input", (event) => {
+    if (frame.__vibeSuppressDomSync || !event.isTrusted) return;
+    const el = event.target;
+    if (!el || !["INPUT", "SELECT", "TEXTAREA"].includes(el.tagName)) return;
+    emitDomAction("input", el);
+  }, true);
+
+  doc.addEventListener("change", (event) => {
+    if (frame.__vibeSuppressDomSync || !event.isTrusted) return;
+    const el = event.target;
+    if (!el || !["INPUT", "SELECT", "TEXTAREA"].includes(el.tagName)) return;
+    emitDomAction("change", el);
+  }, true);
+}
 
 function forwardInteractiveStateToFrame(data) {
-  if (!webEmbedFrame || !webEmbedFrame.contentWindow || !data?.state) return;
+  if (!webEmbedFrame || !data) return;
+  const activeSlideUrl = currentDeck?.slides?.[currentSlideIndex]?.webEmbed?.url;
+  if (activeSlideUrl && data.interactiveUrl && canonicalInteractiveUrl(activeSlideUrl) !== canonicalInteractiveUrl(data.interactiveUrl)) {
+    return;
+  }
+  if (data.domAction) {
+    applyRemoteDomActionToFrame(data.domAction);
+  }
+  if (!webEmbedFrame.contentWindow || !data.state) return;
   try {
     webEmbedFrame.contentWindow.postMessage({
       type: "APPLY_INTERACTIVE_STATE",
       interactiveId: data.interactiveId,
-      interactiveUrl: data.interactiveUrl,
+      interactiveUrl: canonicalInteractiveUrl(data.interactiveUrl),
       state: data.state,
-      action: data.action
+      action: data.action,
+      senderInstanceId: data.senderInstanceId,
+      syncEventId: data.syncEventId
     }, "*");
   } catch (_) { }
 }
 
-function handleInteractiveSyncMessage(data) {
+function handleInteractiveSyncMessage(data, { fromChannel = false } = {}) {
   if (!data || typeof data !== "object") return;
 
-  if (data.type === "INTERACTIVE_STATE_UPDATE") {
-    if (data.interactiveUrl && data.state) {
-      activeInteractiveStateByUrl[data.interactiveUrl] = data.state;
+  const currentSlideUrl = currentDeck?.slides?.[currentSlideIndex]?.webEmbed?.url || "";
+  const rawUrl = data.interactiveUrl || currentSlideUrl;
+  const urlKey = canonicalInteractiveUrl(rawUrl);
+
+  if (data.type === "INTERACTIVE_STATE_UPDATE" || data.type === "VIBE_INTERACTIVE_STATE") {
+    if (urlKey && data.state) {
+      nativeSyncInteractiveUrls.add(urlKey);
+      setCachedInteractiveState(rawUrl, data.state);
     }
 
-    if (!isPresentationWindow) {
-      // Broadcast to other windows / presentation display
+    if (fromChannel) {
+      // Update arrived from another window via BroadcastChannel -> apply locally without re-broadcasting
+      forwardInteractiveStateToFrame({
+        ...data,
+        interactiveUrl: urlKey
+      });
+    } else {
+      // Update originated inside THIS window's embedded interactive -> broadcast two-way to the other screen!
       broadcastSlideshowMessage({
         type: "INTERACTIVE_SYNC",
         deckId: currentDeck?.id,
         slideIndex: currentSlideIndex,
-        interactiveUrl: data.interactiveUrl,
+        interactiveUrl: urlKey || rawUrl,
         interactiveId: data.interactiveId,
         state: data.state,
         action: data.action,
+        domAction: data.domAction,
+        senderInstanceId: data.senderInstanceId,
+        syncEventId: data.syncEventId,
         timestamp: data.timestamp || Date.now()
       });
-    } else {
-      // In presentation window, forward to iframe if needed
-      forwardInteractiveStateToFrame(data);
     }
   } else if (data.type === "REQUEST_INTERACTIVE_STATE") {
-    if (!isPresentationWindow) {
-      const url = data.interactiveUrl || currentDeck?.slides?.[currentSlideIndex]?.webEmbed?.url;
-      const state = url ? activeInteractiveStateByUrl[url] : null;
-      if (state) {
+    if (urlKey) nativeSyncInteractiveUrls.add(urlKey);
+    const cached = getCachedInteractiveState(rawUrl);
+    if (cached) {
+      forwardInteractiveStateToFrame({
+        interactiveId: data.interactiveId,
+        interactiveUrl: urlKey || rawUrl,
+        state: cached,
+        action: "state_reply"
+      });
+      if (!fromChannel) {
         broadcastSlideshowMessage({
           type: "INTERACTIVE_SYNC",
           deckId: currentDeck?.id,
           slideIndex: currentSlideIndex,
-          interactiveUrl: url,
+          interactiveUrl: urlKey || rawUrl,
           interactiveId: data.interactiveId,
-          state: state,
+          state: cached,
           action: "state_reply",
           timestamp: Date.now()
         });
-        if (interactiveSyncChannel) {
-          try {
-            interactiveSyncChannel.postMessage({
-              type: "INTERACTIVE_STATE_UPDATE",
-              interactiveId: data.interactiveId,
-              interactiveUrl: url,
-              action: "state_reply",
-              state: state,
-              timestamp: Date.now()
-            });
-          } catch (_) { }
-        }
       }
-    } else {
-      const url = data.interactiveUrl || currentDeck?.slides?.[currentSlideIndex]?.webEmbed?.url;
-      if (url && activeInteractiveStateByUrl[url]) {
-        forwardInteractiveStateToFrame({
-          interactiveId: data.interactiveId,
-          interactiveUrl: url,
-          state: activeInteractiveStateByUrl[url]
-        });
-      }
+    } else if (!fromChannel) {
+      // Ask the other screen for any cached state it holds for this interactive
       broadcastSlideshowMessage({
         type: "REQUEST_INTERACTIVE_STATE",
         interactiveId: data.interactiveId,
-        interactiveUrl: url
+        interactiveUrl: urlKey || rawUrl
       });
     }
   }
@@ -3498,9 +3786,8 @@ function initSlideshowSync() {
       interactiveSyncChannel = new BroadcastChannel("vibe-deck-interactive-sync");
       interactiveSyncChannel.onmessage = (event) => {
         if (event.data && typeof event.data === "object") {
-          if (event.data.senderId === windowClientId) return;
-          if (!isPresentationWindow && event.data.fromPresentation) return;
-          handleInteractiveSyncMessage(event.data);
+          if (event.data.senderId === windowClientId || event.data.originSenderId === windowClientId) return;
+          handleInteractiveSyncMessage(event.data, { fromChannel: true });
         }
       };
     } catch (e) {
@@ -3535,9 +3822,10 @@ function initSlideshowSync() {
         syncPlayerStateToFrame();
       } else if (
         event.data.type === "INTERACTIVE_STATE_UPDATE" ||
+        event.data.type === "VIBE_INTERACTIVE_STATE" ||
         event.data.type === "REQUEST_INTERACTIVE_STATE"
       ) {
-        handleInteractiveSyncMessage(event.data);
+        handleInteractiveSyncMessage(event.data, { fromChannel: false });
       } else {
         handleSlideshowSyncMessage(event);
       }
@@ -3577,6 +3865,7 @@ function broadcastSlideshowMessage(message) {
   if (!message || typeof message !== "object") return;
   if (!message.senderId) message.senderId = windowClientId;
   if (!message.timestamp) message.timestamp = Date.now();
+  if (!message.messageId) message.messageId = `${windowClientId}_${++slideshowMessageSeq}_${message.timestamp}`;
 
   // 1. BroadcastChannel
   if (slideshowChannel) {
@@ -3618,7 +3907,7 @@ function broadcastSlideshowSync(type = "SYNC_STATE", extra = {}) {
   const isVideo = isCurrentSlideVideo();
   const currentSlide = currentDeck.slides?.[currentSlideIndex];
   const embedUrl = currentSlide?.webEmbed?.url;
-  const interactiveState = embedUrl ? activeInteractiveStateByUrl[embedUrl] : null;
+  const interactiveState = embedUrl ? getCachedInteractiveState(embedUrl) : null;
 
   broadcastSlideshowMessage({
     type,
@@ -3640,6 +3929,7 @@ function handleSlideshowSyncMessage(event) {
   const data = event.data;
   if (!data || typeof data !== "object") return;
   if (data.senderId === windowClientId) return; // Prevent echo to self
+  if (markSlideshowMessageSeen(data.messageId)) return; // Dedupe across BroadcastChannel + postMessage + localStorage
 
   if (isPresentationWindow) {
     // Secondary display presentation view
@@ -3649,21 +3939,50 @@ function handleSlideshowSyncMessage(event) {
 
       case "INTERACTIVE_SYNC": {
         if (data.interactiveUrl && data.state) {
-          activeInteractiveStateByUrl[data.interactiveUrl] = data.state;
+          setCachedInteractiveState(data.interactiveUrl, data.state);
         }
         forwardInteractiveStateToFrame(data);
-        if (interactiveSyncChannel) {
+        if (interactiveSyncChannel && data.state) {
           try {
             interactiveSyncChannel.postMessage({
               type: "INTERACTIVE_STATE_UPDATE",
               senderId: windowClientId,
+              originSenderId: data.originSenderId || data.senderId,
               fromPresentation: true,
               interactiveId: data.interactiveId,
-              interactiveUrl: data.interactiveUrl,
+              interactiveUrl: canonicalInteractiveUrl(data.interactiveUrl),
               action: data.action,
               state: data.state,
+              senderInstanceId: data.senderInstanceId,
+              syncEventId: data.syncEventId,
               timestamp: data.timestamp || Date.now()
             });
+          } catch (_) { }
+        }
+        break;
+      }
+
+      case "REQUEST_INTERACTIVE_STATE": {
+        const url = data.interactiveUrl || currentDeck?.slides?.[currentSlideIndex]?.webEmbed?.url;
+        const cached = getCachedInteractiveState(url);
+        if (cached) {
+          broadcastSlideshowMessage({
+            type: "INTERACTIVE_SYNC",
+            deckId: currentDeck?.id,
+            slideIndex: currentSlideIndex,
+            interactiveUrl: canonicalInteractiveUrl(url),
+            interactiveId: data.interactiveId,
+            state: cached,
+            action: "state_reply",
+            timestamp: Date.now()
+          });
+        } else if (webEmbedFrame?.contentWindow) {
+          try {
+            webEmbedFrame.contentWindow.postMessage({
+              type: "REQUEST_INTERACTIVE_STATE",
+              interactiveId: data.interactiveId,
+              interactiveUrl: canonicalInteractiveUrl(url)
+            }, "*");
           } catch (_) { }
         }
         break;
@@ -3706,9 +4025,9 @@ function handleSlideshowSyncMessage(event) {
           renderSlideStage();
 
           if (data.interactiveUrl && data.interactiveState) {
-            activeInteractiveStateByUrl[data.interactiveUrl] = data.interactiveState;
+            setCachedInteractiveState(data.interactiveUrl, data.interactiveState);
             forwardInteractiveStateToFrame({
-              interactiveUrl: data.interactiveUrl,
+              interactiveUrl: canonicalInteractiveUrl(data.interactiveUrl),
               state: data.interactiveState
             });
           }
@@ -3839,7 +4158,9 @@ function handleSlideshowSyncMessage(event) {
 
       case "INTERACTIVE_SYNC": {
         if (data.interactiveUrl && data.state) {
-          activeInteractiveStateByUrl[data.interactiveUrl] = data.state;
+          setCachedInteractiveState(data.interactiveUrl, data.state);
+        }
+        if (data.state || data.domAction) {
           forwardInteractiveStateToFrame(data);
         }
         break;
@@ -3847,18 +4168,26 @@ function handleSlideshowSyncMessage(event) {
 
       case "REQUEST_INTERACTIVE_STATE": {
         const url = data.interactiveUrl || currentDeck?.slides?.[currentSlideIndex]?.webEmbed?.url;
-        const state = url ? activeInteractiveStateByUrl[url] : null;
-        if (state) {
+        const cached = getCachedInteractiveState(url);
+        if (cached) {
           broadcastSlideshowMessage({
             type: "INTERACTIVE_SYNC",
             deckId: currentDeck?.id,
             slideIndex: currentSlideIndex,
-            interactiveUrl: url,
+            interactiveUrl: canonicalInteractiveUrl(url),
             interactiveId: data.interactiveId,
-            state: state,
+            state: cached,
             action: "state_reply",
             timestamp: Date.now()
           });
+        } else if (webEmbedFrame?.contentWindow) {
+          try {
+            webEmbedFrame.contentWindow.postMessage({
+              type: "REQUEST_INTERACTIVE_STATE",
+              interactiveId: data.interactiveId,
+              interactiveUrl: canonicalInteractiveUrl(url)
+            }, "*");
+          } catch (_) { }
         }
         break;
       }

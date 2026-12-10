@@ -594,7 +594,6 @@
       };
 
       function broadcastState(action = "update") {
-        if (IS_PRESENTATION) return;
         try {
           window.parent?.postMessage({
             type: "INTERACTIVE_STATE_UPDATE",
@@ -615,6 +614,10 @@
       window.addEventListener("message", (event) => {
         const data = event.data;
         if (!data || typeof data !== "object") return;
+        if (data.type === "REQUEST_INTERACTIVE_STATE") {
+          broadcastState("state_reply");
+          return;
+        }
         if (data.type === "APPLY_INTERACTIVE_STATE" && data.state) {
           if (data.state.activeTab) state.activeTab = data.state.activeTab;
           if (Number.isInteger(data.state.draftIdx)) state.draftIdx = data.state.draftIdx;

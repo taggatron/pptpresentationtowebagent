@@ -688,5 +688,203 @@ test("Multi-display presentation launch uses popup=yes and fullscreen=1 flag", a
   );
 });
 
+test("Two-way interactive sync relays Screen 2 Radioactivity Lab updates back to Screen 1 with canonical URL matching and messageId dedupe", async () => {
+  const source = await fs.readFile(APP_PATH, "utf-8");
+  const radioactivityUrl = "https://codexvirtualchemlab-ng72.vercel.app/radioactivity?focus=1";
+  const deckWithRadioactivity = {
+    id: "lesson_11_isotopes",
+    slides: [
+      {
+        number: 33,
+        title: "Radioactivity Virtual Lab",
+        interactiveType: "web_embed",
+        webEmbed: {
+          url: radioactivityUrl,
+          title: "Radioactivity Lab"
+        }
+      }
+    ]
+  };
+
+  // Screen 2 (presentation window)
+  const envPres = createMockEnvironment({ isPresentation: true });
+  const ctxPres = vm.createContext({
+    console,
+    window: envPres.windowMock,
+    document: envPres.documentMock,
+    BroadcastChannel: envPres.MockBroadcastChannel,
+    localStorage: envPres.windowMock.localStorage,
+    URL,
+    URLSearchParams: globalThis.URLSearchParams,
+    setTimeout: () => 0,
+    clearTimeout: () => {},
+    setInterval: () => 0,
+    clearInterval: () => {}
+  });
+  vm.runInContext(
+    `${source}\n;globalThis.__hooks = {
+      handleInteractiveSyncMessage,
+      canonicalInteractiveUrl,
+      initSlideshowSync,
+      setDeck: (d) => { currentDeck = d; },
+      setSlide: (idx) => { currentSlideIndex = idx; },
+      getActiveInteractiveState: () => activeInteractiveStateByUrl
+    };`,
+    ctxPres,
+    { filename: APP_PATH }
+  );
+  ctxPres.__hooks.initSlideshowSync();
+  ctxPres.__hooks.setDeck(deckWithRadioactivity);
+  ctxPres.__hooks.setSlide(0);
+
+  // Screen 2 canonical URL must strip presentation=1 while preserving focus=1
+  assert.equal(
+    ctxPres.__hooks.canonicalInteractiveUrl(`${radioactivityUrl}&presentation=1`),
+    radioactivityUrl
+  );
+
+  // Simulate user clicking ABSORBER inside Screen 2's Radioactivity Lab iframe
+  ctxPres.__hooks.handleInteractiveSyncMessage({
+    type: "INTERACTIVE_STATE_UPDATE",
+    interactiveId: "codex-radioactivity-lab",
+    interactiveUrl: `${radioactivityUrl}&presentation=1`,
+    action: "button:ABSORBER",
+    senderInstanceId: "rad_screen2",
+    syncEventId: "rad_screen2_1",
+    state: {
+      practical: "nuclear",
+      nuclearSource: 2,
+      nuclearAbsorber: 2,
+      nuclearStage: 3
+    }
+  });
+
+  const outboundFromScreen2 = envPres.broadcastMessages.find((m) => m.type === "INTERACTIVE_SYNC");
+  assert.ok(outboundFromScreen2, "Presentation window must broadcast INTERACTIVE_SYNC back to Screen 1");
+  assert.equal(outboundFromScreen2.interactiveUrl, radioactivityUrl);
+  assert.equal(outboundFromScreen2.syncEventId, "rad_screen2_1");
+  assert.ok(outboundFromScreen2.messageId, "Broadcast message must carry a unique messageId");
+
+  // Screen 1 (MacBook presenter window)
+  const envMain = createMockEnvironment({ isPresentation: false });
+  const ctxMain = vm.createContext({
+    console,
+    window: envMain.windowMock,
+    document: envMain.documentMock,
+    BroadcastChannel: envMain.MockBroadcastChannel,
+    localStorage: envMain.windowMock.localStorage,
+    URL,
+    URLSearchParams: globalThis.URLSearchParams,
+    setTimeout: () => 0,
+    clearTimeout: () => {},
+    setInterval: () => 0,
+    clearInterval: () => {}
+  });
+  vm.runInContext(
+    `${source}\n;globalThis.__hooks = {
+      handleSlideshowSyncMessage,
+      initSlideshowSync,
+      setDeck: (d) => { currentDeck = d; },
+      setSlide: (idx) => { currentSlideIndex = idx; },
+      getFrame: () => webEmbedFrame,
+      getActiveInteractiveState: () => activeInteractiveStateByUrl
+    };`,
+    ctxMain,
+    { filename: APP_PATH }
+  );
+  ctxMain.__hooks.initSlideshowSync();
+  ctxMain.__hooks.setDeck(deckWithRadioactivity);
+  ctxMain.__hooks.setSlide(0);
+
+  // Deliver the exact same message twice (simulating BroadcastChannel + postMessage/localStorage)
+  ctxMain.__hooks.handleSlideshowSyncMessage({ data: outboundFromScreen2 });
+  ctxMain.__hooks.handleSlideshowSyncMessage({ data: outboundFromScreen2 });
+
+  const mainFrame = ctxMain.__hooks.getFrame();
+  const forwarded = mainFrame.postedFrameMessages.filter((m) => m.type === "APPLY_INTERACTIVE_STATE");
+  assert.equal(forwarded.length, 1, "Duplicate messageId deliveries must be deduplicated to a single APPLY_INTERACTIVE_STATE");
+  assert.equal(forwarded[0].state.nuclearAbsorber, 2);
+  assert.equal(forwarded[0].syncEventId, "rad_screen2_1");
+  assert.equal(ctxMain.__hooks.getActiveInteractiveState()[radioactivityUrl].nuclearAbsorber, 2);
+});
+
+test("Two-way universal DOM action relay executes click once on the opposite screen", async () => {
+  const source = await fs.readFile(APP_PATH, "utf-8");
+  const envMain = createMockEnvironment({ isPresentation: false });
+  const ctxMain = vm.createContext({
+    console,
+    window: envMain.windowMock,
+    document: envMain.documentMock,
+    BroadcastChannel: envMain.MockBroadcastChannel,
+    localStorage: envMain.windowMock.localStorage,
+    URL,
+    URLSearchParams: globalThis.URLSearchParams,
+    setTimeout: (fn) => { fn(); return 0; },
+    clearTimeout: () => {},
+    setInterval: () => 0,
+    clearInterval: () => {}
+  });
+  vm.runInContext(
+    `${source}\n;globalThis.__hooks = {
+      handleSlideshowSyncMessage,
+      initSlideshowSync,
+      setDeck: (d) => { currentDeck = d; },
+      setSlide: (idx) => { currentSlideIndex = idx; },
+      getFrame: () => webEmbedFrame
+    };`,
+    ctxMain,
+    { filename: APP_PATH }
+  );
+  ctxMain.__hooks.initSlideshowSync();
+  ctxMain.__hooks.setDeck({
+    id: "physics_deck",
+    slides: [
+      {
+        number: 1,
+        title: "Circuit Builder",
+        interactiveType: "web_embed",
+        webEmbed: { url: "/interactives/physics/circuit_builder.html" }
+      }
+    ]
+  });
+  ctxMain.__hooks.setSlide(0);
+
+  let clickCount = 0;
+  const mockButton = {
+    id: "toggleSwitchBtn",
+    tagName: "BUTTON",
+    click: () => { clickCount++; }
+  };
+  const frame = ctxMain.__hooks.getFrame();
+  frame.contentDocument = {
+    getElementById: (id) => (id === "toggleSwitchBtn" ? mockButton : null),
+    querySelector: () => null,
+    querySelectorAll: () => [mockButton]
+  };
+
+  const domSyncMsg = {
+    type: "INTERACTIVE_SYNC",
+    senderId: "screen2_presentation",
+    messageId: "screen2_presentation_1_12345",
+    interactiveUrl: "/interactives/physics/circuit_builder.html",
+    interactiveId: "dom:/interactives/physics/circuit_builder.html",
+    action: "dom_click",
+    domAction: {
+      kind: "click",
+      id: "toggleSwitchBtn",
+      tag: "button",
+      selector: "#toggleSwitchBtn",
+      indexAmongTag: 0,
+      text: "Toggle Switch"
+    }
+  };
+
+  ctxMain.__hooks.handleSlideshowSyncMessage({ data: domSyncMsg });
+  ctxMain.__hooks.handleSlideshowSyncMessage({ data: domSyncMsg });
+
+  assert.equal(clickCount, 1, "Remote DOM click must trigger target button exactly once even across redundant transport channels");
+});
+
+
 
 

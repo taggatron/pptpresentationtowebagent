@@ -1023,6 +1023,10 @@
       window.addEventListener("message", (event) => {
         const data = event.data;
         if (!data || typeof data !== "object") return;
+        if (data.type === "REQUEST_INTERACTIVE_STATE") {
+          broadcastState("state_reply");
+          return;
+        }
         if (data.type === "APPLY_INTERACTIVE_STATE" && data.state) {
           stopAutoPlay();
           if (typeof data.state.rxnKey === "string" && REACTIONS[data.state.rxnKey]) {

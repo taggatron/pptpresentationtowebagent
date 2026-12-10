@@ -406,7 +406,9 @@
 
   <script>
     const VIDEO_ID = "3wxWNAM8Cso";
+    const INTERACTIVE_ID = "nuclear-bomb-youtube-embed";
     const INTERACTIVE_URL = "/interactives/physics/nuclear_bomb_youtube_embed.html";
+    let lastAppliedPlayToken = 0;
 
     const videoStage = document.getElementById("videoStage");
     const ytIframe = document.getElementById("ytIframe");
@@ -419,6 +421,14 @@
     const stageRestoreBtn = document.getElementById("stageRestoreBtn");
 
     let isExpanded = false;
+    let isApplyingRemoteState = false;
+    let lastStartAt = 0;
+    let lastPlayToken = 0;
+    let lastPlaybackCmdToken = 0;
+    let lastPlayerState = -1; // 1 = playing, 2 = paused
+    let lastCurrentTime = 0;
+    let suppressYtEventsUntil = 0;
+    let wasNativeFullscreen = false;
 
     function buildEmbedUrl({ start = 0, autoplay = false } = {}) {
       const params = new URLSearchParams({
@@ -432,8 +442,43 @@
       return `https://www.youtube.com/embed/${VIDEO_ID}?${params.toString()}`;
     }
 
+    function sendYtCommand(func, args = "") {
+      try {
+        ytIframe.contentWindow?.postMessage(
+          JSON.stringify({ event: "command", func, args }),
+          "*"
+        );
+      } catch (_) {}
+    }
+
+    function registerYtListening() {
+      try {
+        ytIframe.contentWindow?.postMessage(
+          JSON.stringify({ event: "listening", id: 1, channel: "widget" }),
+          "*"
+        );
+      } catch (_) {}
+    }
+
+    ytIframe.addEventListener("load", () => {
+      registerYtListening();
+      setTimeout(registerYtListening, 400);
+      setTimeout(registerYtListening, 1200);
+    });
+
     function isNativeFullscreen() {
       return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    }
+
+    function currentSyncState(extra = {}) {
+      return {
+        expanded: isExpanded || isNativeFullscreen(),
+        startAt: lastStartAt,
+        playToken: lastPlayToken,
+        playbackState: lastPlayerState === 1 ? "playing" : lastPlayerState === 2 ? "paused" : null,
+        currentTime: lastCurrentTime,
+        ...extra
+      };
     }
 
     function updateFsLabels() {
@@ -452,8 +497,8 @@
       isExpanded = Boolean(next);
       videoStage.classList.toggle("is-expanded", isExpanded);
       updateFsLabels();
-      if (broadcast) {
-        broadcastState({ expanded: isExpanded });
+      if (broadcast && !isApplyingRemoteState) {
+        broadcastState(currentSyncState({ expanded: isExpanded }), isExpanded ? "expand_slide" : "restore_slide");
       }
     }
 
@@ -471,6 +516,8 @@
           videoStage.msRequestFullscreen;
         if (req) {
           await req.call(videoStage);
+          // Also expand the video to fill the entire opposite screen (which is already fullscreen on Screen 2)
+          broadcastState(currentSyncState({ expanded: true }), "fullscreen_enter");
         } else {
           setExpanded(true);
         }
@@ -481,28 +528,33 @@
     }
 
     function loadAt(seconds, broadcast = true) {
+      lastStartAt = seconds;
+      suppressYtEventsUntil = Date.now() + 1800;
       ytIframe.src = buildEmbedUrl({ start: seconds, autoplay: true });
-      if (broadcast) {
-        broadcastState({ expanded: isExpanded, startAt: seconds, playToken: Date.now() });
+      if (broadcast && !isApplyingRemoteState) {
+        const token = Date.now();
+        lastPlayToken = token;
+        lastAppliedPlayToken = token;
+        broadcastState(currentSyncState({ startAt: seconds, playToken: token }), seconds > 0 ? "play_from_210" : "play_from_start");
       }
     }
 
     function pauseVideo() {
-      try {
-        ytIframe.contentWindow?.postMessage(
-          JSON.stringify({ event: "command", func: "pauseVideo", args: "" }),
-          "*"
-        );
-      } catch (_) {}
+      suppressYtEventsUntil = Date.now() + 800;
+      sendYtCommand("pauseVideo");
     }
 
-    function broadcastState(state) {
+    function broadcastState(state, action = "update") {
+      if (isApplyingRemoteState) return;
       try {
         window.parent?.postMessage(
           {
-            type: "VIBE_INTERACTIVE_STATE",
+            type: "INTERACTIVE_STATE_UPDATE",
+            interactiveId: INTERACTIVE_ID,
             interactiveUrl: INTERACTIVE_URL,
-            state
+            action,
+            state,
+            timestamp: Date.now()
           },
           "*"
         );
@@ -534,8 +586,17 @@
     playFrom210Btn.addEventListener("click", () => loadAt(130));
     playFromStartBtn.addEventListener("click", () => loadAt(0));
 
-    document.addEventListener("fullscreenchange", updateFsLabels);
-    document.addEventListener("webkitfullscreenchange", updateFsLabels);
+    function handleNativeFullscreenChange() {
+      const fs = isNativeFullscreen();
+      updateFsLabels();
+      if (wasNativeFullscreen && !fs && !isExpanded) {
+        broadcastState(currentSyncState({ expanded: false }), "fullscreen_exit");
+      }
+      wasNativeFullscreen = fs;
+    }
+
+    document.addEventListener("fullscreenchange", handleNativeFullscreenChange);
+    document.addEventListener("webkitfullscreenchange", handleNativeFullscreenChange);
 
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && isExpanded && !isNativeFullscreen()) {
@@ -546,19 +607,87 @@
     window.addEventListener("message", (event) => {
       const data = event.data;
       if (!data) return;
+
+      // YouTube IFrame API events (sync native Play / Pause clicks inside the YouTube player!)
+      if (typeof data === "string" && event.origin && event.origin.includes("youtube")) {
+        try {
+          const parsed = JSON.parse(data);
+          if (parsed?.event === "infoDelivery" && parsed.info) {
+            if (typeof parsed.info.currentTime === "number") {
+              lastCurrentTime = parsed.info.currentTime;
+            }
+            if (typeof parsed.info.playerState === "number") {
+              const ps = parsed.info.playerState;
+              if ((ps === 1 || ps === 2) && ps !== lastPlayerState) {
+                lastPlayerState = ps;
+                if (Date.now() > suppressYtEventsUntil && !isApplyingRemoteState) {
+                  const cmdToken = Date.now();
+                  lastPlaybackCmdToken = cmdToken;
+                  broadcastState(
+                    currentSyncState({
+                      playbackState: ps === 1 ? "playing" : "paused",
+                      playbackCmdToken: cmdToken,
+                      currentTime: lastCurrentTime
+                    }),
+                    ps === 1 ? "yt_play" : "yt_pause"
+                  );
+                }
+              }
+            }
+          }
+        } catch (_) {}
+        return;
+      }
+
+      if (typeof data !== "object") return;
       if (data.type === "SLIDE_CHANGED" || data.action === "pause") {
         pauseVideo();
         return;
       }
-      if (data.type === "VIBE_INTERACTIVE_SYNC" && data.state) {
-        if (typeof data.state.expanded === "boolean") {
-          setExpanded(data.state.expanded, false);
-        }
-        if (typeof data.state.startAt === "number" && data.state.playToken) {
-          loadAt(data.state.startAt, false);
+      if (data.type === "REQUEST_INTERACTIVE_STATE") {
+        broadcastState(currentSyncState(), "state_reply");
+        return;
+      }
+      if ((data.type === "APPLY_INTERACTIVE_STATE" || data.type === "VIBE_INTERACTIVE_SYNC") && data.state) {
+        isApplyingRemoteState = true;
+        try {
+          if (typeof data.state.expanded === "boolean") {
+            setExpanded(data.state.expanded, false);
+          }
+          if (typeof data.state.startAt === "number" && data.state.playToken && data.state.playToken !== lastAppliedPlayToken) {
+            lastAppliedPlayToken = data.state.playToken;
+            lastPlayToken = data.state.playToken;
+            loadAt(data.state.startAt, false);
+          } else if (data.state.playbackCmdToken && data.state.playbackCmdToken !== lastPlaybackCmdToken) {
+            lastPlaybackCmdToken = data.state.playbackCmdToken;
+            suppressYtEventsUntil = Date.now() + 1200;
+            if (typeof data.state.currentTime === "number" && Math.abs(data.state.currentTime - lastCurrentTime) > 1.5) {
+              sendYtCommand("seekTo", [data.state.currentTime, true]);
+            }
+            if (data.state.playbackState === "playing") {
+              lastPlayerState = 1;
+              sendYtCommand("playVideo");
+            } else if (data.state.playbackState === "paused") {
+              lastPlayerState = 2;
+              sendYtCommand("pauseVideo");
+            }
+          }
+        } finally {
+          isApplyingRemoteState = false;
         }
       }
     });
+
+    try {
+      window.parent?.postMessage(
+        {
+          type: "REQUEST_INTERACTIVE_STATE",
+          interactiveId: INTERACTIVE_ID,
+          interactiveUrl: INTERACTIVE_URL
+        },
+        "*"
+      );
+    } catch (_) {}
 
     updateFsLabels();
   </script>
