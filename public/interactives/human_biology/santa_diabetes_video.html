@@ -750,6 +750,26 @@
       } else if (e.key === " " && document.activeElement !== video) {
         e.preventDefault();
         togglePlayPause();
+      } else if (
+        (e.key === "ArrowRight" || e.key === "PageDown") &&
+        !isExpanded &&
+        !isNativeFullscreen()
+      ) {
+        e.preventDefault();
+        video.pause();
+        try {
+          window.parent?.postMessage({ type: "NEXT_SLIDE" }, "*");
+        } catch (_) {}
+      } else if (
+        (e.key === "ArrowLeft" || e.key === "PageUp") &&
+        !isExpanded &&
+        !isNativeFullscreen()
+      ) {
+        e.preventDefault();
+        video.pause();
+        try {
+          window.parent?.postMessage({ type: "PREV_SLIDE" }, "*");
+        } catch (_) {}
       }
     });
 
