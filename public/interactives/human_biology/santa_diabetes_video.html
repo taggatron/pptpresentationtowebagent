@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Does Santa Have Diabetes? — Case Introduction Video (F173)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --pine-deep: #173E34;
+      --pine-darker: #102B24;
+      --pine-card: #214C40;
+      --pine-border: rgba(214, 227, 218, 0.22);
+      --crimson: #A82B3C;
+      --crimson-bright: #C6384B;
+      --gold: #E5C88D;
+      --gold-soft: rgba(229, 200, 141, 0.16);
+      --mint-soft: #E2EFE6;
+      --ivory: #F7F8F4;
+      --text-light: #F6FAFA;
+      --text-muted: #C7D9D0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 80% 18%, rgba(229, 200, 141, 0.10) 0%, rgba(229, 200, 141, 0) 42%),
+        radial-gradient(circle at 18% 85%, rgba(168, 43, 60, 0.14) 0%, rgba(168, 43, 60, 0) 48%),
+        linear-gradient(135deg, #173E34 0%, #13342B 58%, #0E261F 100%);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text-light);
+      user-select: none;
+    }
+
+    /* Signature vertical crimson stripe matching Slide 1 Cover */
+    .crimson-edge {
+      position: fixed;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 10px;
+      background: linear-gradient(180deg, #BA3345 0%, #A82B3C 100%);
+      z-index: 10;
+    }
+
+    /* Signature split top hairline accent */
+    .top-accent {
+      position: fixed;
+      top: 0;
+      left: 10px;
+      right: 0;
+      height: 5px;
+      display: flex;
+      z-index: 10;
+    }
+    .top-accent .bar-pine {
+      flex: 9;
+      background: #286247;
+    }
+    .top-accent .bar-crimson {
+      flex: 1;
+      background: #A82B3C;
+    }
+
+    /* Signature 3-berry holly cluster motif top-right */
+    .holly-cluster {
+      position: fixed;
+      top: 18px;
+      right: 26px;
+      width: 34px;
+      height: 30px;
+      z-index: 10;
+      pointer-events: none;
+      opacity: 0.92;
+    }
+
+    .slide-shell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      padding: 20px 38px 16px 46px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* Header */
+    .header-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      padding-right: 44px;
+      flex-shrink: 0;
+    }
+
+    .title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .kicker-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .kicker {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+
+    .pill-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      background: rgba(168, 43, 60, 0.28);
+      border: 1px solid rgba(229, 130, 143, 0.42);
+      color: #FFE4E8;
+    }
+
+    h1 {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: clamp(22px, 2.55vw, 34px);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.12;
+      color: #FFFFFF;
+    }
+
+    .subtitle {
+      font-size: clamp(12.5px, 1.25vw, 15px);
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+
+    /* Main video stage */
+    .stage-wrap {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .video-stage {
+      position: relative;
+      height: 100%;
+      max-height: 100%;
+      aspect-ratio: 16 / 9;
+      max-width: 100%;
+      border-radius: 18px;
+      overflow: hidden;
+      background: #080E0C;
+      border: 2px solid rgba(229, 200, 141, 0.36);
+      box-shadow:
+        0 24px 54px rgba(0, 0, 0, 0.55),
+        0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+      transition: border-radius 0.2s ease;
+    }
+
+    .video-stage.is-expanded {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      max-width: 100vw;
+      max-height: 100vh;
+      aspect-ratio: auto;
+      border-radius: 0;
+      border: 0;
+      z-index: 1000;
+      background: #000000;
+    }
+
+    .video-stage video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      background: #000000;
+      cursor: pointer;
+    }
+
+    /* Centre hero play button overlay (hides while playing) */
+    .play-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: linear-gradient(180deg, rgba(16, 43, 36, 0.14) 0%, rgba(8, 18, 15, 0.42) 100%);
+      cursor: pointer;
+      transition: opacity 0.22s ease, visibility 0.22s ease;
+      z-index: 3;
+    }
+
+    .video-stage.is-playing .play-overlay {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .big-play-btn {
+      width: 82px;
+      height: 82px;
+      border-radius: 999px;
+      border: 2.5px solid rgba(229, 200, 141, 0.9);
+      background: rgba(168, 43, 60, 0.92);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow:
+        0 14px 36px rgba(0, 0, 0, 0.55),
+        0 0 0 8px rgba(168, 43, 60, 0.24);
+      transition: transform 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .play-overlay:hover .big-play-btn {
+      transform: scale(1.07);
+      background: var(--crimson-bright);
+      box-shadow:
+        0 18px 42px rgba(0, 0, 0, 0.65),
+        0 0 0 12px rgba(229, 200, 141, 0.24);
+    }
+
+    .big-play-btn svg {
+      width: 34px;
+      height: 34px;
+      margin-left: 4px;
+      fill: currentColor;
+    }
+
+    .play-caption {
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(16, 43, 36, 0.88);
+      border: 1px solid rgba(229, 200, 141, 0.42);
+      color: var(--gold);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      backdrop-filter: blur(6px);
+    }
+
+    /* Floating controls when expanded or native fullscreen */
+    .stage-overlay-bar {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      z-index: 8;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .video-stage:hover .stage-overlay-bar,
+    .video-stage.is-expanded .stage-overlay-bar {
+      opacity: 1;
+    }
+
+    .stage-pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(229, 200, 141, 0.45);
+      background: rgba(16, 43, 36, 0.86);
+      color: #FFFFFF;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+
+    .stage-pill-btn:hover {
+      background: rgba(40, 98, 71, 0.96);
+      transform: translateY(-1px);
+    }
+
+    .stage-restore-btn {
+      display: none;
+    }
+
+    .video-stage.is-expanded .stage-restore-btn {
+      display: inline-flex;
+    }
+
+    /* Bottom classroom controls + observation prompt strip */
+    .bottom-dock {
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .controls-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 14px;
+      border-radius: 12px;
+      background: rgba(33, 76, 64, 0.72);
+      border: 1px solid var(--pine-border);
+      backdrop-filter: blur(8px);
+      flex-wrap: wrap;
+    }
+
+    .btn-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ctrl-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 8px;
+      border: 1px solid rgba(214, 227, 218, 0.25);
+      background: rgba(16, 43, 36, 0.82);
+      color: #F6FAFA;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .ctrl-btn:hover {
+      background: #286247;
+      border-color: rgba(229, 200, 141, 0.55);
+      transform: translateY(-1px);
+    }
+
+    .ctrl-btn.primary {
+      background: var(--crimson);
+      border-color: rgba(255, 220, 224, 0.35);
+      color: #FFFFFF;
+    }
+
+    .ctrl-btn.primary:hover {
+      background: var(--crimson-bright);
+    }
+
+    .time-readout {
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--gold);
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: rgba(16, 43, 36, 0.7);
+      border: 1px solid rgba(229, 200, 141, 0.25);
+    }
+
+    .obs-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 8px 16px;
+      border-radius: 10px;
+      background: rgba(226, 239, 230, 0.94);
+      color: #20382F;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .obs-banner .obs-lead {
+      color: #A82B3C;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-size: 11px;
+      font-weight: 800;
+      margin-right: 8px;
+    }
+
+    .footer-meta {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: #286247;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 820px) {
+      .slide-shell {
+        padding: 14px 18px 12px 24px;
+      }
+      .obs-banner {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="crimson-edge" aria-hidden="true"></div>
+  <div class="top-accent" aria-hidden="true">
+    <div class="bar-pine"></div>
+    <div class="bar-crimson"></div>
+  </div>
+
+  <!-- Minimalist 3-berry crimson holly cluster matching original slide styling -->
+  <svg class="holly-cluster" viewBox="0 0 36 32" aria-hidden="true">
+    <circle cx="11" cy="10" r="6" fill="#A82B3C"/>
+    <circle cx="25" cy="10" r="6" fill="#A82B3C"/>
+    <circle cx="18" cy="21" r="6" fill="#BA3345"/>
+    <circle cx="9.2" cy="8.2" r="1.5" fill="rgba(255,255,255,0.35)"/>
+    <circle cx="23.2" cy="8.2" r="1.5" fill="rgba(255,255,255,0.35)"/>
+    <circle cx="16.2" cy="19.2" r="1.5" fill="rgba(255,255,255,0.35)"/>
+  </svg>
+
+  <div class="slide-shell">
+    <header class="header-row">
+      <div class="title-group">
+        <div class="kicker-row">
+          <span class="kicker">01 / CASE INTRODUCTION · NORTH POLE CLINIC</span>
+          <span class="pill-badge">▶ Embedded Case Video · 0:12</span>
+        </div>
+        <h1>The Morning After Christmas Eve…</h1>
+        <p class="subtitle">Watch closely: what symptoms and lifestyle clues do we observe before reaching any clinical conclusion?</p>
+      </div>
+    </header>
+
+    <main class="stage-wrap">
+      <div class="video-stage" id="videoStage">
+        <video
+          id="santaVideo"
+          src="/interactives/human_biology/santa_diabetes_intro.mp4"
+          poster="/interactives/human_biology/santa_diabetes_poster.png"
+          preload="metadata"
+          playsinline
+          controls
+        ></video>
+
+        <div class="play-overlay" id="playOverlay" role="button" tabindex="0" aria-label="Play Santa case video">
+          <div class="big-play-btn" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          </div>
+          <span class="play-caption">Click to Play North Pole Case Clip (0:12)</span>
+        </div>
+
+        <div class="stage-overlay-bar">
+          <button class="stage-pill-btn stage-restore-btn" id="stageRestoreBtn" type="button">
+            <span>⤡</span><span>Restore Slide</span>
+          </button>
+          <button class="stage-pill-btn" id="stageFsBtn" type="button">
+            <span>⛶</span><span id="stageFsLabel">Full Screen</span>
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <footer class="bottom-dock">
+      <div class="controls-bar">
+        <div class="btn-group">
+          <button class="ctrl-btn primary" id="playPauseBtn" type="button">▶ Play Video</button>
+          <button class="ctrl-btn" id="restartBtn" type="button">↺ Restart (0:00)</button>
+          <button class="ctrl-btn" id="muteBtn" type="button">🔊 Sound On</button>
+          <span class="time-readout" id="timeReadout">0:00 / 0:12</span>
+        </div>
+        <div class="btn-group">
+          <button class="ctrl-btn" id="expandBtn" type="button">⤢ Expand to Fill Slide</button>
+          <button class="ctrl-btn" id="fullscreenBtn" type="button">⛶ Full Screen</button>
+        </div>
+      </div>
+
+      <div class="obs-banner">
+        <div>
+          <span class="obs-lead">Clinical Prompt</span>
+          <span>Watch Santa’s symptoms &amp; festive intake — do symptoms alone prove diabetes, or do we need laboratory evidence?</span>
+        </div>
+        <span class="footer-meta">F173 • BIOMEDICAL TECHNIQUES / CHRISTMAS CASE</span>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const INTERACTIVE_ID = "santa_diabetes_video";
+    const INTERACTIVE_URL = "/interactives/human_biology/santa_diabetes_video.html";
+
+    const videoStage = document.getElementById("videoStage");
+    const video = document.getElementById("santaVideo");
+    const playOverlay = document.getElementById("playOverlay");
+    const playPauseBtn = document.getElementById("playPauseBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const muteBtn = document.getElementById("muteBtn");
+    const expandBtn = document.getElementById("expandBtn");
+    const fullscreenBtn = document.getElementById("fullscreenBtn");
+    const stageFsBtn = document.getElementById("stageFsBtn");
+    const stageFsLabel = document.getElementById("stageFsLabel");
+    const stageRestoreBtn = document.getElementById("stageRestoreBtn");
+    const timeReadout = document.getElementById("timeReadout");
+
+    let isExpanded = false;
+    let isApplyingRemoteState = false;
+    let lastCommandToken = 0;
+    let suppressEventsUntil = 0;
+    let wasNativeFullscreen = false;
+
+    function formatTime(secs) {
+      const s = Math.max(0, Math.floor(Number.isFinite(secs) ? secs : 0));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${m}:${String(r).padStart(2, "0")}`;
+    }
+
+    function updateUi() {
+      const playing = !video.paused && !video.ended;
+      videoStage.classList.toggle("is-playing", playing);
+      playPauseBtn.textContent = playing ? "⏸ Pause Video" : "▶ Play Video";
+      muteBtn.textContent = video.muted ? "🔇 Muted" : "🔊 Sound On";
+      const dur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 12;
+      timeReadout.textContent = `${formatTime(video.currentTime)} / ${formatTime(dur)}`;
+
+      const fs = isNativeFullscreen();
+      if (stageFsLabel) stageFsLabel.textContent = fs ? "Exit Full Screen" : "Full Screen";
+      expandBtn.textContent = isExpanded ? "⤡ Restore Slide Layout" : "⤢ Expand to Fill Slide";
+    }
+
+    function isNativeFullscreen() {
+      return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    }
+
+    function currentSyncState(extra = {}) {
+      return {
+        expanded: isExpanded || isNativeFullscreen(),
+        playbackState: !video.paused && !video.ended ? "playing" : "paused",
+        currentTime: Number(video.currentTime || 0),
+        muted: Boolean(video.muted),
+        ...extra
+      };
+    }
+
+    function broadcastState(state, action = "update") {
+      if (isApplyingRemoteState) return;
+      try {
+        window.parent?.postMessage(
+          {
+            type: "INTERACTIVE_STATE_UPDATE",
+            interactiveId: INTERACTIVE_ID,
+            interactiveUrl: INTERACTIVE_URL,
+            action,
+            state,
+            timestamp: Date.now()
+          },
+          "*"
+        );
+      } catch (_) {}
+    }
+
+    function setExpanded(next, broadcast = true) {
+      isExpanded = Boolean(next);
+      videoStage.classList.toggle("is-expanded", isExpanded);
+      updateUi();
+      if (broadcast && !isApplyingRemoteState) {
+        broadcastState(
+          currentSyncState({ expanded: isExpanded }),
+          isExpanded ? "expand_slide" : "restore_slide"
+        );
+      }
+    }
+
+    async function safePlay() {
+      try {
+        await video.play();
+      } catch (_) {
+        // Autoplay policy fallback on secondary projection window: mute and play
+        try {
+          video.muted = true;
+          await video.play();
+          updateUi();
+        } catch (_) {}
+      }
+    }
+
+    async function togglePlayPause() {
+      if (video.paused || video.ended) {
+        if (video.ended) video.currentTime = 0;
+        await safePlay();
+      } else {
+        video.pause();
+      }
+    }
+
+    async function restartVideo(broadcast = true) {
+      suppressEventsUntil = Date.now() + 700;
+      video.currentTime = 0;
+      await safePlay();
+      updateUi();
+      if (broadcast && !isApplyingRemoteState) {
+        const token = Date.now();
+        lastCommandToken = token;
+        broadcastState(
+          currentSyncState({ playbackState: "playing", currentTime: 0, commandToken: token }),
+          "restart"
+        );
+      }
+    }
+
+    async function toggleNativeFullscreen() {
+      try {
+        if (isNativeFullscreen()) {
+          if (document.exitFullscreen) await document.exitFullscreen();
+          else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+          return;
+        }
+        const req =
+          videoStage.requestFullscreen ||
+          videoStage.webkitRequestFullscreen ||
+          videoStage.mozRequestFullScreen ||
+          videoStage.msRequestFullscreen;
+        if (req) {
+          await req.call(videoStage);
+          broadcastState(currentSyncState({ expanded: true }), "fullscreen_enter");
+        } else {
+          setExpanded(true);
+        }
+      } catch (_) {
+        setExpanded(true);
+      }
+    }
+
+    // Event bindings
+    playOverlay.addEventListener("click", () => togglePlayPause());
+    playOverlay.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        togglePlayPause();
+      }
+    });
+
+    playPauseBtn.addEventListener("click", () => togglePlayPause());
+    restartBtn.addEventListener("click", () => restartVideo(true));
+    muteBtn.addEventListener("click", () => {
+      video.muted = !video.muted;
+      updateUi();
+      broadcastState(currentSyncState(), "toggle_mute");
+    });
+
+    expandBtn.addEventListener("click", () => setExpanded(!isExpanded));
+    fullscreenBtn.addEventListener("click", () => toggleNativeFullscreen());
+    stageFsBtn.addEventListener("click", () => toggleNativeFullscreen());
+    stageRestoreBtn.addEventListener("click", async () => {
+      if (isNativeFullscreen()) {
+        try {
+          if (document.exitFullscreen) await document.exitFullscreen();
+          else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        } catch (_) {}
+      }
+      setExpanded(false);
+    });
+
+    video.addEventListener("play", () => {
+      updateUi();
+      if (Date.now() > suppressEventsUntil && !isApplyingRemoteState) {
+        const token = Date.now();
+        lastCommandToken = token;
+        broadcastState(
+          currentSyncState({ playbackState: "playing", commandToken: token }),
+          "video_play"
+        );
+      }
+    });
+
+    video.addEventListener("pause", () => {
+      updateUi();
+      if (Date.now() > suppressEventsUntil && !isApplyingRemoteState) {
+        const token = Date.now();
+        lastCommandToken = token;
+        broadcastState(
+          currentSyncState({ playbackState: "paused", commandToken: token }),
+          "video_pause"
+        );
+      }
+    });
+
+    video.addEventListener("seeked", () => {
+      updateUi();
+      if (Date.now() > suppressEventsUntil && !isApplyingRemoteState) {
+        const token = Date.now();
+        lastCommandToken = token;
+        broadcastState(currentSyncState({ commandToken: token }), "video_seek");
+      }
+    });
+
+    video.addEventListener("ended", () => {
+      updateUi();
+    });
+
+    video.addEventListener("timeupdate", updateUi);
+    video.addEventListener("loadedmetadata", updateUi);
+
+    function handleFullscreenChange() {
+      const fs = isNativeFullscreen();
+      updateUi();
+      if (wasNativeFullscreen && !fs && !isExpanded) {
+        broadcastState(currentSyncState({ expanded: false }), "fullscreen_exit");
+      }
+      wasNativeFullscreen = fs;
+    }
+
+    document.addEventListener("fullscreenchange", handleFullscreenChange);
+    document.addEventListener("webkitfullscreenchange", handleFullscreenChange);
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && isExpanded && !isNativeFullscreen()) {
+        setExpanded(false);
+      } else if (e.key === " " && document.activeElement !== video) {
+        e.preventDefault();
+        togglePlayPause();
+      }
+    });
+
+    // Dual-screen & host slide controller messages
+    window.addEventListener("message", async (event) => {
+      const data = event.data;
+      if (!data || typeof data !== "object") return;
+
+      if (data.type === "SLIDE_CHANGED" || data.action === "pause") {
+        suppressEventsUntil = Date.now() + 700;
+        video.pause();
+        updateUi();
+        return;
+      }
+
+      if (data.type === "REQUEST_INTERACTIVE_STATE") {
+        broadcastState(currentSyncState(), "state_reply");
+        return;
+      }
+
+      if ((data.type === "APPLY_INTERACTIVE_STATE" || data.type === "VIBE_INTERACTIVE_SYNC") && data.state) {
+        isApplyingRemoteState = true;
+        suppressEventsUntil = Date.now() + 900;
+        try {
+          if (typeof data.state.expanded === "boolean") {
+            setExpanded(data.state.expanded, false);
+          }
+          if (typeof data.state.muted === "boolean") {
+            video.muted = data.state.muted;
+          }
+          if (typeof data.state.currentTime === "number" && Math.abs(video.currentTime - data.state.currentTime) > 0.6) {
+            video.currentTime = data.state.currentTime;
+          }
+          if (data.state.commandToken && data.state.commandToken !== lastCommandToken) {
+            lastCommandToken = data.state.commandToken;
+            if (data.state.playbackState === "playing") {
+              await safePlay();
+            } else if (data.state.playbackState === "paused") {
+              video.pause();
+            }
+          }
+          updateUi();
+        } finally {
+          isApplyingRemoteState = false;
+        }
+      }
+    });
+
+    try {
+      window.parent?.postMessage(
+        {
+          type: "REQUEST_INTERACTIVE_STATE",
+          interactiveId: INTERACTIVE_ID,
+          interactiveUrl: INTERACTIVE_URL
+        },
+        "*"
+      );
+    } catch (_) {}
+
+    updateUi();
+  </script>
+</body>
+</html>

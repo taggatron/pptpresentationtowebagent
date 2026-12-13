@@ -1,0 +1,771 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BrainDev | The developing brain</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect rx='16' width='64' height='64' fill='%23203e49'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-size='36'%3E%F0%9F%A7%A0%3C/text%3E%3C/svg%3E">
+  <style>
+    :root{color-scheme:dark;--bg:#101725;--panel:#192335;--line:#2b384d;--muted:#a6b5cb;--white:#eff5ff;--accent:#8ee6d2}
+    *{box-sizing:border-box}
+    body{margin:0;background:radial-gradient(ellipse at 45% 0,#24334b 0,transparent 50%),var(--bg);color:var(--white);font:15px/1.55 system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+    button,a,input{font:inherit}
+    button{cursor:pointer;color:inherit}
+    button:focus-visible,a:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid #fff;outline-offset:4px}
+    button{border:1px solid var(--line);background:#1c2a3d;border-radius:12px;padding:10px 14px}
+    button:hover{background:#2b4057}
+    button[aria-pressed=true],button[aria-current=page]{background:#304c51;border-color:#78d8c3;color:#a5f5e1}
+    a{color:var(--accent)}
+    header{border-bottom:1px solid var(--line);background:#111a29db;position:sticky;top:0;z-index:5;backdrop-filter:blur(15px)}
+    .bar{max-width:1440px;margin:auto;padding:12px 28px;display:flex;align-items:center;gap:20px;justify-content:space-between}
+    .brand{display:flex;align-items:center;gap:12px;background:none;border:0;padding:0;text-align:left}
+    .logo{width:40px;height:40px;border-radius:12px;background:#203e49;color:var(--accent);display:grid;place-items:center}
+    .brand strong{font-size:21px;letter-spacing:-1px}
+    .brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:1.8px;text-transform:uppercase}
+    nav{display:flex;gap:6px;flex-wrap:wrap}
+    nav button{background:none;border:1px solid transparent;font-weight:650;font-size:13px;padding:8px 13px}
+    .status{font-size:12px;color:var(--muted);white-space:nowrap}
+    .status b{color:var(--accent)}
+    main{max-width:1440px;margin:auto;padding:24px 28px 40px}
+    .eyebrow{color:var(--accent);font-size:11px;font-weight:800;letter-spacing:2.4px;text-transform:uppercase}
+    h1{font-size:clamp(28px,3.4vw,46px);letter-spacing:-1.6px;line-height:1.08;margin:8px 0 10px}
+    h2{font-size:24px;line-height:1.15;letter-spacing:-.7px;margin:8px 0}
+    h3{font-size:15px;margin:0 0 6px}
+    p{margin:0 0 10px;color:var(--muted)}
+    .intro{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:20px}
+    .intro p{max-width:650px;margin-bottom:0}
+    .panel{background:linear-gradient(145deg,#1c283b,#172132);border:1px solid var(--line);border-radius:20px;box-shadow:0 18px 42px #060d1833}
+    .layout{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(290px,1fr);gap:18px}
+    .viewer{overflow:hidden}
+    .paneltop{padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line)}
+    .paneltop strong{font-size:15px}
+    .mini{font-size:11px;color:var(--muted);letter-spacing:.5px}
+    .toggle{display:flex;gap:5px;flex-wrap:wrap}
+    .toggle button{padding:6px 10px;font-size:12px}
+    .stage{position:relative;background:radial-gradient(ellipse,#31445b77 0,transparent 67%),linear-gradient(#a5bfd00a 1px,transparent 1px),linear-gradient(90deg,#a5bfd00a 1px,transparent 1px);background-size:auto,32px 32px,32px 32px;min-height:320px;display:grid;place-items:center;padding:14px}
+    .stage svg{width:100%;height:auto;max-height:440px;overflow:visible}
+    .region{cursor:pointer;transition:opacity .2s,filter .2s}
+    .region:hover,.region.selected{filter:brightness(1.18) drop-shadow(0 0 9px #d2ffff42)}
+    .region.dim{opacity:.52}
+    .region:focus{outline:none;filter:brightness(1.4) drop-shadow(0 0 7px white)}
+    .folds{fill:none;stroke:#14253a;stroke-width:6;stroke-linecap:round;stroke-linejoin:round;opacity:.33;pointer-events:none}
+    .lightfolds{stroke:#ffffff;stroke-width:2.5;opacity:.19;fill:none;pointer-events:none}
+    .svglabel{font:700 13px system-ui;fill:#f1f7ff;paint-order:stroke;stroke:#19283a;stroke-width:4;stroke-linejoin:round;pointer-events:none}
+    .marker{fill:#152336;stroke:#e5f5ff;stroke-width:1.7;pointer-events:none}
+    .marktext{fill:#fff;font:700 12px system-ui;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+    .viewerbottom{display:flex;justify-content:space-between;padding:12px 20px;border-top:1px solid var(--line);gap:12px;align-items:center}
+    .viewerbottom span{font-size:12px;color:var(--muted)}
+    .info{padding:22px;display:flex;flex-direction:column}
+    .tag{font-size:11px;font-weight:750;letter-spacing:1.2px;text-transform:uppercase;color:var(--accent)}
+    .info h2{font-size:28px;letter-spacing:-1.1px;margin:8px 0 10px}
+    .chips{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 16px}
+    .chip{padding:5px 10px;background:#111b2a;border:1px solid var(--line);border-radius:7px;color:#d5e0ed;font-size:12px}
+    .example{background:#13202e;border:1px solid #304a55;border-left:3px solid var(--accent);padding:14px;border-radius:10px;margin:4px 0 14px}
+    .example p{margin:4px 0 0;font-size:13px}
+    .info .next{margin-top:auto;width:100%;background:#84e0ca;color:#102a2a;border:0;font-weight:800}
+    .info .next:hover{background:#b4f4e6}
+    .regions{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:14px}
+    .regions button{padding:10px 8px;text-align:left;font-size:12px;font-weight:650;display:flex;align-items:center;gap:8px}
+    .dot{width:12px;height:12px;border-radius:4px;flex-shrink:0}
+    .note{font-size:12px;color:var(--muted);margin-top:14px}
+    .progress{width:110px;height:5px;border-radius:20px;background:#35435a;overflow:hidden;margin-top:6px}
+    .progress i{display:block;height:100%;background:var(--accent);transition:width .25s}
+    .homecards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:20px 0}
+    .homecard{padding:22px;min-height:200px;display:flex;flex-direction:column;align-items:flex-start}
+    .homecard button{margin-top:auto}
+    .homehero{padding:28px;display:grid;grid-template-columns:1.1fr 1fr;align-items:center;gap:20px}
+    .homehero svg{width:100%;max-height:280px}
+    .primary{background:var(--accent);color:#102a2a;font-weight:800;border:0}
+    .primary:hover{background:#b7f7e8}
+    .timeline{padding:22px}
+    .age{font-size:44px;font-weight:800;letter-spacing:-2px;color:var(--accent);line-height:1.05;margin-top:8px}
+    input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}
+    .ticks{display:flex;justify-content:space-between;gap:4px;margin:8px 0 16px}
+    .ticks button{padding:7px 13px}
+    .devvis{display:grid;grid-template-columns:1.15fr 1fr;gap:14px;margin:12px 0 12px}
+    .devimg{min-height:220px;background:radial-gradient(ellipse at center,#1d2e46 0%,#111c2c 75%);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;padding:12px;gap:8px}
+    .devimg small{color:var(--muted);font-size:11px;letter-spacing:.3px}
+    .side-brain-set,.top-brain-set{position:relative;width:100%;height:178px;display:flex;align-items:center;justify-content:center}
+    .brain-stage{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .32s ease;filter:drop-shadow(0 8px 18px rgba(0,0,0,.45))}
+    .brain-side{transform:scaleX(-1)}
+    .maturity-key{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted);margin:0 0 12px}
+    .maturity-bar{height:9px;flex:1;max-width:260px;border-radius:999px;background:linear-gradient(90deg,#7c3aed 0%,#3b5bdb 25%,#22b8cf 50%,#82e06e 68%,#ffd43b 84%,#ff5b5b 100%);border:1px solid rgba(255,255,255,.15)}
+    .quiz{max-width:800px;margin:auto;padding:26px}
+    .answers{display:grid;gap:10px;margin:20px 0}
+    .answers button{text-align:left;padding:14px 16px}
+    .answers button.correct{border-color:#8ee6d2;background:#244b47}
+    .answers button.wrong{border-color:#eaa0a0;background:#4a2938}
+    .feedback{padding:14px;background:#142131;border-radius:12px;margin:14px 0}
+    .quizbottom{display:flex;justify-content:space-between;align-items:center;gap:12px}
+    .hide{display:none!important}
+    footer{max-width:1440px;margin:auto;padding:0 28px 26px;color:var(--muted);font-size:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+    .sourcebox{margin-top:18px;padding:16px 20px}
+    .sourcebox summary{cursor:pointer;color:#d6e4f6}
+    .sourcebox p{margin:10px 0 0}
+    .hint{font-size:12px;color:var(--muted)}
+
+    .cortexpanel{margin-top:18px;padding:22px;scroll-margin-top:90px}
+    .cortexheader{display:flex;align-items:start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+    .cortexheader h2{margin:4px 0;font-size:25px}
+    .cortexheader p{margin:4px 0;color:var(--muted)}
+    .cortexgrid{display:grid;grid-template-columns:1.55fr 1fr;gap:14px;margin-top:16px}
+    .cortexview{background:#111b2c;border:1px solid var(--line);border-radius:16px;min-width:0;padding:14px;position:relative}
+    .cortexview-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+    .cortexview svg{width:100%;height:auto;display:block}
+    .cortexview .mini{font-weight:600}
+    .cortex-side-stage{position:relative;width:100%;height:260px;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#1d2f49 0%,transparent 72%);border-radius:12px;overflow:hidden}
+    .cortex-side-stage .side-brain-set{height:230px;max-width:390px}
+    .cortex-side-stage .brain-stage{transition:none}
+    .cortex-dir{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:6px}
+    .cortexlegend{display:flex;align-items:center;gap:12px;font-size:12px;color:var(--muted);margin:8px 0}
+    .cortexgradient{height:9px;flex:1;max-width:250px;border-radius:12px;background:linear-gradient(90deg,#7c3aed 0%,#3b5bdb 25%,#22b8cf 50%,#82e06e 68%,#ffd43b 84%,#ff5b5b 100%)}
+    .cortexgradient.schematic-scale{background:linear-gradient(90deg,#465acb,#42c8c1,#f0cd70,#f27870)}
+    .cortical-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
+    .cortical-controls label{font-size:12px;color:var(--muted)}
+    .cortical-controls select{background:#18273b;color:var(--white);border:1px solid var(--line);border-radius:8px;padding:7px}
+    .cortical-age{font-size:34px;font-weight:750;line-height:1.1;color:var(--accent);font-variant-numeric:tabular-nums}
+    .cortex-ticks{display:flex;justify-content:space-between;margin-top:4px}
+    .cortex-ticks button{padding:5px 9px;font-size:12px}
+    .cortexnotes{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+    .cortexnotes p{margin:6px 0;font-size:13px;color:var(--muted)}
+    .cortexnotes strong{font-size:14px}
+    .cortexstage{font-size:13px;color:var(--muted);margin-top:4px}
+    .cortexmaplabel{font:600 12px system-ui;fill:#eff5ff;text-anchor:middle;paint-order:stroke;stroke:#152033;stroke-width:3;stroke-linejoin:round}
+    .cortexview .hint{margin:8px 0 0}
+    .cortexpanel input[type=range]{width:100%;margin:12px 0 0}
+    .cortexcallout{margin-top:14px;padding:12px 14px;border-left:3px solid #8ee6d2;background:#162c36;border-radius:6px;color:#cfdfeb;font-size:13px}
+    .cortexjump{margin-top:8px}
+    .cortexpanel button:focus-visible,.cortexpanel select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+
+    body.in-embed .bar{padding:8px 20px;gap:14px}
+    body.in-embed .logo{width:32px;height:32px;border-radius:9px}
+    body.in-embed .brand strong{font-size:18px}
+    body.in-embed nav button{padding:6px 10px;font-size:12px}
+    body.in-embed main{padding:12px 20px 28px}
+    body.in-embed .intro{margin-bottom:10px;gap:12px;align-items:center}
+    body.in-embed .intro h1{font-size:24px;margin:2px 0 4px;letter-spacing:-.8px}
+    body.in-embed .intro p{font-size:13px}
+    body.in-embed .cortexjump{margin-top:0;padding:7px 12px;font-size:12px;white-space:nowrap}
+    body.in-embed .layout{gap:14px}
+    body.in-embed .timeline{padding:14px 16px}
+    body.in-embed .timeline .paneltop{padding:0 0 8px!important}
+    body.in-embed .age{font-size:30px;margin-top:4px;letter-spacing:-1px}
+    body.in-embed .devvis{margin:8px 0;gap:10px}
+    body.in-embed .devimg{min-height:152px;padding:8px;gap:4px}
+    body.in-embed .side-brain-set,body.in-embed .top-brain-set{height:126px}
+    body.in-embed .maturity-key{margin:0 0 6px;font-size:11px}
+    body.in-embed .ticks{margin:4px 0 6px}
+    body.in-embed .ticks button{padding:5px 11px;font-size:12px}
+    body.in-embed .info{padding:16px}
+    body.in-embed .info h2{font-size:22px;margin:4px 0 6px}
+    body.in-embed .info p{font-size:13px;margin-bottom:8px}
+    body.in-embed .chips{margin:6px 0 10px;gap:5px}
+    body.in-embed .example{padding:10px 12px;margin:4px 0 10px}
+    body.in-embed .stage{min-height:260px;padding:8px}
+    body.in-embed .stage svg{max-height:330px}
+    body.in-embed .regions{margin-top:10px;gap:6px}
+    body.in-embed .regions button{padding:7px 6px;font-size:11px}
+
+    @media(max-width:900px){
+      .layout{grid-template-columns:1fr}
+      .regions{grid-template-columns:repeat(4,1fr)}
+      .status{display:none}
+      .homecards{grid-template-columns:1fr}
+      .homehero{grid-template-columns:1fr}
+      .bar{flex-wrap:wrap;gap:12px}
+      .intro{align-items:start;flex-direction:column}
+    }
+    @media(max-width:700px){
+      .cortexpanel{scroll-margin-top:140px;padding:15px}
+      .cortexgrid,.cortexnotes{grid-template-columns:1fr}
+      .cortexheader h2{font-size:22px}
+      .cortical-age{font-size:28px}
+    }
+    @media(max-width:520px){
+      .bar,main{padding:14px}
+      .bar{position:static}
+      nav{gap:2px}
+      nav button{padding:7px 9px;font-size:12px}
+      .regions{grid-template-columns:repeat(2,1fr)}
+      .paneltop{padding:12px;flex-wrap:wrap}
+      .stage{min-height:220px;padding:4px}
+      .info,.timeline,.quiz{padding:16px}
+      .devvis{grid-template-columns:1fr}
+      .ticks button{padding:5px 8px}
+      .viewerbottom{padding:10px;flex-wrap:wrap}
+      footer{padding:0 14px 20px}
+    }
+    @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <button class="brand" data-page="home" aria-label="BrainDev home">
+        <span class="logo">
+          <svg viewBox="0 0 40 40" width="28" fill="none" stroke="currentColor" stroke-width="1.7">
+            <path d="M20 8C13 1 5 8 7 14c-7 5-4 14 2 15 2 6 9 6 11 1 2 5 9 5 11-1 6-1 9-10 2-15 2-6-6-13-13-6v22M7 14c5-1 8 2 7 6M33 14c-5-1-8 2-7 6M9 29c3 1 6-1 6-4m16 4c-3 1-6-1-6-4" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span>
+          <strong>brain<span style="color:var(--accent)">dev.</span></strong>
+          <small>Neuroscience explorer</small>
+        </span>
+      </button>
+      <nav aria-label="Main navigation">
+        <button data-page="home">Overview</button>
+        <button data-page="explore">Brain explorer</button>
+        <button data-page="development">Development</button>
+        <button data-page="quiz">Knowledge check</button>
+      </nav>
+      <div class="status">
+        <b id="progressText">0 / 7</b> regions explored
+        <div class="progress"><i id="progressBar" style="width:0%"></i></div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section id="home" class="page hide">
+      <div class="panel homehero">
+        <div>
+          <div class="eyebrow">Interactive neuroscience • 01</div>
+          <h1>Get to know your brain.</h1>
+          <p>Explore the structures that shape how we think, learn, move and respond to the world. Discover how the brain changes throughout childhood and early adulthood.</p>
+          <button class="primary" data-page="explore">Start exploring →</button>
+        </div>
+        <div id="homebrain"></div>
+      </div>
+      <div class="homecards">
+        <article class="panel homecard">
+          <div class="eyebrow">01 / Anatomy</div>
+          <h2>Brain explorer</h2>
+          <p>Seven interactive regions, key functions and relatable everyday examples.</p>
+          <button data-page="explore">Explore anatomy →</button>
+        </article>
+        <article class="panel homecard">
+          <div class="eyebrow">02 / Development</div>
+          <h2>The developing brain</h2>
+          <p>Travel from age five to 25+, animate cortical thickness and explore what changing brain networks mean for learning.</p>
+          <button data-page="development">Explore the timeline →</button>
+        </article>
+        <article class="panel homecard">
+          <div class="eyebrow">03 / Retrieval</div>
+          <h2>Knowledge check</h2>
+          <p>Apply what you know in eight questions, with immediate feedback.</p>
+          <button data-page="quiz">Take the quiz →</button>
+        </article>
+      </div>
+    </section>
+
+    <section id="explore" class="page">
+      <div class="intro">
+        <div>
+          <div class="eyebrow">01 / Interactive anatomy</div>
+          <h1>Explore the human brain.</h1>
+          <p>Choose a region to discover what it does, why it matters and how it helps us in everyday life.</p>
+        </div>
+        <button id="resetExplore">Reset exploration</button>
+      </div>
+      <div class="layout">
+        <div class="panel viewer">
+          <div class="paneltop">
+            <div>
+              <strong>Brain atlas</strong>
+              <div class="mini" id="viewCaption">Lateral view • left hemisphere</div>
+            </div>
+            <div class="toggle">
+              <button id="surface" aria-pressed="true">Surface</button>
+              <button id="deep" aria-pressed="false">Deep structures</button>
+              <button id="labels" aria-pressed="true">Labels</button>
+            </div>
+          </div>
+          <div class="stage" id="brainStage"></div>
+          <div class="viewerbottom">
+            <span>Anterior ← &nbsp; • &nbsp; → Posterior</span>
+            <span>Interactive schematic · not to scale</span>
+          </div>
+        </div>
+        <aside class="panel info" aria-live="polite">
+          <div id="regionDetails"></div>
+          <button class="next" id="nextRegion">Next region →</button>
+        </aside>
+      </div>
+      <div class="regions" id="regionButtons" aria-label="Brain regions"></div>
+      <p class="note">Brain functions rely on networks of interacting regions; no single lobe works in isolation. Select deep structures to explore the limbic system.</p>
+    </section>
+
+    <section id="development" class="page hide">
+      <div class="intro">
+        <div>
+          <div class="eyebrow">02 / Growth &amp; change</div>
+          <h1>The developing brain.</h1>
+          <p>Explore broad stages of development from age 5 to 25+. Ages are illustrative milestones, not diagnostic thresholds.</p>
+        </div>
+        <button class="cortexjump" id="cortexJump">Explore continuous cortical thickness ↓</button>
+      </div>
+
+      <div class="layout">
+        <div class="panel timeline">
+          <div class="paneltop" style="padding:0 0 14px">
+            <div>
+              <strong>Development timeline</strong>
+              <div class="mini">Childhood → early adulthood · Original 3D MRI views</div>
+            </div>
+            <button id="play">▶ Play timeline</button>
+          </div>
+          <div class="age" id="ageText">5 years</div>
+          <div class="devvis">
+            <div class="devimg" id="devSide">
+              <div class="side-brain-set" id="devSideSet">
+                <img src="side-brain-1.png" class="brain-stage brain-side" id="sideBrain5" alt="Side Brain at age 5" style="opacity: 1;">
+                <img src="side-brain-2.png" class="brain-stage brain-side" id="sideBrain10" alt="Side Brain at age 10" style="opacity: 0;">
+                <img src="side-brain-3.png" class="brain-stage brain-side" id="sideBrain15" alt="Side Brain at age 15" style="opacity: 0;">
+                <img src="side-brain-4.png" class="brain-stage brain-side" id="sideBrain20" alt="Side Brain at age 20" style="opacity: 0;">
+                <img src="side-brain-5.png" class="brain-stage brain-side" id="sideBrain25" alt="Side Brain at age 25" style="opacity: 0;">
+              </div>
+              <small>Side view · Frontal (left) ← → Occipital (right)</small>
+            </div>
+            <div class="devimg" id="devTop">
+              <div class="top-brain-set" id="devTopSet">
+                <img src="brain-stage-1.png" class="brain-stage" id="topBrain5" alt="Top Brain at age 5" style="opacity: 1;">
+                <img src="brain-stage-2.png" class="brain-stage" id="topBrain10" alt="Top Brain at age 10" style="opacity: 0;">
+                <img src="brain-stage-3.png" class="brain-stage" id="topBrain15" alt="Top Brain at age 15" style="opacity: 0;">
+                <img src="brain-stage-4.png" class="brain-stage" id="topBrain20" alt="Top Brain at age 20" style="opacity: 0;">
+                <img src="brain-stage-5.png" class="brain-stage" id="topBrain25" alt="Top Brain at age 25" style="opacity: 0;">
+              </div>
+              <small>Top (dorsal) view · Frontal (top) ↑ ↓ Occipital</small>
+            </div>
+          </div>
+          <div class="maturity-key">
+            <span>More mature (thinner cortex)</span>
+            <div class="maturity-bar" aria-hidden="true"></div>
+            <span>Less mature (thicker cortex)</span>
+          </div>
+          <div id="devLegend" class="hint">Original BrainDev cortical maturation renders: purple/blue to yellow/red illustrates regional grey-matter maturation across childhood to early adulthood.</div>
+          <label for="ageSlider" class="hint" style="display:block;margin-top:10px">Choose an age</label>
+          <input id="ageSlider" type="range" min="0" max="4" value="0" step="1">
+          <div class="ticks" id="ticks"></div>
+          <p class="hint">Visuals are educational illustrations, not individual brain scans or quantitative maturity scores.</p>
+        </div>
+
+        <aside class="panel info" aria-live="polite">
+          <div id="ageDetails"></div>
+          <button class="next" data-page="quiz">Check your knowledge →</button>
+        </aside>
+      </div>
+
+      <div id="cortical" class="panel cortexpanel">
+        <div class="cortexheader">
+          <div>
+            <div class="eyebrow">02B / Cortical thickness</div>
+            <h2>Watch the cortex change.</h2>
+            <p>Explore a continuous transition of cortical thinning from age 5 to 25 alongside an enlarged grey-matter cross-section.</p>
+          </div>
+          <div>
+            <div class="cortical-age" id="cortexAge">5.0 years</div>
+            <div class="cortexstage" id="cortexStage">Childhood</div>
+          </div>
+        </div>
+
+        <div class="cortexgrid">
+          <div class="cortexview">
+            <div class="cortexview-head">
+              <div class="mini">CORTICAL SURFACE · LATERAL VIEW</div>
+              <div class="toggle" role="group" aria-label="Cortical surface view mode">
+                <button type="button" id="cxModeImages" aria-pressed="true">3D Brain Images</button>
+                <button type="button" id="cxModeSchematic" aria-pressed="false">Lobe Schematic</button>
+              </div>
+            </div>
+
+            <div id="cortexImageWrap" class="cortex-side-stage">
+              <div class="side-brain-set" id="cortexSideSet">
+                <img src="side-brain-1.png" class="brain-stage brain-side" id="cxSideBrain5" alt="Lateral cortex at age 5" style="opacity: 1;">
+                <img src="side-brain-2.png" class="brain-stage brain-side" id="cxSideBrain10" alt="Lateral cortex at age 10" style="opacity: 0;">
+                <img src="side-brain-3.png" class="brain-stage brain-side" id="cxSideBrain15" alt="Lateral cortex at age 15" style="opacity: 0;">
+                <img src="side-brain-4.png" class="brain-stage brain-side" id="cxSideBrain20" alt="Lateral cortex at age 20" style="opacity: 0;">
+                <img src="side-brain-5.png" class="brain-stage brain-side" id="cxSideBrain25" alt="Lateral cortex at age 25" style="opacity: 0;">
+              </div>
+            </div>
+            <div id="cortexMap" class="hide"></div>
+
+            <div class="cortex-dir">
+              <span>← Frontal lobe (matures last)</span>
+              <span>Occipital / sensory (matures earlier) →</span>
+            </div>
+            <div class="cortexlegend">
+              <span>Relatively thinner</span>
+              <div id="cortexGradient" class="cortexgradient"></div>
+              <span>Relatively thicker</span>
+            </div>
+            <p class="hint">Colours show a conceptual thickness scale, not measured millimetres or individual maturity scores.</p>
+          </div>
+
+          <div class="cortexview">
+            <div class="mini">CORTICAL LAYER · ENLARGED SECTION</div>
+            <svg viewBox="0 0 320 215" role="img" aria-label="Conceptual cross-section showing the outer grey matter layer thinning with age">
+              <defs>
+                <linearGradient id="cxWhite" x2="0" y2="1">
+                  <stop stop-color="#9cb1cb"/>
+                  <stop offset="1" stop-color="#4f6685"/>
+                </linearGradient>
+              </defs>
+              <path d="M12 96 C40 32 68 32 94 84 S145 130 172 70 S224 29 249 82 S290 120 308 75 L308 198 H12 Z" fill="url(#cxWhite)"/>
+              <path id="cortexRibbon" fill="#eeb578" stroke="#f4ce99" stroke-width="1"/>
+              <path d="M12 96 C40 32 68 32 94 84 S145 130 172 70 S224 29 249 82 S290 120 308 75" fill="none" stroke="#e5efff" stroke-width="1.3" stroke-dasharray="4 4" opacity=".65"/>
+              <text x="18" y="18" fill="#e6eef8" font-size="12">Cortical grey matter</text>
+              <path d="M108 22 L80 42" fill="none" stroke="#9eb0c5"/>
+              <text x="160" y="168" text-anchor="middle" fill="#edf5ff" font-size="13">Underlying white matter</text>
+              <path id="cortexMeasure" stroke="#ffffff" stroke-width="1.6"/>
+              <text id="cortexMeasureLabel" x="276" y="39" text-anchor="end" fill="#eff5ff" font-size="10">Thickness</text>
+            </svg>
+            <div class="hint">Magnified schematic · layer thickness is exaggerated for teaching.</div>
+          </div>
+        </div>
+
+        <label for="cortexSlider" class="hint" style="display:block;margin-top:10px">Drag to explore age continuously</label>
+        <input id="cortexSlider" type="range" min="5" max="25" step="0.05" value="5" aria-label="Cortical thickness age">
+        <div class="cortex-ticks">
+          <button data-cortex-age="5">5</button>
+          <button data-cortex-age="10">10</button>
+          <button data-cortex-age="15">15</button>
+          <button data-cortex-age="20">20</button>
+          <button data-cortex-age="25">25</button>
+        </div>
+        <div class="cortical-controls">
+          <button class="primary" id="cortexPlay">▶ Play animation</button>
+          <button id="cortexReset">↺ Reset</button>
+          <label for="cortexSpeed">Playback speed</label>
+          <select id="cortexSpeed">
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option>
+            <option value="2">2×</option>
+          </select>
+          <label><input type="checkbox" id="cortexLoop"> Loop</label>
+        </div>
+        <div class="cortexnotes">
+          <div>
+            <strong>What changes?</strong>
+            <p>Many cortical regions become thinner across childhood and adolescence, at differing rates. The frontal and parietal regions show particularly notable changes in some studies.</p>
+          </div>
+          <div>
+            <strong>What does this mean?</strong>
+            <p>Cortical thinning is not simply loss of brain cells. MRI-derived thickness may reflect several processes, including changes in tissue composition and intracortical myelination.</p>
+          </div>
+        </div>
+        <div class="cortexcallout">
+          This animation is a qualitative teaching model, not individual clinical scan data. Its colour values and layer dimensions are illustrative, not clinical measurements or a maturity score.
+          <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5373125/" target="_blank" rel="noopener">Research: Tamnes et al. (2017)</a> ·
+          <a href="https://jamanetwork.com/journals/jamapsychiatry/fullarticle/2767407" target="_blank" rel="noopener">Parker et al. (2020)</a>.
+        </div>
+      </div>
+    </section>
+
+    <section id="quiz" class="page hide">
+      <div class="intro">
+        <div>
+          <div class="eyebrow">03 / Test yourself</div>
+          <h1>Knowledge check.</h1>
+          <p>Eight questions covering anatomy and development. Learn from the feedback as you go.</p>
+        </div>
+        <button id="restartQuiz">Restart quiz</button>
+      </div>
+      <div class="panel quiz" id="quizBox" aria-live="polite"></div>
+    </section>
+
+    <details class="panel sourcebox">
+      <summary>About this resource &amp; scientific references</summary>
+      <p>Redesigned from the original <a href="https://huggingface.co/spaces/taggdaniel/braindev" target="_blank" rel="noopener">BrainDev project</a> using the original lateral and dorsal cortical development brain stage images. The interactive anatomy drawing is a simplified educational schematic. Development stages are broad examples; there is no single age at which all brain functions become mature.</p>
+      <p>Further reading: <a href="https://www.nimh.nih.gov/health/publications/the-teen-brain-7-things-to-know" target="_blank" rel="noopener">NIMH – The Teen Brain</a> · <a href="https://www.hopkinsmedicine.org/health/conditions-and-diseases/anatomy-of-the-brain" target="_blank" rel="noopener">Johns Hopkins Medicine – Brain Anatomy</a>.</p>
+    </details>
+  </main>
+
+  <footer>
+    <span>BrainDev / Interactive learning studio</span>
+    <span>Designed for learning · No sign-in or personal data required</span>
+  </footer>
+
+  <script>
+    const R=[
+      {id:'frontal',name:'Frontal lobe',color:'#eea391',tag:'Planning & self-regulation',desc:'The frontal lobe supports planning, reasoning, voluntary movement and aspects of language. Its prefrontal areas help us weigh options, hold goals in mind and regulate behaviour.',chips:['Decision-making','Planning','Voluntary movement'],example:'Planning a revision timetable, resisting a distraction or deciding what to say in a conversation.'},
+      {id:'parietal',name:'Parietal lobe',color:'#f1c86f',tag:'Sensation & space',desc:'The parietal lobe integrates sensory information from the body and helps us understand the position of objects and ourselves in space.',chips:['Touch','Spatial awareness','Sensory integration'],example:'Finding your way through a busy room or identifying an object by touch without looking.'},
+      {id:'temporal',name:'Temporal lobe',color:'#7ccca9',tag:'Sound & memory',desc:'The temporal lobe contributes to hearing, understanding language and recognising familiar information. Medial temporal structures also play a major role in memory.',chips:['Hearing','Language','Memory'],example:'Recognising a familiar voice and remembering what someone told you yesterday.'},
+      {id:'occipital',name:'Occipital lobe',color:'#79a8ed',tag:'Visual processing',desc:'The occipital lobe processes visual information, working with other areas to interpret features such as shape, colour and movement.',chips:['Vision','Colour','Visual patterns'],example:'Reading a sign or following a moving ball with your eyes.'},
+      {id:'limbic',name:'Limbic system',color:'#d99be9',tag:'Emotion & memory networks',desc:'A group of interconnected structures, including the amygdala and hippocampus, contributes to emotional learning and memory. The hypothalamus helps regulate bodily states such as hunger, temperature and stress responses.',chips:['Emotion','Memory','Homeostasis'],example:'Remembering an emotionally significant event or noticing your body respond to a stressful situation.'},
+      {id:'brainstem',name:'Brainstem',color:'#f0ba8b',tag:'Essential life functions',desc:'The brainstem connects the brain to the spinal cord and helps regulate breathing, heart rate, alertness and other automatic functions.',chips:['Breathing','Heart rate','Alertness'],example:'Continuing to breathe while asleep without consciously thinking about it.'},
+      {id:'cerebellum',name:'Cerebellum',color:'#91c9dc',tag:'Coordination & motor learning',desc:'The cerebellum helps fine-tune movement, balance, timing and motor learning. It also contributes to some cognitive functions.',chips:['Balance','Coordination','Motor learning'],example:'Learning to ride a bicycle or adjusting your movements to catch a ball.'}
+    ];
+    const shapes={
+      frontal:'M89 243 C68 222 65 190 75 166 C61 136 87 108 115 104 C127 76 160 59 191 65 C217 42 258 43 283 58 C309 48 340 62 350 83 C339 107 339 136 320 151 C330 179 306 202 288 216 C253 222 217 251 181 269 C146 284 111 270 89 243Z',
+      parietal:'M350 83 C363 61 391 59 415 75 C443 68 469 84 481 104 C517 105 542 130 542 155 C566 177 552 207 538 221 C509 235 470 240 431 226 C396 217 351 216 288 216 C306 202 330 179 320 151 C339 136 339 107 350 83Z',
+      temporal:'M181 269 C217 251 253 222 288 216 C351 216 396 217 431 226 C470 240 488 255 477 278 C461 305 436 314 401 315 C370 334 333 329 312 319 C281 336 248 328 232 310 C206 312 186 291 181 269Z',
+      occipital:'M542 155 C576 150 605 176 608 200 C629 220 622 254 605 274 C589 293 558 303 530 291 C511 287 495 280 477 278 C488 255 470 240 431 226 C470 240 509 235 538 221 C552 207 566 177 542 155Z',
+      brainstem:'M363 303 C382 293 409 301 421 320 C430 337 415 349 414 367 L421 414 Q399 425 382 410 L369 374 C350 360 344 345 351 328Z',
+      cerebellum:'M439 302 C461 280 498 280 531 292 C566 291 591 311 587 337 C602 360 573 390 542 395 C514 412 478 400 459 385 C435 380 421 357 426 336 C420 323 429 309 439 302Z',
+      limbic:'M233 189 C235 144 277 110 336 111 C391 112 444 147 449 188 C452 213 434 232 410 240 L392 221 C420 208 422 191 408 172 C388 144 343 132 309 143 C275 154 260 170 263 193 C266 211 285 226 311 230 L304 254 C259 249 228 223 233 189Z'
+    };
+    const folds={
+      frontal:['M112 110 Q151 100 160 126 T145 157 Q117 169 124 190','M181 76 Q168 107 200 119 T226 151 Q205 164 183 156 T164 187','M246 61 Q266 91 239 106 M283 79 Q311 99 292 126 T291 161 Q273 185 248 177 T211 205','M90 204 Q123 223 154 204 T197 211 Q204 233 169 247','M220 257 Q250 234 264 208'],
+      parietal:['M364 90 Q394 117 374 145 T391 183 Q415 198 433 176','M421 83 Q402 114 433 128 T466 150 Q477 175 454 192','M484 111 Q505 138 490 159 T503 195','M351 173 Q348 200 379 206 M435 206 Q483 225 517 199'],
+      temporal:['M204 276 Q248 261 276 271 T341 268 Q384 251 442 261','M232 297 Q259 286 290 300 T348 295 Q396 282 454 286','M286 319 Q320 310 354 318 M375 310 Q414 298 430 302'],
+      occipital:['M559 171 Q584 194 568 215 T582 251','M596 206 Q607 233 590 269 M522 240 Q548 252 534 275','M558 266 Q570 282 590 275'],
+      brainstem:['M365 322 Q389 310 413 327','M359 340 Q385 352 416 341','M384 367 L399 407'],
+      cerebellum:['M443 315 Q497 292 562 313','M432 329 Q495 304 579 329','M435 344 Q508 320 582 343','M443 358 Q510 336 572 357','M454 371 Q509 350 558 374','M478 387 Q515 370 540 385']
+    };
+    const positions={frontal:[191,144],parietal:[432,135],temporal:[327,276],occipital:[573,223],limbic:[338,174],brainstem:[391,365],cerebellum:[514,343]};
+    let selected='frontal',mode='surface',showLabels=true,visited=new Set(),page='explore';
+
+    function svgBrain(staticView=false){
+      let ids=['brainstem','cerebellum','frontal','parietal','temporal','occipital'];
+      if(mode==='deep'&&!staticView)ids.push('limbic');
+      let prefix=staticView?'h':'a';
+      let defs=R.map(r=>`<linearGradient id="${prefix}${r.id}" x1="0" y1="0" x2="0.7" y2="1"><stop stop-color="${r.color}"/><stop offset="1" stop-color="${r.color}" stop-opacity=".72"/></linearGradient>`).join('');
+      return `<svg viewBox="0 0 680 455" role="${staticView?'img':'group'}" aria-label="Simplified lateral brain diagram"><defs>${defs}<filter id="${prefix}shadow"><feDropShadow dx="0" dy="12" stdDeviation="12" flood-opacity=".32"/></filter></defs><ellipse cx="348" cy="421" rx="230" ry="13" fill="#050c15" opacity=".25"/><g filter="url(#${prefix}shadow)">${ids.map(id=>{let r=R.find(x=>x.id===id);let dim=!staticView&&(mode==='deep'&&id!=='limbic'||selected!==id);return `<g class="region ${!staticView&&selected===id?'selected':''} ${dim?'dim':''}" ${staticView?'':`data-region="${id}" tabindex="0" role="button" aria-label="${r.name}" aria-pressed="${selected===id}"`}><path d="${shapes[id]}" fill="url(#${prefix}${id})" stroke="${r.color}" stroke-width="2.2"/>${(folds[id]||[]).map(d=>`<path class="folds" d="${d}"/><path class="lightfolds" transform="translate(0 -3)" d="${d}"/>`).join('')}</g>`}).join('')}</g>${!staticView&&showLabels?ids.filter(id=>mode!=='deep'||id==='limbic'||id==='brainstem').map(id=>{let [x,y]=positions[id];return `<circle class="marker" cx="${x}" cy="${y}" r="12"/><text class="marktext" x="${x}" y="${y}">${R.findIndex(r=>r.id===id)+1}</text>`}).join(''):''}</svg>`;
+    }
+
+    function renderBrain(){
+      document.getElementById('brainStage').innerHTML=svgBrain();
+      document.getElementById('viewCaption').textContent=mode==='surface'?'Lateral view • left hemisphere':'Deep structures • conceptual cutaway';
+      document.getElementById('surface').setAttribute('aria-pressed',mode==='surface');
+      document.getElementById('deep').setAttribute('aria-pressed',mode==='deep');
+      document.getElementById('labels').setAttribute('aria-pressed',showLabels);
+      document.querySelectorAll('#brainStage [data-region]').forEach(el=>{
+        el.onclick=()=>selectRegion(el.dataset.region);
+        el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();let id=el.dataset.region;selectRegion(id);document.querySelector(`#brainStage [data-region="${id}"]`)?.focus();}};
+      });
+      let r=R.find(x=>x.id===selected);
+      document.getElementById('regionDetails').innerHTML=`<div class="tag" style="color:${r.color}">Region ${String(R.indexOf(r)+1).padStart(2,'0')} / 07</div><h2>${r.name}</h2><div class="eyebrow" style="color:${r.color};letter-spacing:1px;margin-bottom:11px">${r.tag}</div><p>${r.desc}</p><div class="chips">${r.chips.map(c=>`<span class="chip">${c}</span>`).join('')}</div><div class="example"><h3>In everyday life</h3><p>${r.example}</p></div><p class="hint">Think about it: how might this region work alongside another one?</p>`;
+      document.getElementById('regionButtons').innerHTML=R.map((r,i)=>`<button data-select="${r.id}" aria-pressed="${selected===r.id}"><span class="dot" style="background:${r.color}"></span><span>${i+1}. ${r.name}${visited.has(r.id)?' ✓':''}</span></button>`).join('');
+      document.querySelectorAll('[data-select]').forEach(b=>b.onclick=()=>{let id=b.dataset.select;selectRegion(id);document.querySelector(`[data-select="${id}"]`)?.focus();});
+      document.getElementById('progressText').textContent=`${visited.size} / 7`;
+      document.getElementById('progressBar').style.width=`${visited.size/7*100}%`;
+      document.getElementById('nextRegion').textContent=visited.size===7?'All explored · Knowledge check →':'Next region →';
+    }
+    function selectRegion(id){selected=id;visited.add(id);mode=id==='limbic'?'deep':'surface';renderBrain();}
+    document.getElementById('surface').onclick=()=>{mode='surface';if(selected==='limbic')selected='frontal';renderBrain();};
+    document.getElementById('deep').onclick=()=>selectRegion('limbic');
+    document.getElementById('labels').onclick=()=>{showLabels=!showLabels;renderBrain();};
+    document.getElementById('resetExplore').onclick=()=>{visited.clear();selected='frontal';mode='surface';showLabels=true;renderBrain();};
+    document.getElementById('nextRegion').onclick=()=>{if(visited.size===7)navigate('quiz');else selectRegion(R[(R.findIndex(x=>x.id===selected)+1)%R.length].id);};
+
+    const A=[
+      {age:'5',title:'Early childhood',desc:'Brain networks are developing rapidly through experience, play, language and social interaction. Children are building foundational skills in attention and self-regulation.',learn:'Use play, repetition, routines and concrete experiences. Model how to manage feelings and break tasks into small steps.',tags:['Play','Language','Early self-regulation']},
+      {age:'10',title:'Middle childhood',desc:'Connections supporting memory, attention and increasingly complex thinking are being refined. Experience and practice help networks become more efficient.',learn:'Use clear routines, opportunities to practise and gradually increasing independence.',tags:['Practice','Attention','Memory']},
+      {age:'15',title:'Adolescence',desc:'Networks involved in reward, emotion, social relationships and cognitive control continue to change. Young people can reason effectively, but context, stress and peer influence may affect decisions.',learn:'Offer meaningful choices, calm feedback, predictable boundaries and opportunities to reflect.',tags:['Social learning','Reward','Cognitive control']},
+      {age:'20',title:'Early adulthood',desc:'Brain networks continue to develop, including those supporting planning and self-regulation. Experiences, responsibilities and relationships shape learning.',learn:'Encourage independent planning and reflection, while providing support when it is needed.',tags:['Independence','Planning','Reflection']},
+      {age:'25+',title:'Continuing development',desc:'Many developmental changes extend into the twenties, but the timing differs across people and brain systems. Learning and brain plasticity continue throughout life.',learn:'Avoid treating age as a measure of ability. Use individual needs, experience and context to guide support.',tags:['Plasticity','Individual variation','Lifelong learning']}
+    ];
+
+    let ageIndex=0, timer=null;
+    const devSideImgs=[
+      document.getElementById('sideBrain5'),
+      document.getElementById('sideBrain10'),
+      document.getElementById('sideBrain15'),
+      document.getElementById('sideBrain20'),
+      document.getElementById('sideBrain25')
+    ];
+    const devTopImgs=[
+      document.getElementById('topBrain5'),
+      document.getElementById('topBrain10'),
+      document.getElementById('topBrain15'),
+      document.getElementById('topBrain20'),
+      document.getElementById('topBrain25')
+    ];
+
+    function setDiscreteStageOpacities(imgs, activeIdx){
+      imgs.forEach((img, idx)=>{
+        if(img) img.style.opacity = idx===activeIdx ? '1' : '0';
+      });
+    }
+
+    function renderAge(){
+      let a=A[ageIndex];
+      document.getElementById('ageText').textContent=`${a.age} years`;
+      document.getElementById('ageSlider').value=ageIndex;
+      document.getElementById('ageSlider').setAttribute('aria-valuetext',`${a.age} years`);
+      setDiscreteStageOpacities(devSideImgs, ageIndex);
+      setDiscreteStageOpacities(devTopImgs, ageIndex);
+      document.getElementById('ticks').innerHTML=A.map((item,i)=>`<button data-age="${i}" aria-pressed="${i===ageIndex}">${item.age}</button>`).join('');
+      document.querySelectorAll('[data-age]').forEach(b=>b.onclick=()=>{stopPlay();ageIndex=+b.dataset.age;renderAge();document.querySelector(`[data-age="${ageIndex}"]`)?.focus();});
+      document.getElementById('ageDetails').innerHTML=`<div class="tag">Stage ${ageIndex+1} / 05</div><h2>${a.title}</h2><p>${a.desc}</p><div class="chips">${a.tags.map(c=>`<span class="chip">${c}</span>`).join('')}</div><div class="example"><h3>Implications for learning</h3><p>${a.learn}</p></div><p class="hint">Development varies between individuals. Age alone does not determine capability or behaviour.</p>`;
+    }
+
+    function stopPlay(){if(timer)clearInterval(timer);timer=null;document.getElementById('play').textContent='▶ Play timeline';}
+    document.getElementById('ageSlider').oninput=e=>{stopPlay();ageIndex=+e.target.value;renderAge();};
+    document.getElementById('play').onclick=()=>{
+      if(timer){stopPlay();return;}
+      if(ageIndex===4){ageIndex=0;renderAge();}
+      document.getElementById('play').textContent='Ⅱ Pause';
+      timer=setInterval(()=>{ageIndex++;renderAge();if(ageIndex===4)stopPlay();},2000);
+    };
+
+    const Q=[
+      ['Which region helps you plan a task and weigh up options?',['Occipital lobe','Frontal lobe','Cerebellum'],1,'Prefrontal areas of the frontal lobe support planning and decision-making.'],
+      ['Which lobe is particularly associated with visual processing?',['Temporal lobe','Parietal lobe','Occipital lobe'],2,'The occipital lobe processes visual information.'],
+      ['Which region integrates touch and spatial information?',['Parietal lobe','Brainstem','Frontal lobe'],0,'The parietal lobe integrates bodily sensation and spatial information.'],
+      ['Which lobe contributes to hearing and language comprehension?',['Temporal lobe','Occipital lobe','Cerebellum'],0,'The temporal lobe is involved in auditory processing and aspects of language.'],
+      ['Which structure helps coordinate balance and movement?',['Hypothalamus','Cerebellum','Amygdala'],1,'The cerebellum helps fine-tune movement and balance.'],
+      ['Which structure helps regulate breathing and heart rate?',['Frontal lobe','Occipital lobe','Brainstem'],2,'The brainstem contains networks that support essential automatic functions.'],
+      ['At what age is every brain fully mature?',['Exactly 18','Exactly 25','There is no universal age'],2,'Development varies between people and brain systems; plasticity continues throughout life.'],
+      ['Which approach best supports teenage learners?',['Assume they cannot make decisions','Offer choices, structure and opportunities to reflect','Remove all boundaries'],1,'Supportive structure and increasing autonomy can help learners practise self-regulation.']
+    ];
+    let qi=0,score=0,answer=null;
+    function renderQuiz(){
+      let el=document.getElementById('quizBox');
+      if(qi===Q.length){
+        el.innerHTML=`<div class="tag">Knowledge check complete</div><div class="age">${score} / ${Q.length}</div><h2>${score===Q.length?'Excellent work!':'Keep building your knowledge.'}</h2><p>Review the regions or revisit the development timeline, then try again.</p><div class="quizbottom"><button data-page="explore">Explore brain regions</button><button class="primary" id="again">Try again</button></div>`;
+        el.querySelector('#again').onclick=resetQuiz;
+        return;
+      }
+      let [q,opts,correct,explain]=Q[qi];
+      el.innerHTML=`<div class="quizbottom"><div class="tag">Question ${qi+1} / ${Q.length}</div><span class="hint">Score ${score}</span></div><div class="progress" style="width:100%;margin:12px 0 20px"><i style="width:${qi/Q.length*100}%"></i></div><h2>${q}</h2><div class="answers">${opts.map((o,i)=>`<button data-answer="${i}" ${answer!==null?'disabled':''} class="${answer!==null?(i===correct?'correct':i===answer?'wrong':''):''}">${String.fromCharCode(65+i)}. ${o}</button>`).join('')}</div>${answer!==null?`<div class="feedback"><strong>${answer===correct?'Correct!':'Not quite.'}</strong><p style="margin:5px 0 0">${explain}</p></div>`:''}<div class="quizbottom"><span class="hint">${answer===null?'Select one answer.':'Review the feedback before continuing.'}</span><button class="primary" id="nextQ" ${answer===null?'disabled style="opacity:.4"':''}>${qi===Q.length-1?'View result':'Next question'} →</button></div>`;
+      el.querySelectorAll('[data-answer]').forEach(b=>b.onclick=()=>{answer=+b.dataset.answer;if(answer===correct)score++;renderQuiz();document.getElementById('nextQ').focus();});
+      el.querySelector('#nextQ').onclick=()=>{if(answer!==null){qi++;answer=null;renderQuiz();el.querySelector('[data-answer],#again')?.focus();}};
+    }
+    function resetQuiz(){qi=0;score=0;answer=null;renderQuiz();}
+    document.getElementById('restartQuiz').onclick=resetQuiz;
+
+    function navigate(p){
+      stopPlay();
+      stopCortex();
+      page=p;
+      document.querySelectorAll('.page').forEach(s=>s.classList.toggle('hide',s.id!==p));
+      document.querySelectorAll('nav button').forEach(b=>{
+        if(b.dataset.page===p)b.setAttribute('aria-current','page');
+        else b.removeAttribute('aria-current');
+      });
+      if(p==='home')document.getElementById('homebrain').innerHTML=svgBrain(true);
+      if(p==='development')renderAge();
+      if(p==='quiz')renderQuiz();
+      window.scrollTo({top:0,behavior:'instant'});
+    }
+    document.addEventListener('click',e=>{let b=e.target.closest('[data-page]');if(b)navigate(b.dataset.page);});
+    renderBrain();
+
+    // Continuous qualitative cortical-thickness illustration + original side-brain crossfade.
+    const cxIds=['frontal','parietal','temporal','occipital'];
+    const cxParams={frontal:[.96,.64,15,3.3],parietal:[.90,.62,12,3.9],temporal:[.93,.50,16,5],occipital:[.70,.43,10,4.2]};
+    let cxAge=5,cxFrame=null,cxPrevious=null,cxViewMode='images';
+    const cxStops=[[70,90,203],[66,200,193],[240,205,112],[242,120,112]];
+    const cxSideImgs=[
+      document.getElementById('cxSideBrain5'),
+      document.getElementById('cxSideBrain10'),
+      document.getElementById('cxSideBrain15'),
+      document.getElementById('cxSideBrain20'),
+      document.getElementById('cxSideBrain25')
+    ];
+
+    function cxColour(v){
+      let x=Math.max(0,Math.min(1,v))*3,i=Math.min(2,Math.floor(x)),f=x-i;
+      return `rgb(${cxStops[i].map((n,k)=>Math.round(n+(cxStops[i+1][k]-n)*f)).join(',')})`;
+    }
+    function cxThickness(id,age){
+      let [initial,drop,mid,spread]=cxParams[id];
+      let sig=x=>1/(1+Math.exp(-(x-mid)/spread));
+      return initial-drop*(sig(age)-sig(5))/(sig(25)-sig(5));
+    }
+    function blendContinuousSideImages(age){
+      const clamped=Math.max(5,Math.min(25,age));
+      const pos=(clamped-5)/5;
+      const lo=Math.min(4,Math.floor(pos));
+      const hi=Math.min(4,lo+1);
+      const frac=pos-lo;
+      cxSideImgs.forEach((img,idx)=>{
+        if(!img) return;
+        if(lo===hi){
+          img.style.opacity=idx===lo?'1':'0';
+        }else if(idx===lo){
+          img.style.opacity=(1-frac).toFixed(3);
+        }else if(idx===hi){
+          img.style.opacity=frac.toFixed(3);
+        }else{
+          img.style.opacity='0';
+        }
+      });
+    }
+    function setCortexViewMode(nextMode){
+      cxViewMode=nextMode==='schematic'?'schematic':'images';
+      const isImages=cxViewMode==='images';
+      document.getElementById('cortexImageWrap').classList.toggle('hide',!isImages);
+      document.getElementById('cortexMap').classList.toggle('hide',isImages);
+      document.getElementById('cxModeImages').setAttribute('aria-pressed',String(isImages));
+      document.getElementById('cxModeSchematic').setAttribute('aria-pressed',String(!isImages));
+      document.getElementById('cortexGradient').classList.toggle('schematic-scale',!isImages);
+    }
+    document.getElementById('cxModeImages').onclick=()=>setCortexViewMode('images');
+    document.getElementById('cxModeSchematic').onclick=()=>setCortexViewMode('schematic');
+
+    function initCortex(){
+      const names={frontal:'Frontal',parietal:'Parietal',temporal:'Temporal',occipital:'Occipital'};
+      document.getElementById('cortexMap').innerHTML=`<svg viewBox="50 38 590 315" role="img" aria-label="Schematic cerebral lobes with animated relative cortical thickness colours"><defs><linearGradient id="cxShading" x2=".25" y2="1"><stop stop-color="#fff" stop-opacity=".20"/><stop offset="1" stop-color="#091323" stop-opacity=".30"/></linearGradient></defs>${cxIds.map(id=>`<g><path id="cx-${id}" d="${shapes[id]}" stroke="#101a2a" stroke-width="2.5"/><path d="${shapes[id]}" fill="url(#cxShading)" pointer-events="none"/>${folds[id].map(d=>`<path d="${d}" fill="none" stroke="#0c182a" stroke-opacity=".36" stroke-width="3.6" stroke-linecap="round"/><path d="${d}" transform="translate(0 -2)" fill="none" stroke="#fff" stroke-opacity=".20" stroke-width="1.5"/>`).join('')}<text class="cortexmaplabel" x="${positions[id][0]}" y="${positions[id][1]}">${names[id]}</text></g>`).join('')}</svg>`;
+      setCortexViewMode('images');
+      renderCortex();
+    }
+    function renderCortex(){
+      document.getElementById('cortexAge').textContent=cxAge.toFixed(1)+' years';
+      document.getElementById('cortexSlider').value=cxAge;
+      document.getElementById('cortexSlider').setAttribute('aria-valuetext',cxAge.toFixed(1)+' years');
+      document.getElementById('cortexStage').textContent=cxAge<10?'Childhood':cxAge<13?'Late childhood':cxAge<18?'Adolescence':'Early adulthood';
+      blendContinuousSideImages(cxAge);
+      let v=0;
+      for(const id of cxIds){
+        let t=cxThickness(id,cxAge);
+        v+=t/4;
+        const lobeEl=document.getElementById('cx-'+id);
+        if(lobeEl) lobeEl.setAttribute('fill',cxColour(t));
+      }
+      let w=9+22*v;
+      let ribbon=`M12 ${96-w} C40 ${32-w} 68 ${32-w} 94 ${84-w} S145 ${130-w} 172 ${70-w} S224 ${29-w} 249 ${82-w} S290 ${120-w} 308 ${75-w} L308 75 C290 120 274 135 249 82 C224 29 199 10 172 70 C145 130 120 136 94 84 C68 32 40 32 12 96 Z`;
+      document.getElementById('cortexRibbon').setAttribute('d',ribbon);
+      document.getElementById('cortexRibbon').setAttribute('fill',cxColour(v));
+      document.getElementById('cortexMeasure').setAttribute('d',`M308 ${75-w} H315 M312 ${75-w} V75 M308 75 H315`);
+      document.getElementById('cortexMeasureLabel').setAttribute('y',Math.max(15,65-w));
+    }
+    function stopCortex(){if(cxFrame!==null)cancelAnimationFrame(cxFrame);cxFrame=null;cxPrevious=null;document.getElementById('cortexPlay').textContent='▶ Play animation';}
+    function cortexStep(now){
+      if(cxPrevious!==null){
+        let speed=Number(document.getElementById('cortexSpeed').value);
+        cxAge+=Math.min(100,now-cxPrevious)/1000*1.25*speed;
+        if(cxAge>=25){
+          if(document.getElementById('cortexLoop').checked) cxAge=5+(cxAge-25);
+          else {cxAge=25;renderCortex();stopCortex();return;}
+        }
+      }
+      cxPrevious=now;
+      renderCortex();
+      cxFrame=requestAnimationFrame(cortexStep);
+    }
+    function setCortexAge(age){stopCortex();cxAge=Number(age);renderCortex();}
+    document.getElementById('cortexSlider').oninput=e=>setCortexAge(e.target.value);
+    document.querySelectorAll('[data-cortex-age]').forEach(b=>b.onclick=()=>setCortexAge(b.dataset.cortexAge));
+    document.getElementById('cortexReset').onclick=()=>setCortexAge(5);
+    document.getElementById('cortexPlay').onclick=()=>{
+      if(cxFrame!==null){stopCortex();return;}
+      if(cxAge>=25)cxAge=5;
+      renderCortex();
+      document.getElementById('cortexPlay').textContent='Ⅱ Pause animation';
+      cxPrevious=null;
+      cxFrame=requestAnimationFrame(cortexStep);
+    };
+    document.getElementById('cortexJump').onclick=()=>document.getElementById('cortical').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});
+    initCortex();
+
+    try {
+      if (window.self !== window.top) document.body.classList.add('in-embed');
+    } catch (_) {
+      document.body.classList.add('in-embed');
+    }
+
+    const params=new URLSearchParams(window.location.search);
+    const initialPage=params.get('page');
+    if(['home','explore','development','quiz'].includes(initialPage)){
+      navigate(initialPage);
+      if(initialPage==='development'&&params.get('section')==='cortical'){
+        setTimeout(()=>document.getElementById('cortical')?.scrollIntoView({behavior:'instant',block:'start'}),40);
+      }
+    }else{
+      navigate('explore');
+    }
+  </script>
+</body>
+</html>

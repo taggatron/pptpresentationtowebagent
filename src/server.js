@@ -445,6 +445,14 @@ export const KNOWN_SLIDE_SETS = [
     description: "OCR Level 3 Cambridge Advanced National (AAQ) in Human Biology · Unit F172: Genetics & Complex Traits."
   },
   {
+    id: "f173_biomedical_techniques",
+    title: "AAQ Human Bio · F173 Biomedical Techniques",
+    category: "Human Biology",
+    icon: "🧪",
+    folder: "powerpoints_f173_biomedical_techniques",
+    description: "OCR Level 3 Cambridge Advanced National (AAQ) in Human Biology · Unit F173: Biomedical Techniques."
+  },
+  {
     id: "ecology_atmosphere_classic",
     title: "GCSE Science · Ecology & Atmosphere (Classic)",
     category: "Biology & Chemistry",
@@ -569,6 +577,14 @@ export const KNOWN_SLIDE_SETS = [
     icon: "⚗️",
     folder: "powerpoints_chemistry_groups_metals",
     description: "Alkali metals, halogens, halogen displacement, noble gases, reactivity of metals, metal displacement, metal extraction (blast furnace, bioleaching & phytomining), and electrolysis with half equations."
+  },
+  {
+    id: "guest_lectures",
+    title: "Guest Lectures",
+    category: "Guest Lectures",
+    icon: "🎓",
+    folder: "guest_lectures",
+    description: "Invited guest lectures, teacher education workshops, and interdisciplinary masterclasses."
   }
 ];
 
@@ -628,6 +644,9 @@ export function inferSlideSetId(deckId, manifest = null) {
   if (deckId === "digital_literacy_conference_deck") return "digital_literacy";
   if (/(?:andragog|staff_cpd|inclusion_clinic|inclusion_small_group)/i.test(deckId)) return "staff_cpd";
   if (/(?:Essential_Skills|Starting_Strong)/i.test(deckId)) return "essential_skills";
+  if (/(?:^|_)f173(?:_|$)|biomedical_techniques|Does_Santa_Have_Diabetes/i.test(deckId)) {
+    return "f173_biomedical_techniques";
+  }
   if (
     /(?:genetics_aaq|Phenotypic_variation|telomeres|Central_Dogma|transcriptional_regulation|Gene_mutations|mutations|single_gene_disorders|Chromosomal_abnormalities|Polygenic_and_complex_traits|Huntington|NEA|Gene_Therapy|Gene_Therapies|Genetic_Engineering|ANT130|CRISPR|Genetic_Counselling|Pedigree|Genetic_Testing|Privacy_Confidentiality|Management_Options|Perinatal|NIPT|IVF)/i.test(
       deckId
@@ -704,6 +723,9 @@ export function inferSlideSetId(deckId, manifest = null) {
   }
   if (/(?:States_of_Matter|Pressure|Archimedes|Density|Latent_Heat|Specific_Heat|Matter_Pressure|Thermal_Physics)/i.test(deckId)) {
     return "physics_matter_pressure_heat";
+  }
+  if (/(?:Guest_Lecture|Neuroscience_of_Behaviour|ITE_Level_5)/i.test(deckId)) {
+    return "guest_lectures";
   }
   return "other";
 }
