@@ -6,14 +6,24 @@
   <title>BrainDev | The developing brain</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect rx='16' width='64' height='64' fill='%23203e49'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-size='36'%3E%F0%9F%A7%A0%3C/text%3E%3C/svg%3E">
   <style>
-    :root{color-scheme:dark;--bg:#101725;--panel:#192335;--line:#2b384d;--muted:#a6b5cb;--white:#eff5ff;--accent:#8ee6d2}
+    :root{
+      color-scheme:dark;
+      --bg:#101725;
+      --panel:#192335;
+      --line:#2b384d;
+      --muted:#a6b5cb;
+      --white:#eff5ff;
+      --accent:#8ee6d2;
+      --stage-glow:rgba(255,155,95,.20);
+    }
     *{box-sizing:border-box}
     body{margin:0;background:radial-gradient(ellipse at 45% 0,#24334b 0,transparent 50%),var(--bg);color:var(--white);font:15px/1.55 system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
-    button,a,input{font:inherit}
+    button,a,input,select{font:inherit}
     button{cursor:pointer;color:inherit}
-    button:focus-visible,a:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid #fff;outline-offset:4px}
-    button{border:1px solid var(--line);background:#1c2a3d;border-radius:12px;padding:10px 14px}
+    button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid #fff;outline-offset:4px}
+    button{border:1px solid var(--line);background:#1c2a3d;border-radius:12px;padding:10px 14px;transition:background .18s ease,border-color .18s ease,color .18s ease,transform .12s ease}
     button:hover{background:#2b4057}
+    button:active{transform:translateY(1px)}
     button[aria-pressed=true],button[aria-current=page]{background:#304c51;border-color:#78d8c3;color:#a5f5e1}
     a{color:var(--accent)}
     header{border-bottom:1px solid var(--line);background:#111a29db;position:sticky;top:0;z-index:5;backdrop-filter:blur(15px)}
@@ -77,19 +87,148 @@
     .homehero svg{width:100%;max-height:280px}
     .primary{background:var(--accent);color:#102a2a;font-weight:800;border:0}
     .primary:hover{background:#b7f7e8}
-    .timeline{padding:22px}
-    .age{font-size:44px;font-weight:800;letter-spacing:-2px;color:var(--accent);line-height:1.05;margin-top:8px}
-    input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}
-    .ticks{display:flex;justify-content:space-between;gap:4px;margin:8px 0 16px}
-    .ticks button{padding:7px 13px}
-    .devvis{display:grid;grid-template-columns:1.15fr 1fr;gap:14px;margin:12px 0 12px}
-    .devimg{min-height:220px;background:radial-gradient(ellipse at center,#1d2e46 0%,#111c2c 75%);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;padding:12px;gap:8px}
-    .devimg small{color:var(--muted);font-size:11px;letter-spacing:.3px}
-    .side-brain-set,.top-brain-set{position:relative;width:100%;height:178px;display:flex;align-items:center;justify-content:center}
-    .brain-stage{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .32s ease;filter:drop-shadow(0 8px 18px rgba(0,0,0,.45))}
-    .brain-side{transform:scaleX(-1)}
-    .maturity-key{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted);margin:0 0 12px}
-    .maturity-bar{height:9px;flex:1;max-width:260px;border-radius:999px;background:linear-gradient(90deg,#7c3aed 0%,#3b5bdb 25%,#22b8cf 50%,#82e06e 68%,#ffd43b 84%,#ff5b5b 100%);border:1px solid rgba(255,255,255,.15)}
+    .age{font-size:44px;font-weight:800;letter-spacing:-1.8px;color:var(--accent);line-height:1.05;font-variant-numeric:tabular-nums}
+
+    /* Unified 02B Cortical Development Container */
+    .cortexpanel{padding:22px;scroll-margin-top:90px}
+    .cortexheader{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+    .cortexheader h2{margin:4px 0;font-size:28px;letter-spacing:-1px}
+    .cortexheader p{margin:4px 0 0;color:var(--muted);max-width:600px}
+    .cortexheader-right{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+    .cortex-age-readout{text-align:right}
+    .cortical-age{font-size:38px;font-weight:800;line-height:1.05;color:var(--accent);font-variant-numeric:tabular-nums;letter-spacing:-1.2px}
+    .cortexstage{font-size:13px;color:var(--muted);margin-top:2px}
+    .transition-pill{display:inline-flex;align-items:center;gap:7px;padding:4px 10px;border-radius:999px;background:#132134;border:1px solid var(--line);font-size:12px;color:#cfe2f5;font-variant-numeric:tabular-nums;margin-top:4px;transition:border-color .2s ease,background .2s ease}
+    .transition-pill.is-interpolating{border-color:rgba(142,230,210,.55);background:#17303b;color:#bff8ea}
+    .transition-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent)}
+
+    .cortexgrid{display:grid;grid-template-columns:1.55fr 1fr;gap:14px;margin-top:16px}
+    .cortexview{background:#111b2c;border:1px solid var(--line);border-radius:16px;min-width:0;padding:14px;position:relative;transition:border-color .2s ease}
+    .cortexview.is-scrubbing{border-color:rgba(142,230,210,.45)}
+    .cortexview-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+    .cortexview svg{width:100%;height:auto;display:block}
+    .cortexview .mini{font-weight:600}
+    .cortex-side-stage{position:relative;width:100%;height:252px;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,var(--stage-glow) 0%,rgba(29,47,73,.65) 45%,transparent 76%);border-radius:12px;overflow:hidden}
+    .side-brain-set,.top-brain-set{position:relative;width:100%;height:224px;max-width:390px;display:flex;align-items:center;justify-content:center;isolation:isolate}
+    .brain-stage{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;will-change:opacity;filter:drop-shadow(0 8px 18px rgba(0,0,0,.45));pointer-events:none;user-select:none}
+    .brain-blend-canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;pointer-events:none;user-select:none;filter:drop-shadow(0 8px 18px rgba(0,0,0,.45));z-index:4}
+    .is-canvas-ready .brain-blend-canvas{opacity:1}
+    .is-canvas-ready .brain-stage{opacity:0!important;visibility:hidden}
+    .brain-side{transform:scaleX(-1) translateZ(0)}
+
+    .cortex-dir{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:6px}
+    .cortexlegend{display:flex;align-items:center;gap:12px;font-size:12px;color:var(--muted);margin:8px 0}
+    .cortexgradient{height:9px;flex:1;max-width:250px;border-radius:12px;background:linear-gradient(90deg,#7c3aed 0%,#3b5bdb 25%,#22b8cf 50%,#82e06e 68%,#ffd43b 84%,#ff5b5b 100%)}
+    .cortexgradient.schematic-scale{background:linear-gradient(90deg,#465acb,#42c8c1,#f0cd70,#f27870)}
+
+    /* Custom smooth tactile slider with live fill, milestone detents & drag bubble */
+    .scrubber-wrap{position:relative;margin-top:14px;padding-top:24px}
+    .scrubber-label-row{display:flex;align-items:center;justify-content:space-between;gap:8px;position:absolute;top:0;left:0;right:0;transition:opacity .16s ease}
+    .scrubber-wrap.is-dragging .scrubber-label-row{opacity:.12}
+    .scrubber-track-box{position:relative;height:30px;display:flex;align-items:center}
+    .scrubber-detents{position:absolute;left:11px;right:11px;top:50%;transform:translateY(-50%);display:flex;justify-content:space-between;pointer-events:none;z-index:1}
+    .scrubber-detents i{display:block;width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.32);transition:transform .2s ease,background .2s ease}
+    .scrubber-detents i.passed{background:rgba(16,23,37,.65)}
+    .scrubber-detents i.near{background:#fff;transform:scale(1.45)}
+    .scrubber-bubble{
+      position:absolute;
+      top:-23px;
+      left:calc(11px + (100% - 22px) * var(--pct, 0));
+      transform:translateX(-50%) translateY(4px) scale(.92);
+      padding:3px 9px;
+      border-radius:999px;
+      background:#8ee6d2;
+      color:#0f2426;
+      font-size:11px;
+      font-weight:800;
+      font-variant-numeric:tabular-nums;
+      white-space:nowrap;
+      pointer-events:none;
+      opacity:0;
+      box-shadow:0 6px 16px rgba(0,0,0,.45);
+      transition:opacity .16s ease,transform .16s ease;
+      z-index:4;
+    }
+    .scrubber-wrap.is-dragging .scrubber-bubble{
+      opacity:1;
+      transform:translateX(-50%) translateY(0) scale(1);
+    }
+
+    input[type=range].smooth-range{
+      -webkit-appearance:none;
+      appearance:none;
+      width:100%;
+      height:10px;
+      border-radius:999px;
+      background:linear-gradient(90deg,#8ee6d2 0%,#52cbbd calc(var(--pct, 0) * 100%),#2b3a50 calc(var(--pct, 0) * 100%),#2b3a50 100%);
+      outline:none;
+      cursor:grab;
+      margin:0;
+      position:relative;
+      z-index:2;
+      touch-action:none;
+    }
+    input[type=range].smooth-range:active{cursor:grabbing}
+    input[type=range].smooth-range::-webkit-slider-thumb{
+      -webkit-appearance:none;
+      appearance:none;
+      width:22px;
+      height:22px;
+      border-radius:50%;
+      background:#a5f5e1;
+      border:3px solid #10242c;
+      box-shadow:0 0 0 2px rgba(142,230,210,.55),0 4px 12px rgba(0,0,0,.45);
+      transition:transform .14s ease,box-shadow .14s ease;
+    }
+    input[type=range].smooth-range:hover::-webkit-slider-thumb{
+      transform:scale(1.12);
+      box-shadow:0 0 0 4px rgba(142,230,210,.32),0 4px 14px rgba(0,0,0,.5);
+    }
+    input[type=range].smooth-range:active::-webkit-slider-thumb{
+      transform:scale(1.2);
+      box-shadow:0 0 0 6px rgba(142,230,210,.35),0 4px 16px rgba(0,0,0,.55);
+    }
+    input[type=range].smooth-range::-moz-range-thumb{
+      width:22px;
+      height:22px;
+      border-radius:50%;
+      background:#a5f5e1;
+      border:3px solid #10242c;
+      box-shadow:0 0 0 2px rgba(142,230,210,.55),0 4px 12px rgba(0,0,0,.45);
+      transition:transform .14s ease,box-shadow .14s ease;
+    }
+
+    .cortex-ticks{display:flex;justify-content:space-between;margin-top:6px}
+    .cortex-ticks button{padding:6px 13px;font-size:12px;font-variant-numeric:tabular-nums}
+    .cortex-ticks button.is-blending{border-color:rgba(142,230,210,.45);background:#223847;color:#d6f7ee}
+
+    .cortical-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
+    .cortical-controls label{font-size:12px;color:var(--muted)}
+    .cortical-controls select{background:#18273b;color:var(--white);border:1px solid var(--line);border-radius:8px;padding:7px 9px}
+    .cortexnotes{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+    .cortexnotes p{margin:6px 0;font-size:13px;color:var(--muted)}
+    .cortexnotes strong{font-size:14px}
+    .cortexmaplabel{font:600 12px system-ui;fill:#eff5ff;text-anchor:middle;paint-order:stroke;stroke:#152033;stroke-width:3;stroke-linejoin:round}
+    .cortexview .hint{margin:8px 0 0}
+    .cortexcallout{margin-top:14px;padding:12px 14px;border-left:3px solid #8ee6d2;background:#162c36;border-radius:6px;color:#cfdfeb;font-size:13px}
+    .cortexpanel button:focus-visible,.cortexpanel select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+
+    /* Stage container placed directly below container 2B */
+    .stage-panel{margin-top:18px;padding:22px 24px}
+    .stage-progress-box{margin:0 0 16px;padding:10px 14px;border-radius:11px;background:#121d2d;border:1px solid var(--line)}
+    .stage-progress-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;margin-bottom:6px}
+    .stage-progress-top b{color:var(--accent)}
+    .stage-progress-track{height:6px;border-radius:999px;background:#26354c;overflow:hidden}
+    .stage-progress-fill{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#ff7e6b 0%,#f0cd70 30%,#42c8c1 65%,#7c6df0 100%);will-change:width}
+    .stage-body{display:grid;grid-template-columns:1.25fr 1fr;gap:22px;align-items:stretch;transition:opacity .22s ease,transform .22s ease}
+    .stage-body.is-switching{opacity:.35;transform:translateY(4px)}
+    .stage-col-main h2{font-size:30px;letter-spacing:-1px;margin:6px 0 10px}
+    .stage-col-main .chips{margin:10px 0 0}
+    .stage-col-side{display:flex;flex-direction:column;gap:10px}
+    .stage-col-side .example{margin:0}
+    .stage-col-side .next{margin-top:auto;width:100%;background:#84e0ca;color:#102a2a;border:0;font-weight:800;padding:12px 16px}
+    .stage-col-side .next:hover{background:#b4f4e6}
+
     .quiz{max-width:800px;margin:auto;padding:26px}
     .answers{display:grid;gap:10px;margin:20px 0}
     .answers button{text-align:left;padding:14px 16px}
@@ -104,65 +243,44 @@
     .sourcebox p{margin:10px 0 0}
     .hint{font-size:12px;color:var(--muted)}
 
-    .cortexpanel{margin-top:18px;padding:22px;scroll-margin-top:90px}
-    .cortexheader{display:flex;align-items:start;justify-content:space-between;gap:16px;flex-wrap:wrap}
-    .cortexheader h2{margin:4px 0;font-size:25px}
-    .cortexheader p{margin:4px 0;color:var(--muted)}
-    .cortexgrid{display:grid;grid-template-columns:1.55fr 1fr;gap:14px;margin-top:16px}
-    .cortexview{background:#111b2c;border:1px solid var(--line);border-radius:16px;min-width:0;padding:14px;position:relative}
-    .cortexview-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
-    .cortexview svg{width:100%;height:auto;display:block}
-    .cortexview .mini{font-weight:600}
-    .cortex-side-stage{position:relative;width:100%;height:260px;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#1d2f49 0%,transparent 72%);border-radius:12px;overflow:hidden}
-    .cortex-side-stage .side-brain-set{height:230px;max-width:390px}
-    .cortex-side-stage .brain-stage{transition:none}
-    .cortex-dir{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:6px}
-    .cortexlegend{display:flex;align-items:center;gap:12px;font-size:12px;color:var(--muted);margin:8px 0}
-    .cortexgradient{height:9px;flex:1;max-width:250px;border-radius:12px;background:linear-gradient(90deg,#7c3aed 0%,#3b5bdb 25%,#22b8cf 50%,#82e06e 68%,#ffd43b 84%,#ff5b5b 100%)}
-    .cortexgradient.schematic-scale{background:linear-gradient(90deg,#465acb,#42c8c1,#f0cd70,#f27870)}
-    .cortical-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
-    .cortical-controls label{font-size:12px;color:var(--muted)}
-    .cortical-controls select{background:#18273b;color:var(--white);border:1px solid var(--line);border-radius:8px;padding:7px}
-    .cortical-age{font-size:34px;font-weight:750;line-height:1.1;color:var(--accent);font-variant-numeric:tabular-nums}
-    .cortex-ticks{display:flex;justify-content:space-between;margin-top:4px}
-    .cortex-ticks button{padding:5px 9px;font-size:12px}
-    .cortexnotes{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
-    .cortexnotes p{margin:6px 0;font-size:13px;color:var(--muted)}
-    .cortexnotes strong{font-size:14px}
-    .cortexstage{font-size:13px;color:var(--muted);margin-top:4px}
-    .cortexmaplabel{font:600 12px system-ui;fill:#eff5ff;text-anchor:middle;paint-order:stroke;stroke:#152033;stroke-width:3;stroke-linejoin:round}
-    .cortexview .hint{margin:8px 0 0}
-    .cortexpanel input[type=range]{width:100%;margin:12px 0 0}
-    .cortexcallout{margin-top:14px;padding:12px 14px;border-left:3px solid #8ee6d2;background:#162c36;border-radius:6px;color:#cfdfeb;font-size:13px}
-    .cortexjump{margin-top:8px}
-    .cortexpanel button:focus-visible,.cortexpanel select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-
-    body.in-embed .bar{padding:8px 20px;gap:14px}
-    body.in-embed .logo{width:32px;height:32px;border-radius:9px}
-    body.in-embed .brand strong{font-size:18px}
-    body.in-embed nav button{padding:6px 10px;font-size:12px}
-    body.in-embed main{padding:12px 20px 28px}
-    body.in-embed .intro{margin-bottom:10px;gap:12px;align-items:center}
-    body.in-embed .intro h1{font-size:24px;margin:2px 0 4px;letter-spacing:-.8px}
-    body.in-embed .intro p{font-size:13px}
-    body.in-embed .cortexjump{margin-top:0;padding:7px 12px;font-size:12px;white-space:nowrap}
-    body.in-embed .layout{gap:14px}
-    body.in-embed .timeline{padding:14px 16px}
-    body.in-embed .timeline .paneltop{padding:0 0 8px!important}
-    body.in-embed .age{font-size:30px;margin-top:4px;letter-spacing:-1px}
-    body.in-embed .devvis{margin:8px 0;gap:10px}
-    body.in-embed .devimg{min-height:152px;padding:8px;gap:4px}
-    body.in-embed .side-brain-set,body.in-embed .top-brain-set{height:126px}
-    body.in-embed .maturity-key{margin:0 0 6px;font-size:11px}
-    body.in-embed .ticks{margin:4px 0 6px}
-    body.in-embed .ticks button{padding:5px 11px;font-size:12px}
-    body.in-embed .info{padding:16px}
-    body.in-embed .info h2{font-size:22px;margin:4px 0 6px}
-    body.in-embed .info p{font-size:13px;margin-bottom:8px}
-    body.in-embed .chips{margin:6px 0 10px;gap:5px}
-    body.in-embed .example{padding:10px 12px;margin:4px 0 10px}
-    body.in-embed .stage{min-height:260px;padding:8px}
-    body.in-embed .stage svg{max-height:330px}
+    /* Compact presentation-iframe layout so container 2B (brains + cross-section + slider + controls) fits above the fold */
+    body.in-embed .bar{padding:6px 16px;gap:12px}
+    body.in-embed .logo{width:28px;height:28px;border-radius:8px}
+    body.in-embed .brand strong{font-size:16px}
+    body.in-embed .brand small{font-size:9px}
+    body.in-embed nav button{padding:5px 9px;font-size:12px}
+    body.in-embed main{padding:8px 16px 22px}
+    body.in-embed .cortexpanel{padding:11px 16px}
+    body.in-embed .cortexheader{gap:12px;flex-wrap:nowrap}
+    body.in-embed .cortexheader > div:first-child{min-width:0;flex:1}
+    body.in-embed .cortexheader-right{flex-shrink:0;flex-wrap:nowrap;gap:12px}
+    body.in-embed .cortexheader h2{font-size:21px;margin:1px 0 2px}
+    body.in-embed .cortexheader p{font-size:11.5px;line-height:1.3;max-width:none}
+    body.in-embed .cortical-age{font-size:26px}
+    body.in-embed .cortexheader-right button{padding:7px 12px;font-size:12px;white-space:nowrap}
+    body.in-embed .transition-pill{padding:2px 8px;font-size:11px;margin-top:2px}
+    body.in-embed .cortexgrid{margin-top:10px;gap:10px}
+    body.in-embed .cortexview{padding:10px 12px}
+    body.in-embed .cortexview-head{margin-bottom:5px}
+    body.in-embed .cortexview .toggle button{padding:4px 8px;font-size:11px}
+    body.in-embed .cortex-side-stage{height:164px}
+    body.in-embed .side-brain-set,body.in-embed .top-brain-set{height:150px}
+    body.in-embed .cortexview svg{max-height:178px;width:auto;margin:0 auto}
+    body.in-embed .cortex-dir{margin-top:4px;font-size:10.5px}
+    body.in-embed .cortexlegend{margin:5px 0 0;font-size:11px}
+    body.in-embed .cortexview .hint{display:none}
+    body.in-embed .scrubber-wrap{margin-top:8px;padding-top:18px}
+    body.in-embed .scrubber-track-box{height:22px}
+    body.in-embed .scrubber-bubble{top:-20px;font-size:10.5px;padding:2px 8px}
+    body.in-embed .cortex-ticks{margin-top:4px}
+    body.in-embed .cortex-ticks button{padding:4px 10px;font-size:11px;border-radius:9px}
+    body.in-embed .cortical-controls{margin-top:8px;gap:8px}
+    body.in-embed .cortical-controls button{padding:6px 11px;font-size:12px}
+    body.in-embed .cortical-controls select{padding:5px 7px;font-size:11.5px}
+    body.in-embed .stage-panel{margin-top:12px;padding:16px}
+    body.in-embed .stage-col-main h2{font-size:23px}
+    body.in-embed .stage{min-height:250px;padding:8px}
+    body.in-embed .stage svg{max-height:320px}
     body.in-embed .regions{margin-top:10px;gap:6px}
     body.in-embed .regions button{padding:7px 6px;font-size:11px}
 
@@ -174,6 +292,8 @@
       .homehero{grid-template-columns:1fr}
       .bar{flex-wrap:wrap;gap:12px}
       .intro{align-items:start;flex-direction:column}
+      .stage-body{grid-template-columns:1fr}
+      .cortex-age-readout{text-align:left}
     }
     @media(max-width:700px){
       .cortexpanel{scroll-margin-top:140px;padding:15px}
@@ -189,13 +309,13 @@
       .regions{grid-template-columns:repeat(2,1fr)}
       .paneltop{padding:12px;flex-wrap:wrap}
       .stage{min-height:220px;padding:4px}
-      .info,.timeline,.quiz{padding:16px}
-      .devvis{grid-template-columns:1fr}
-      .ticks button{padding:5px 8px}
+      .info,.quiz{padding:16px}
       .viewerbottom{padding:10px;flex-wrap:wrap}
       footer{padding:0 14px 20px}
     }
-    @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+    @media(prefers-reduced-motion:reduce){
+      *{transition:none!important;scroll-behavior:auto!important}
+    }
   </style>
 </head>
 <body>
@@ -246,8 +366,8 @@
         <article class="panel homecard">
           <div class="eyebrow">02 / Development</div>
           <h2>The developing brain</h2>
-          <p>Travel from age five to 25+, animate cortical thickness and explore what changing brain networks mean for learning.</p>
-          <button data-page="development">Explore the timeline →</button>
+          <p>Travel smoothly from age five to 25+, scrub intermediate brain maturation stages and animate cortical thinning.</p>
+          <button data-page="development">Explore development →</button>
         </article>
         <article class="panel homecard">
           <div class="eyebrow">03 / Retrieval</div>
@@ -296,112 +416,74 @@
     </section>
 
     <section id="development" class="page hide">
-      <div class="intro">
-        <div>
-          <div class="eyebrow">02 / Growth &amp; change</div>
-          <h1>The developing brain.</h1>
-          <p>Explore broad stages of development from age 5 to 25+. Ages are illustrative milestones, not diagnostic thresholds.</p>
-        </div>
-        <button class="cortexjump" id="cortexJump">Explore continuous cortical thickness ↓</button>
-      </div>
-
-      <div class="layout">
-        <div class="panel timeline">
-          <div class="paneltop" style="padding:0 0 14px">
-            <div>
-              <strong>Development timeline</strong>
-              <div class="mini">Childhood → early adulthood · Original 3D MRI views</div>
-            </div>
-            <button id="play">▶ Play timeline</button>
-          </div>
-          <div class="age" id="ageText">5 years</div>
-          <div class="devvis">
-            <div class="devimg" id="devSide">
-              <div class="side-brain-set" id="devSideSet">
-                <img src="side-brain-1.png" class="brain-stage brain-side" id="sideBrain5" alt="Side Brain at age 5" style="opacity: 1;">
-                <img src="side-brain-2.png" class="brain-stage brain-side" id="sideBrain10" alt="Side Brain at age 10" style="opacity: 0;">
-                <img src="side-brain-3.png" class="brain-stage brain-side" id="sideBrain15" alt="Side Brain at age 15" style="opacity: 0;">
-                <img src="side-brain-4.png" class="brain-stage brain-side" id="sideBrain20" alt="Side Brain at age 20" style="opacity: 0;">
-                <img src="side-brain-5.png" class="brain-stage brain-side" id="sideBrain25" alt="Side Brain at age 25" style="opacity: 0;">
-              </div>
-              <small>Side view · Frontal (left) ← → Occipital (right)</small>
-            </div>
-            <div class="devimg" id="devTop">
-              <div class="top-brain-set" id="devTopSet">
-                <img src="brain-stage-1.png" class="brain-stage" id="topBrain5" alt="Top Brain at age 5" style="opacity: 1;">
-                <img src="brain-stage-2.png" class="brain-stage" id="topBrain10" alt="Top Brain at age 10" style="opacity: 0;">
-                <img src="brain-stage-3.png" class="brain-stage" id="topBrain15" alt="Top Brain at age 15" style="opacity: 0;">
-                <img src="brain-stage-4.png" class="brain-stage" id="topBrain20" alt="Top Brain at age 20" style="opacity: 0;">
-                <img src="brain-stage-5.png" class="brain-stage" id="topBrain25" alt="Top Brain at age 25" style="opacity: 0;">
-              </div>
-              <small>Top (dorsal) view · Frontal (top) ↑ ↓ Occipital</small>
-            </div>
-          </div>
-          <div class="maturity-key">
-            <span>More mature (thinner cortex)</span>
-            <div class="maturity-bar" aria-hidden="true"></div>
-            <span>Less mature (thicker cortex)</span>
-          </div>
-          <div id="devLegend" class="hint">Original BrainDev cortical maturation renders: purple/blue to yellow/red illustrates regional grey-matter maturation across childhood to early adulthood.</div>
-          <label for="ageSlider" class="hint" style="display:block;margin-top:10px">Choose an age</label>
-          <input id="ageSlider" type="range" min="0" max="4" value="0" step="1">
-          <div class="ticks" id="ticks"></div>
-          <p class="hint">Visuals are educational illustrations, not individual brain scans or quantitative maturity scores.</p>
-        </div>
-
-        <aside class="panel info" aria-live="polite">
-          <div id="ageDetails"></div>
-          <button class="next" data-page="quiz">Check your knowledge →</button>
-        </aside>
-      </div>
-
+      <!-- Container 02B: Unified continuous cortical maturation & thickness -->
       <div id="cortical" class="panel cortexpanel">
         <div class="cortexheader">
           <div>
-            <div class="eyebrow">02B / Cortical thickness</div>
+            <div class="eyebrow">02 / Growth &amp; cortical thickness</div>
             <h2>Watch the cortex change.</h2>
-            <p>Explore a continuous transition of cortical thinning from age 5 to 25 alongside an enlarged grey-matter cross-section.</p>
+            <p>Drag smoothly across ages 5 to 25+ to explore intermediate cortical maturation states alongside an enlarged grey-matter cross-section.</p>
           </div>
-          <div>
-            <div class="cortical-age" id="cortexAge">5.0 years</div>
-            <div class="cortexstage" id="cortexStage">Childhood</div>
+          <div class="cortexheader-right">
+            <button class="primary" id="playTimelineTop">▶ Play timeline</button>
+            <div class="cortex-age-readout">
+              <div class="cortical-age" id="cortexAge">5.0 years</div>
+              <div class="transition-pill" id="ageTransitionBadge">
+                <span class="transition-dot" aria-hidden="true"></span>
+                <span id="ageTransitionText">Milestone · Early childhood</span>
+              </div>
+            </div>
           </div>
         </div>
 
         <div class="cortexgrid">
-          <div class="cortexview">
+          <div class="cortexview" id="cortexSurfaceCard">
             <div class="cortexview-head">
-              <div class="mini">CORTICAL SURFACE · LATERAL VIEW</div>
+              <div class="mini" id="cortexSurfaceCaption">CORTICAL SURFACE · LATERAL VIEW</div>
               <div class="toggle" role="group" aria-label="Cortical surface view mode">
-                <button type="button" id="cxModeImages" aria-pressed="true">3D Brain Images</button>
+                <button type="button" id="cxModeImages" aria-pressed="true">Side 3D</button>
+                <button type="button" id="cxModeTop" aria-pressed="false">Top 3D</button>
                 <button type="button" id="cxModeSchematic" aria-pressed="false">Lobe Schematic</button>
               </div>
             </div>
 
             <div id="cortexImageWrap" class="cortex-side-stage">
               <div class="side-brain-set" id="cortexSideSet">
-                <img src="side-brain-1.png" class="brain-stage brain-side" id="cxSideBrain5" alt="Lateral cortex at age 5" style="opacity: 1;">
-                <img src="side-brain-2.png" class="brain-stage brain-side" id="cxSideBrain10" alt="Lateral cortex at age 10" style="opacity: 0;">
-                <img src="side-brain-3.png" class="brain-stage brain-side" id="cxSideBrain15" alt="Lateral cortex at age 15" style="opacity: 0;">
-                <img src="side-brain-4.png" class="brain-stage brain-side" id="cxSideBrain20" alt="Lateral cortex at age 20" style="opacity: 0;">
-                <img src="side-brain-5.png" class="brain-stage brain-side" id="cxSideBrain25" alt="Lateral cortex at age 25" style="opacity: 0;">
+                <img src="side-brain-1.png" class="brain-stage brain-side" id="sideBrain5" alt="Side Brain at age 5" style="opacity: 1;">
+                <img src="side-brain-2.png" class="brain-stage brain-side" id="sideBrain10" alt="Side Brain at age 10" style="opacity: 0;">
+                <img src="side-brain-3.png" class="brain-stage brain-side" id="sideBrain15" alt="Side Brain at age 15" style="opacity: 0;">
+                <img src="side-brain-4.png" class="brain-stage brain-side" id="sideBrain20" alt="Side Brain at age 20" style="opacity: 0;">
+                <img src="side-brain-5.png" class="brain-stage brain-side" id="sideBrain25" alt="Side Brain at age 25" style="opacity: 0;">
+                <canvas class="brain-blend-canvas brain-side" id="cxSideCanvas" width="270" height="214" aria-label="Continuous cortical lateral surface morph"></canvas>
               </div>
             </div>
+
+            <div id="cortexTopWrap" class="cortex-side-stage hide">
+              <div class="top-brain-set" id="cortexTopSet">
+                <img src="brain-stage-1.png" class="brain-stage" id="topBrain5" alt="Top Brain at age 5" style="opacity: 1;">
+                <img src="brain-stage-2.png" class="brain-stage" id="topBrain10" alt="Top Brain at age 10" style="opacity: 0;">
+                <img src="brain-stage-3.png" class="brain-stage" id="topBrain15" alt="Top Brain at age 15" style="opacity: 0;">
+                <img src="brain-stage-4.png" class="brain-stage" id="topBrain20" alt="Top Brain at age 20" style="opacity: 0;">
+                <img src="brain-stage-5.png" class="brain-stage" id="topBrain25" alt="Top Brain at age 25" style="opacity: 0;">
+                <canvas class="brain-blend-canvas" id="cxTopCanvas" width="226" height="300" aria-label="Continuous dorsal top brain morph"></canvas>
+              </div>
+            </div>
+
             <div id="cortexMap" class="hide"></div>
 
-            <div class="cortex-dir">
+            <div class="cortex-dir" id="cortexDir">
               <span>← Frontal lobe (matures last)</span>
               <span>Occipital / sensory (matures earlier) →</span>
             </div>
             <div class="cortexlegend">
-              <span>Relatively thinner</span>
+              <span>More mature (thinner cortex)</span>
               <div id="cortexGradient" class="cortexgradient"></div>
-              <span>Relatively thicker</span>
+              <span>Less mature (thicker cortex)</span>
             </div>
-            <p class="hint">Colours show a conceptual thickness scale, not measured millimetres or individual maturity scores.</p>
+            <p class="hint">Colours show an illustrative cortical maturation scale, not measured millimetres or individual maturity scores.</p>
           </div>
 
-          <div class="cortexview">
+          <div class="cortexview" id="cortexLayerCard">
             <div class="mini">CORTICAL LAYER · ENLARGED SECTION</div>
             <svg viewBox="0 0 320 215" role="img" aria-label="Conceptual cross-section showing the outer grey matter layer thinning with age">
               <defs>
@@ -423,17 +505,30 @@
           </div>
         </div>
 
-        <label for="cortexSlider" class="hint" style="display:block;margin-top:10px">Drag to explore age continuously</label>
-        <input id="cortexSlider" type="range" min="5" max="25" step="0.05" value="5" aria-label="Cortical thickness age">
-        <div class="cortex-ticks">
-          <button data-cortex-age="5">5</button>
-          <button data-cortex-age="10">10</button>
-          <button data-cortex-age="15">15</button>
-          <button data-cortex-age="20">20</button>
-          <button data-cortex-age="25">25</button>
+        <div class="scrubber-wrap" id="cortexScrubberWrap" style="--pct:0">
+          <div class="scrubber-label-row">
+            <label for="cortexSlider" class="hint">Drag smoothly to explore any age (5–25+)</label>
+            <span class="hint" id="cortexBlendHint">Milestone · 5 years</span>
+          </div>
+          <div class="scrubber-track-box">
+            <div class="scrubber-bubble" id="cortexBubble" aria-hidden="true">5.0 yrs</div>
+            <div class="scrubber-detents" id="cortexDetents" aria-hidden="true">
+              <i class="near"></i><i></i><i></i><i></i><i></i>
+            </div>
+            <input id="cortexSlider" class="smooth-range" type="range" min="5" max="25" step="0.05" value="5" aria-label="Cortical development age from 5 to 25 years">
+          </div>
         </div>
+
+        <div class="cortex-ticks" id="cortexTicks">
+          <button data-cortex-age="5" aria-pressed="true">5</button>
+          <button data-cortex-age="10" aria-pressed="false">10</button>
+          <button data-cortex-age="15" aria-pressed="false">15</button>
+          <button data-cortex-age="20" aria-pressed="false">20</button>
+          <button data-cortex-age="25" aria-pressed="false">25+</button>
+        </div>
+
         <div class="cortical-controls">
-          <button class="primary" id="cortexPlay">▶ Play animation</button>
+          <button class="primary" id="cortexPlay">▶ Play timeline</button>
           <button id="cortexReset">↺ Reset</button>
           <label for="cortexSpeed">Playback speed</label>
           <select id="cortexSpeed">
@@ -443,6 +538,7 @@
           </select>
           <label><input type="checkbox" id="cortexLoop"> Loop</label>
         </div>
+
         <div class="cortexnotes">
           <div>
             <strong>What changes?</strong>
@@ -453,12 +549,27 @@
             <p>Cortical thinning is not simply loss of brain cells. MRI-derived thickness may reflect several processes, including changes in tissue composition and intracortical myelination.</p>
           </div>
         </div>
+
         <div class="cortexcallout">
-          This animation is a qualitative teaching model, not individual clinical scan data. Its colour values and layer dimensions are illustrative, not clinical measurements or a maturity score.
+          This animation smoothly interpolates between educational cortical maturation renders, not individual clinical scan data. Its colour values and layer dimensions are illustrative, not clinical measurements or a maturity score.
           <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5373125/" target="_blank" rel="noopener">Research: Tamnes et al. (2017)</a> ·
           <a href="https://jamanetwork.com/journals/jamapsychiatry/fullarticle/2767407" target="_blank" rel="noopener">Parker et al. (2020)</a>.
         </div>
       </div>
+
+      <!-- Stage Details Container moved directly below Container 2B -->
+      <aside class="panel stage-panel" aria-live="polite" aria-label="Current developmental stage details">
+        <div class="stage-progress-box">
+          <div class="stage-progress-top">
+            <span id="stageSpanLabel">Early childhood (5 yrs)</span>
+            <b id="stagePctLabel">0%</b>
+          </div>
+          <div class="stage-progress-track">
+            <div class="stage-progress-fill" id="stageProgressFill"></div>
+          </div>
+        </div>
+        <div id="ageDetails" class="stage-body"></div>
+      </aside>
     </section>
 
     <section id="quiz" class="page hide">
@@ -475,7 +586,7 @@
 
     <details class="panel sourcebox">
       <summary>About this resource &amp; scientific references</summary>
-      <p>Redesigned from the original <a href="https://huggingface.co/spaces/taggdaniel/braindev" target="_blank" rel="noopener">BrainDev project</a> using the original lateral and dorsal cortical development brain stage images. The interactive anatomy drawing is a simplified educational schematic. Development stages are broad examples; there is no single age at which all brain functions become mature.</p>
+      <p>Redesigned from the original <a href="https://huggingface.co/spaces/taggdaniel/braindev" target="_blank" rel="noopener">BrainDev project</a> using the original lateral and dorsal cortical development brain stage images with zero-dip premultiplied-alpha continuous morphing. The interactive anatomy drawing is a simplified educational schematic. Development stages are broad examples; there is no single age at which all brain functions become mature.</p>
       <p>Further reading: <a href="https://www.nimh.nih.gov/health/publications/the-teen-brain-7-things-to-know" target="_blank" rel="noopener">NIMH – The Teen Brain</a> · <a href="https://www.hopkinsmedicine.org/health/conditions-and-diseases/anatomy-of-the-brain" target="_blank" rel="noopener">Johns Hopkins Medicine – Brain Anatomy</a>.</p>
     </details>
   </main>
@@ -548,57 +659,561 @@
     document.getElementById('resetExplore').onclick=()=>{visited.clear();selected='frontal';mode='surface';showLabels=true;renderBrain();};
     document.getElementById('nextRegion').onclick=()=>{if(visited.size===7)navigate('quiz');else selectRegion(R[(R.findIndex(x=>x.id===selected)+1)%R.length].id);};
 
+    /* =====================================================================
+     * Unified Continuous Cortical Development Morph Engine
+     *  - Zero-dip premultiplied-alpha <canvas> interpolation (Side & Top 3D)
+     *  - Graceful zero-dip CSS dual-layer fallback if canvas pixels unavailable
+     *  - 60fps requestAnimationFrame damped dragging, cubic-eased milestone
+     *    tweens, and continuous Play timeline autoplay
+     * ===================================================================== */
     const A=[
-      {age:'5',title:'Early childhood',desc:'Brain networks are developing rapidly through experience, play, language and social interaction. Children are building foundational skills in attention and self-regulation.',learn:'Use play, repetition, routines and concrete experiences. Model how to manage feelings and break tasks into small steps.',tags:['Play','Language','Early self-regulation']},
-      {age:'10',title:'Middle childhood',desc:'Connections supporting memory, attention and increasingly complex thinking are being refined. Experience and practice help networks become more efficient.',learn:'Use clear routines, opportunities to practise and gradually increasing independence.',tags:['Practice','Attention','Memory']},
-      {age:'15',title:'Adolescence',desc:'Networks involved in reward, emotion, social relationships and cognitive control continue to change. Young people can reason effectively, but context, stress and peer influence may affect decisions.',learn:'Offer meaningful choices, calm feedback, predictable boundaries and opportunities to reflect.',tags:['Social learning','Reward','Cognitive control']},
-      {age:'20',title:'Early adulthood',desc:'Brain networks continue to develop, including those supporting planning and self-regulation. Experiences, responsibilities and relationships shape learning.',learn:'Encourage independent planning and reflection, while providing support when it is needed.',tags:['Independence','Planning','Reflection']},
-      {age:'25+',title:'Continuing development',desc:'Many developmental changes extend into the twenties, but the timing differs across people and brain systems. Learning and brain plasticity continue throughout life.',learn:'Avoid treating age as a measure of ability. Use individual needs, experience and context to guide support.',tags:['Plasticity','Individual variation','Lifelong learning']}
+      {ageNum:5,age:'5',title:'Early childhood',desc:'Brain networks are developing rapidly through experience, play, language and social interaction. Children are building foundational skills in attention and self-regulation.',learn:'Use play, repetition, routines and concrete experiences. Model how to manage feelings and break tasks into small steps.',tags:['Play','Language','Early self-regulation']},
+      {ageNum:10,age:'10',title:'Middle childhood',desc:'Connections supporting memory, attention and increasingly complex thinking are being refined. Experience and practice help networks become more efficient.',learn:'Use clear routines, opportunities to practise and gradually increasing independence.',tags:['Practice','Attention','Memory']},
+      {ageNum:15,age:'15',title:'Adolescence',desc:'Networks involved in reward, emotion, social relationships and cognitive control continue to change. Young people can reason effectively, but context, stress and peer influence may affect decisions.',learn:'Offer meaningful choices, calm feedback, predictable boundaries and opportunities to reflect.',tags:['Social learning','Reward','Cognitive control']},
+      {ageNum:20,age:'20',title:'Early adulthood',desc:'Brain networks continue to develop, including those supporting planning and self-regulation. Experiences, responsibilities and relationships shape learning.',learn:'Encourage independent planning and reflection, while providing support when it is needed.',tags:['Independence','Planning','Reflection']},
+      {ageNum:25,age:'25+',title:'Continuing development',desc:'Many developmental changes extend into the twenties, but the timing differs across people and brain systems. Learning and brain plasticity continue throughout life.',learn:'Avoid treating age as a measure of ability. Use individual needs, experience and context to guide support.',tags:['Plasticity','Individual variation','Lifelong learning']}
     ];
 
-    let ageIndex=0, timer=null;
-    const devSideImgs=[
-      document.getElementById('sideBrain5'),
-      document.getElementById('sideBrain10'),
-      document.getElementById('sideBrain15'),
-      document.getElementById('sideBrain20'),
-      document.getElementById('sideBrain25')
-    ];
-    const devTopImgs=[
-      document.getElementById('topBrain5'),
-      document.getElementById('topBrain10'),
-      document.getElementById('topBrain15'),
-      document.getElementById('topBrain20'),
-      document.getElementById('topBrain25')
-    ];
+    const prefersReducedMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    function setDiscreteStageOpacities(imgs, activeIdx){
-      imgs.forEach((img, idx)=>{
-        if(img) img.style.opacity = idx===activeIdx ? '1' : '0';
+    function createPremulMorphBank(imgs, width, height) {
+      const bank = { width, height, ready: false, premulFrames: null, targets: [] };
+
+      function decodeAll() {
+        try {
+          const off = document.createElement('canvas');
+          off.width = width;
+          off.height = height;
+          const octx = off.getContext('2d', { willReadFrequently: true });
+          const frames = [];
+          for (const img of imgs) {
+            octx.clearRect(0, 0, width, height);
+            octx.drawImage(img, 0, 0, width, height);
+            const raw = octx.getImageData(0, 0, width, height).data;
+            const pre = new Uint8Array(raw.length);
+            for (let p = 0; p < raw.length; p += 4) {
+              const a = raw[p + 3];
+              if (a === 255) {
+                pre[p] = raw[p];
+                pre[p + 1] = raw[p + 1];
+                pre[p + 2] = raw[p + 2];
+                pre[p + 3] = 255;
+              } else if (a > 0) {
+                const f = a / 255;
+                pre[p] = (raw[p] * f + 0.5) | 0;
+                pre[p + 1] = (raw[p + 1] * f + 0.5) | 0;
+                pre[p + 2] = (raw[p + 2] * f + 0.5) | 0;
+                pre[p + 3] = a;
+              }
+            }
+            frames.push(pre);
+          }
+          bank.premulFrames = frames;
+          bank.ready = true;
+          for (const t of bank.targets) {
+            t.container.classList.add('is-canvas-ready');
+          }
+          renderAge(displayAge, { forceCanvas: true });
+        } catch (_) {
+          bank.ready = false;
+        }
+      }
+
+      const promises = imgs.map((img) => {
+        if (img.complete && img.naturalWidth > 0) return Promise.resolve();
+        return new Promise((res) => {
+          img.addEventListener('load', res, { once: true });
+          img.addEventListener('error', res, { once: true });
+        });
       });
+      Promise.all(promises).then(() => {
+        if (imgs.every((i) => i.complete && i.naturalWidth > 0)) decodeAll();
+      });
+
+      bank.attachTarget = (canvas, container, fallbackImgs) => {
+        const ctx = canvas.getContext('2d');
+        const imgData = ctx.createImageData(width, height);
+        const target = { canvas, ctx, imgData, container, fallbackImgs, lastPos: -1 };
+        bank.targets.push(target);
+        if (bank.ready) container.classList.add('is-canvas-ready');
+        return target;
+      };
+
+      bank.renderPos = (pos, force = false) => {
+        const clamped = Math.max(0, Math.min(4, pos));
+        const lo = Math.min(4, Math.floor(clamped));
+        const hi = Math.min(4, lo + 1);
+        const frac = clamped - lo;
+
+        for (const target of bank.targets) {
+          if (!force && Math.abs(target.lastPos - clamped) < 0.0005) continue;
+          target.lastPos = clamped;
+
+          if (bank.ready && bank.premulFrames) {
+            const fA = bank.premulFrames[lo];
+            const fB = bank.premulFrames[hi];
+            const out = target.imgData.data;
+            const len = out.length;
+
+            if (lo === hi || frac <= 0.001) {
+              for (let p = 0; p < len; p += 4) {
+                const a = fA[p + 3];
+                if (a === 255) {
+                  out[p] = fA[p]; out[p + 1] = fA[p + 1]; out[p + 2] = fA[p + 2]; out[p + 3] = 255;
+                } else if (a > 0) {
+                  const inv = 255 / a;
+                  out[p] = Math.min(255, (fA[p] * inv + 0.5) | 0);
+                  out[p + 1] = Math.min(255, (fA[p + 1] * inv + 0.5) | 0);
+                  out[p + 2] = Math.min(255, (fA[p + 2] * inv + 0.5) | 0);
+                  out[p + 3] = a;
+                } else {
+                  out[p + 3] = 0;
+                }
+              }
+            } else if (frac >= 0.999) {
+              for (let p = 0; p < len; p += 4) {
+                const a = fB[p + 3];
+                if (a === 255) {
+                  out[p] = fB[p]; out[p + 1] = fB[p + 1]; out[p + 2] = fB[p + 2]; out[p + 3] = 255;
+                } else if (a > 0) {
+                  const inv = 255 / a;
+                  out[p] = Math.min(255, (fB[p] * inv + 0.5) | 0);
+                  out[p + 1] = Math.min(255, (fB[p + 1] * inv + 0.5) | 0);
+                  out[p + 2] = Math.min(255, (fB[p + 2] * inv + 0.5) | 0);
+                  out[p + 3] = a;
+                } else {
+                  out[p + 3] = 0;
+                }
+              }
+            } else {
+              const w2 = (frac * 256 + 0.5) | 0;
+              const w1 = 256 - w2;
+              for (let p = 0; p < len; p += 4) {
+                const aOut = (fA[p + 3] * w1 + fB[p + 3] * w2 + 128) >> 8;
+                if (aOut === 255) {
+                  out[p] = (fA[p] * w1 + fB[p] * w2 + 128) >> 8;
+                  out[p + 1] = (fA[p + 1] * w1 + fB[p + 1] * w2 + 128) >> 8;
+                  out[p + 2] = (fA[p + 2] * w1 + fB[p + 2] * w2 + 128) >> 8;
+                  out[p + 3] = 255;
+                } else if (aOut > 0) {
+                  const pR = (fA[p] * w1 + fB[p] * w2) / 256;
+                  const pG = (fA[p + 1] * w1 + fB[p + 1] * w2) / 256;
+                  const pB = (fA[p + 2] * w1 + fB[p + 2] * w2) / 256;
+                  const inv = 255 / aOut;
+                  out[p] = Math.min(255, (pR * inv + 0.5) | 0);
+                  out[p + 1] = Math.min(255, (pG * inv + 0.5) | 0);
+                  out[p + 2] = Math.min(255, (pB * inv + 0.5) | 0);
+                  out[p + 3] = aOut;
+                } else {
+                  out[p + 3] = 0;
+                }
+              }
+            }
+            target.ctx.putImageData(target.imgData, 0, 0);
+          } else {
+            target.fallbackImgs.forEach((img, idx) => {
+              if (!img) return;
+              if (lo === hi) {
+                img.style.zIndex = idx === lo ? '2' : '0';
+                img.style.opacity = idx === lo ? '1' : '0';
+              } else if (idx === lo) {
+                img.style.zIndex = '1';
+                img.style.opacity = frac <= 0.85 ? '1' : ((1 - frac) / 0.15).toFixed(3);
+              } else if (idx === hi) {
+                img.style.zIndex = '2';
+                img.style.opacity = frac.toFixed(3);
+              } else {
+                img.style.zIndex = '0';
+                img.style.opacity = '0';
+              }
+            });
+          }
+        }
+      };
+
+      return bank;
     }
 
-    function renderAge(){
-      let a=A[ageIndex];
-      document.getElementById('ageText').textContent=`${a.age} years`;
-      document.getElementById('ageSlider').value=ageIndex;
-      document.getElementById('ageSlider').setAttribute('aria-valuetext',`${a.age} years`);
-      setDiscreteStageOpacities(devSideImgs, ageIndex);
-      setDiscreteStageOpacities(devTopImgs, ageIndex);
-      document.getElementById('ticks').innerHTML=A.map((item,i)=>`<button data-age="${i}" aria-pressed="${i===ageIndex}">${item.age}</button>`).join('');
-      document.querySelectorAll('[data-age]').forEach(b=>b.onclick=()=>{stopPlay();ageIndex=+b.dataset.age;renderAge();document.querySelector(`[data-age="${ageIndex}"]`)?.focus();});
-      document.getElementById('ageDetails').innerHTML=`<div class="tag">Stage ${ageIndex+1} / 05</div><h2>${a.title}</h2><p>${a.desc}</p><div class="chips">${a.tags.map(c=>`<span class="chip">${c}</span>`).join('')}</div><div class="example"><h3>Implications for learning</h3><p>${a.learn}</p></div><p class="hint">Development varies between individuals. Age alone does not determine capability or behaviour.</p>`;
+    const sideImgs=['sideBrain5','sideBrain10','sideBrain15','sideBrain20','sideBrain25'].map(id=>document.getElementById(id));
+    const topImgs=['topBrain5','topBrain10','topBrain15','topBrain20','topBrain25'].map(id=>document.getElementById(id));
+
+    const sideMorphBank = createPremulMorphBank(sideImgs, 270, 214);
+    const topMorphBank = createPremulMorphBank(topImgs, 226, 300);
+
+    sideMorphBank.attachTarget(document.getElementById('cxSideCanvas'), document.getElementById('cortexSideSet'), sideImgs);
+    topMorphBank.attachTarget(document.getElementById('cxTopCanvas'), document.getElementById('cortexTopSet'), topImgs);
+
+    // Unified continuous age state (5.0 .. 25.0)
+    let displayAge = 5.0;
+    let targetAge = 5.0;
+    let isDraggingSlider = false;
+    let isPlaying = false;
+    let tweenState = null;
+    let rafId = null;
+    let lastFrameTs = null;
+    let lastStageIdx = -1;
+    let stageSwitchTimer = null;
+
+    const cortexSlider = document.getElementById('cortexSlider');
+    const cortexScrubberWrap = document.getElementById('cortexScrubberWrap');
+    const cortexBubble = document.getElementById('cortexBubble');
+    const cortexDetents = Array.from(document.querySelectorAll('#cortexDetents i'));
+    const cortexTickBtns = Array.from(document.querySelectorAll('#cortexTicks button[data-cortex-age]'));
+    const cortexSurfaceCard = document.getElementById('cortexSurfaceCard');
+    const cortexLayerCard = document.getElementById('cortexLayerCard');
+    const playTimelineTopBtn = document.getElementById('playTimelineTop');
+    const cortexPlayBtn = document.getElementById('cortexPlay');
+
+    function easeInOutCubic(t){
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
     }
 
-    function stopPlay(){if(timer)clearInterval(timer);timer=null;document.getElementById('play').textContent='▶ Play timeline';}
-    document.getElementById('ageSlider').oninput=e=>{stopPlay();ageIndex=+e.target.value;renderAge();};
-    document.getElementById('play').onclick=()=>{
-      if(timer){stopPlay();return;}
-      if(ageIndex===4){ageIndex=0;renderAge();}
-      document.getElementById('play').textContent='Ⅱ Pause';
-      timer=setInterval(()=>{ageIndex++;renderAge();if(ageIndex===4)stopPlay();},2000);
+    function computeAmbientGlow(age){
+      const u = Math.max(0, Math.min(1, (age - 5) / 20));
+      const stops = [
+        [242, 130, 96],
+        [72, 206, 178],
+        [124, 88, 238]
+      ];
+      const scaled = u * 2;
+      const i = Math.min(1, Math.floor(scaled));
+      const f = scaled - i;
+      const rgb = stops[i].map((c, k) => Math.round(c + (stops[i + 1][k] - c) * f));
+      return `rgba(${rgb[0]},${rgb[1]},${rgb[2]},0.22)`;
+    }
+
+    function formatAgeLabel(age){
+      if (age >= 24.97) return '25+ years';
+      return `${age.toFixed(1)} years`;
+    }
+
+    function updateStageCard(stageIdx, animate = true){
+      if (stageIdx === lastStageIdx) return;
+      lastStageIdx = stageIdx;
+      const a = A[stageIdx];
+      const container = document.getElementById('ageDetails');
+      const html = `
+        <div class="stage-col-main">
+          <div class="tag">Stage ${stageIdx + 1} / 05 · ${a.age} years</div>
+          <h2>${a.title}</h2>
+          <p>${a.desc}</p>
+          <div class="chips">${a.tags.map(c=>`<span class="chip">${c}</span>`).join('')}</div>
+        </div>
+        <div class="stage-col-side">
+          <div class="example">
+            <h3>Implications for learning</h3>
+            <p>${a.learn}</p>
+          </div>
+          <p class="hint" style="margin:0">Development varies between individuals. Age alone does not determine capability or behaviour.</p>
+          <button class="next" data-page="quiz">Check your knowledge →</button>
+        </div>
+      `;
+
+      if (!animate || prefersReducedMotion() || !container.innerHTML) {
+        container.innerHTML = html;
+        container.classList.remove('is-switching');
+        return;
+      }
+      clearTimeout(stageSwitchTimer);
+      container.classList.add('is-switching');
+      stageSwitchTimer = setTimeout(() => {
+        container.innerHTML = html;
+        requestAnimationFrame(() => container.classList.remove('is-switching'));
+      }, 95);
+    }
+
+    // Continuous qualitative cortical-thickness model
+    const cxIds=['frontal','parietal','temporal','occipital'];
+    const cxParams={frontal:[.96,.64,15,3.3],parietal:[.90,.62,12,3.9],temporal:[.93,.50,16,5],occipital:[.70,.43,10,4.2]};
+    let cxViewMode='images'; // 'images' | 'top' | 'schematic'
+    const cxStops=[[70,90,203],[66,200,193],[240,205,112],[242,120,112]];
+
+    function cxColour(v){
+      let x=Math.max(0,Math.min(1,v))*3,i=Math.min(2,Math.floor(x)),f=x-i;
+      return `rgb(${cxStops[i].map((n,k)=>Math.round(n+(cxStops[i+1][k]-n)*f)).join(',')})`;
+    }
+    function cxThickness(id,age){
+      let [initial,drop,mid,spread]=cxParams[id];
+      let sig=x=>1/(1+Math.exp(-(x-mid)/spread));
+      return initial-drop*(sig(age)-sig(5))/(sig(25)-sig(5));
+    }
+
+    function setCortexViewMode(nextMode){
+      cxViewMode = ['images','top','schematic'].includes(nextMode) ? nextMode : 'images';
+      document.getElementById('cortexImageWrap').classList.toggle('hide', cxViewMode !== 'images');
+      document.getElementById('cortexTopWrap').classList.toggle('hide', cxViewMode !== 'top');
+      document.getElementById('cortexMap').classList.toggle('hide', cxViewMode !== 'schematic');
+      document.getElementById('cxModeImages').setAttribute('aria-pressed', String(cxViewMode === 'images'));
+      document.getElementById('cxModeTop').setAttribute('aria-pressed', String(cxViewMode === 'top'));
+      document.getElementById('cxModeSchematic').setAttribute('aria-pressed', String(cxViewMode === 'schematic'));
+      document.getElementById('cortexGradient').classList.toggle('schematic-scale', cxViewMode === 'schematic');
+      document.getElementById('cortexSurfaceCaption').textContent =
+        cxViewMode === 'top'
+          ? 'CORTICAL SURFACE · TOP (DORSAL) VIEW'
+          : cxViewMode === 'schematic'
+            ? 'CORTICAL SURFACE · LOBE SCHEMATIC'
+            : 'CORTICAL SURFACE · LATERAL VIEW';
+      document.getElementById('cortexDir').innerHTML =
+        cxViewMode === 'top'
+          ? '<span>↑ Frontal pole (matures last)</span><span>Occipital pole (matures earlier) ↓</span>'
+          : '<span>← Frontal lobe (matures last)</span><span>Occipital / sensory (matures earlier) →</span>';
+    }
+    document.getElementById('cxModeImages').onclick=()=>setCortexViewMode('images');
+    document.getElementById('cxModeTop').onclick=()=>setCortexViewMode('top');
+    document.getElementById('cxModeSchematic').onclick=()=>setCortexViewMode('schematic');
+
+    function initCortex(){
+      const names={frontal:'Frontal',parietal:'Parietal',temporal:'Temporal',occipital:'Occipital'};
+      document.getElementById('cortexMap').innerHTML=`<svg viewBox="50 38 590 315" role="img" aria-label="Schematic cerebral lobes with animated relative cortical thickness colours"><defs><linearGradient id="cxShading" x2=".25" y2="1"><stop stop-color="#fff" stop-opacity=".20"/><stop offset="1" stop-color="#091323" stop-opacity=".30"/></linearGradient></defs>${cxIds.map(id=>`<g><path id="cx-${id}" d="${shapes[id]}" stroke="#101a2a" stroke-width="2.5"/><path d="${shapes[id]}" fill="url(#cxShading)" pointer-events="none"/>${folds[id].map(d=>`<path d="${d}" fill="none" stroke="#0c182a" stroke-opacity=".36" stroke-width="3.6" stroke-linecap="round"/><path d="${d}" transform="translate(0 -2)" fill="none" stroke="#fff" stroke-opacity=".20" stroke-width="1.5"/>`).join('')}<text class="cortexmaplabel" x="${positions[id][0]}" y="${positions[id][1]}">${names[id]}</text></g>`).join('')}</svg>`;
+      setCortexViewMode('images');
+    }
+
+    function renderAge(age, { forceCanvas = false } = {}) {
+      const clamped = Math.max(5, Math.min(25, age));
+      const pct = (clamped - 5) / 20;
+      const pos = (clamped - 5) / 5;
+      const lo = Math.min(4, Math.floor(pos));
+      const hi = Math.min(4, lo + 1);
+      const frac = pos - lo;
+      const isBetween = lo !== hi && frac > 0.04 && frac < 0.96;
+      const nearestIdx = Math.round(pos);
+
+      // 1. Zero-dip premultiplied canvas morph for Side 3D & Top 3D views
+      sideMorphBank.renderPos(pos, forceCanvas);
+      topMorphBank.renderPos(pos, forceCanvas);
+
+      // 2. Ambient cortical glow
+      document.documentElement.style.setProperty('--stage-glow', computeAmbientGlow(clamped));
+
+      // 3. Age readout, live transition badge & progress bar
+      const label = formatAgeLabel(clamped);
+      document.getElementById('cortexAge').textContent = label;
+      const badge = document.getElementById('ageTransitionBadge');
+      const badgeText = document.getElementById('ageTransitionText');
+      const blendHint = document.getElementById('cortexBlendHint');
+
+      if (isBetween) {
+        const pctBlend = Math.round(frac * 100);
+        badge.classList.add('is-interpolating');
+        badgeText.textContent = `${A[lo].title} → ${A[hi].title} (${pctBlend}%)`;
+        blendHint.textContent = `Blending ${A[lo].age} → ${A[hi].age} yrs (${pctBlend}%)`;
+        document.getElementById('stageSpanLabel').textContent = `${A[lo].title} → ${A[hi].title}`;
+      } else {
+        badge.classList.remove('is-interpolating');
+        badgeText.textContent = `Milestone · ${A[nearestIdx].title}`;
+        blendHint.textContent = `Milestone · ${A[nearestIdx].age} years`;
+        document.getElementById('stageSpanLabel').textContent = `${A[nearestIdx].title} (${A[nearestIdx].age} yrs)`;
+      }
+
+      document.getElementById('stagePctLabel').textContent = `${Math.round(pct * 100)}%`;
+      document.getElementById('stageProgressFill').style.width = `${(pct * 100).toFixed(2)}%`;
+
+      // 4. Tactile slider fill, bubble & milestone ticks (never fight active thumb drag)
+      const sliderAge = isDraggingSlider ? targetAge : clamped;
+      const sliderPct = (sliderAge - 5) / 20;
+      const shortBubble = sliderAge >= 24.97 ? '25+ yrs' : `${sliderAge.toFixed(1)} yrs`;
+      cortexBubble.textContent = shortBubble;
+      cortexScrubberWrap.style.setProperty('--pct', sliderPct.toFixed(4));
+      cortexSlider.style.setProperty('--pct', sliderPct.toFixed(4));
+      if (!isDraggingSlider) {
+        cortexSlider.value = clamped.toFixed(2);
+      }
+      cortexSlider.setAttribute('aria-valuetext', `${label} — ${A[nearestIdx].title}`);
+
+      cortexDetents.forEach((dot, idx) => {
+        dot.classList.toggle('passed', idx < pos - 0.12);
+        dot.classList.toggle('near', Math.abs(idx - pos) <= 0.14);
+      });
+      cortexTickBtns.forEach((btn, idx) => {
+        btn.setAttribute('aria-pressed', String(idx === nearestIdx && !isBetween));
+        btn.classList.toggle('is-blending', isBetween && (idx === lo || idx === hi));
+      });
+
+      // 5. Stage info card below 2B
+      updateStageCard(nearestIdx, true);
+
+      // 6. Enlarged cortical grey-matter cross-section & schematic lobes
+      let v = 0;
+      for (const id of cxIds) {
+        const t = cxThickness(id, clamped);
+        v += t / 4;
+        const lobeEl = document.getElementById('cx-' + id);
+        if (lobeEl) lobeEl.setAttribute('fill', cxColour(t));
+      }
+      const w = 9 + 22 * v;
+      const ribbon = `M12 ${96 - w} C40 ${32 - w} 68 ${32 - w} 94 ${84 - w} S145 ${130 - w} 172 ${70 - w} S224 ${29 - w} 249 ${82 - w} S290 ${120 - w} 308 ${75 - w} L308 75 C290 120 274 135 249 82 C224 29 199 10 172 70 C145 130 120 136 94 84 C68 32 40 32 12 96 Z`;
+      document.getElementById('cortexRibbon').setAttribute('d', ribbon);
+      document.getElementById('cortexRibbon').setAttribute('fill', cxColour(v));
+      document.getElementById('cortexMeasure').setAttribute('d', `M308 ${75 - w} H315 M312 ${75 - w} V75 M308 75 H315`);
+      document.getElementById('cortexMeasureLabel').setAttribute('y', Math.max(15, 65 - w));
+    }
+
+    function updatePlayButtons(){
+      const text = isPlaying ? 'Ⅱ Pause timeline' : '▶ Play timeline';
+      playTimelineTopBtn.textContent = text;
+      cortexPlayBtn.textContent = text;
+    }
+
+    function stopAllMotion(){
+      isPlaying = false;
+      tweenState = null;
+      lastFrameTs = null;
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      updatePlayButtons();
+    }
+
+    function ensureAnimationLoop(){
+      if (rafId !== null) return;
+      lastFrameTs = null;
+      rafId = requestAnimationFrame(animationTick);
+    }
+
+    function animationTick(now){
+      const dt = lastFrameTs !== null ? Math.min(0.05, (now - lastFrameTs) / 1000) : 0.016;
+      lastFrameTs = now;
+      let keepRunning = false;
+
+      if (isPlaying) {
+        const speed = Number(document.getElementById('cortexSpeed')?.value || 1);
+        displayAge += dt * 1.75 * speed;
+        targetAge = displayAge;
+
+        if (displayAge >= 25) {
+          if (document.getElementById('cortexLoop')?.checked) {
+            displayAge = 5 + (displayAge - 25);
+            targetAge = displayAge;
+            keepRunning = true;
+          } else {
+            displayAge = 25;
+            targetAge = 25;
+            isPlaying = false;
+            updatePlayButtons();
+          }
+        } else {
+          keepRunning = true;
+        }
+        renderAge(displayAge);
+      } else if (tweenState) {
+        const elapsed = now - tweenState.start;
+        const u = Math.min(1, elapsed / tweenState.duration);
+        const eased = easeInOutCubic(u);
+        displayAge = tweenState.from + (tweenState.to - tweenState.from) * eased;
+        targetAge = tweenState.to;
+        renderAge(displayAge);
+        if (u < 1) {
+          keepRunning = true;
+        } else {
+          displayAge = tweenState.to;
+          tweenState = null;
+          renderAge(displayAge);
+        }
+      } else {
+        const diff = targetAge - displayAge;
+        if (prefersReducedMotion() || Math.abs(diff) < 0.004) {
+          displayAge = targetAge;
+          renderAge(displayAge);
+        } else {
+          const factor = 1 - Math.exp(-26 * dt);
+          displayAge += diff * factor;
+          renderAge(displayAge);
+          keepRunning = true;
+        }
+      }
+
+      if (keepRunning) {
+        rafId = requestAnimationFrame(animationTick);
+      } else {
+        rafId = null;
+        lastFrameTs = null;
+      }
+    }
+
+    function scrubToAge(nextAge){
+      isPlaying = false;
+      tweenState = null;
+      updatePlayButtons();
+      targetAge = Math.max(5, Math.min(25, Number(nextAge)));
+      if (prefersReducedMotion()) {
+        displayAge = targetAge;
+        renderAge(displayAge);
+      } else {
+        ensureAnimationLoop();
+      }
+    }
+
+    function tweenToAge(nextAge){
+      isPlaying = false;
+      updatePlayButtons();
+      const clamped = Math.max(5, Math.min(25, Number(nextAge)));
+      const dist = Math.abs(clamped - displayAge);
+      if (prefersReducedMotion() || dist < 0.05) {
+        tweenState = null;
+        displayAge = clamped;
+        targetAge = clamped;
+        renderAge(displayAge);
+        return;
+      }
+      tweenState = {
+        from: displayAge,
+        to: clamped,
+        start: performance.now(),
+        duration: Math.max(360, Math.min(820, 260 + dist * 34))
+      };
+      targetAge = clamped;
+      ensureAnimationLoop();
+    }
+
+    function togglePlayback(){
+      if (isPlaying) {
+        stopAllMotion();
+        return;
+      }
+      tweenState = null;
+      if (displayAge >= 24.95) {
+        displayAge = 5;
+        targetAge = 5;
+        renderAge(displayAge);
+      }
+      isPlaying = true;
+      updatePlayButtons();
+      ensureAnimationLoop();
+    }
+
+    const startDrag = () => {
+      isDraggingSlider = true;
+      cortexScrubberWrap.classList.add('is-dragging');
+      cortexSurfaceCard.classList.add('is-scrubbing');
+      cortexLayerCard.classList.add('is-scrubbing');
     };
+    const endDrag = () => {
+      isDraggingSlider = false;
+      cortexScrubberWrap.classList.remove('is-dragging');
+      cortexSurfaceCard.classList.remove('is-scrubbing');
+      cortexLayerCard.classList.remove('is-scrubbing');
+    };
+    cortexSlider.addEventListener('pointerdown', startDrag);
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', endDrag);
+    cortexSlider.addEventListener('input', (e) => {
+      if (isDraggingSlider) cortexScrubberWrap.classList.add('is-dragging');
+      scrubToAge(e.target.value);
+    });
+    cortexSlider.addEventListener('change', (e) => {
+      scrubToAge(e.target.value);
+      endDrag();
+    });
 
+    cortexTickBtns.forEach((btn) => {
+      btn.addEventListener('click', () => tweenToAge(Number(btn.dataset.cortexAge)));
+    });
+    playTimelineTopBtn.onclick = togglePlayback;
+    cortexPlayBtn.onclick = togglePlayback;
+    document.getElementById('cortexReset').onclick = () => tweenToAge(5);
+
+    // Knowledge check quiz
     const Q=[
       ['Which region helps you plan a task and weigh up options?',['Occipital lobe','Frontal lobe','Cerebellum'],1,'Prefrontal areas of the frontal lobe support planning and decision-making.'],
       ['Which lobe is particularly associated with visual processing?',['Temporal lobe','Parietal lobe','Occipital lobe'],2,'The occipital lobe processes visual information.'],
@@ -613,7 +1228,7 @@
     function renderQuiz(){
       let el=document.getElementById('quizBox');
       if(qi===Q.length){
-        el.innerHTML=`<div class="tag">Knowledge check complete</div><div class="age">${score} / ${Q.length}</div><h2>${score===Q.length?'Excellent work!':'Keep building your knowledge.'}</h2><p>Review the regions or revisit the development timeline, then try again.</p><div class="quizbottom"><button data-page="explore">Explore brain regions</button><button class="primary" id="again">Try again</button></div>`;
+        el.innerHTML=`<div class="tag">Knowledge check complete</div><div class="age">${score} / ${Q.length}</div><h2>${score===Q.length?'Excellent work!':'Keep building your knowledge.'}</h2><p>Review the regions or revisit brain development, then try again.</p><div class="quizbottom"><button data-page="explore">Explore brain regions</button><button class="primary" id="again">Try again</button></div>`;
         el.querySelector('#again').onclick=resetQuiz;
         return;
       }
@@ -626,8 +1241,7 @@
     document.getElementById('restartQuiz').onclick=resetQuiz;
 
     function navigate(p){
-      stopPlay();
-      stopCortex();
+      stopAllMotion();
       page=p;
       document.querySelectorAll('.page').forEach(s=>s.classList.toggle('hide',s.id!==p));
       document.querySelectorAll('nav button').forEach(b=>{
@@ -635,120 +1249,15 @@
         else b.removeAttribute('aria-current');
       });
       if(p==='home')document.getElementById('homebrain').innerHTML=svgBrain(true);
-      if(p==='development')renderAge();
+      if(p==='development')renderAge(displayAge, { forceCanvas: true });
       if(p==='quiz')renderQuiz();
       window.scrollTo({top:0,behavior:'instant'});
     }
     document.addEventListener('click',e=>{let b=e.target.closest('[data-page]');if(b)navigate(b.dataset.page);});
+
     renderBrain();
-
-    // Continuous qualitative cortical-thickness illustration + original side-brain crossfade.
-    const cxIds=['frontal','parietal','temporal','occipital'];
-    const cxParams={frontal:[.96,.64,15,3.3],parietal:[.90,.62,12,3.9],temporal:[.93,.50,16,5],occipital:[.70,.43,10,4.2]};
-    let cxAge=5,cxFrame=null,cxPrevious=null,cxViewMode='images';
-    const cxStops=[[70,90,203],[66,200,193],[240,205,112],[242,120,112]];
-    const cxSideImgs=[
-      document.getElementById('cxSideBrain5'),
-      document.getElementById('cxSideBrain10'),
-      document.getElementById('cxSideBrain15'),
-      document.getElementById('cxSideBrain20'),
-      document.getElementById('cxSideBrain25')
-    ];
-
-    function cxColour(v){
-      let x=Math.max(0,Math.min(1,v))*3,i=Math.min(2,Math.floor(x)),f=x-i;
-      return `rgb(${cxStops[i].map((n,k)=>Math.round(n+(cxStops[i+1][k]-n)*f)).join(',')})`;
-    }
-    function cxThickness(id,age){
-      let [initial,drop,mid,spread]=cxParams[id];
-      let sig=x=>1/(1+Math.exp(-(x-mid)/spread));
-      return initial-drop*(sig(age)-sig(5))/(sig(25)-sig(5));
-    }
-    function blendContinuousSideImages(age){
-      const clamped=Math.max(5,Math.min(25,age));
-      const pos=(clamped-5)/5;
-      const lo=Math.min(4,Math.floor(pos));
-      const hi=Math.min(4,lo+1);
-      const frac=pos-lo;
-      cxSideImgs.forEach((img,idx)=>{
-        if(!img) return;
-        if(lo===hi){
-          img.style.opacity=idx===lo?'1':'0';
-        }else if(idx===lo){
-          img.style.opacity=(1-frac).toFixed(3);
-        }else if(idx===hi){
-          img.style.opacity=frac.toFixed(3);
-        }else{
-          img.style.opacity='0';
-        }
-      });
-    }
-    function setCortexViewMode(nextMode){
-      cxViewMode=nextMode==='schematic'?'schematic':'images';
-      const isImages=cxViewMode==='images';
-      document.getElementById('cortexImageWrap').classList.toggle('hide',!isImages);
-      document.getElementById('cortexMap').classList.toggle('hide',isImages);
-      document.getElementById('cxModeImages').setAttribute('aria-pressed',String(isImages));
-      document.getElementById('cxModeSchematic').setAttribute('aria-pressed',String(!isImages));
-      document.getElementById('cortexGradient').classList.toggle('schematic-scale',!isImages);
-    }
-    document.getElementById('cxModeImages').onclick=()=>setCortexViewMode('images');
-    document.getElementById('cxModeSchematic').onclick=()=>setCortexViewMode('schematic');
-
-    function initCortex(){
-      const names={frontal:'Frontal',parietal:'Parietal',temporal:'Temporal',occipital:'Occipital'};
-      document.getElementById('cortexMap').innerHTML=`<svg viewBox="50 38 590 315" role="img" aria-label="Schematic cerebral lobes with animated relative cortical thickness colours"><defs><linearGradient id="cxShading" x2=".25" y2="1"><stop stop-color="#fff" stop-opacity=".20"/><stop offset="1" stop-color="#091323" stop-opacity=".30"/></linearGradient></defs>${cxIds.map(id=>`<g><path id="cx-${id}" d="${shapes[id]}" stroke="#101a2a" stroke-width="2.5"/><path d="${shapes[id]}" fill="url(#cxShading)" pointer-events="none"/>${folds[id].map(d=>`<path d="${d}" fill="none" stroke="#0c182a" stroke-opacity=".36" stroke-width="3.6" stroke-linecap="round"/><path d="${d}" transform="translate(0 -2)" fill="none" stroke="#fff" stroke-opacity=".20" stroke-width="1.5"/>`).join('')}<text class="cortexmaplabel" x="${positions[id][0]}" y="${positions[id][1]}">${names[id]}</text></g>`).join('')}</svg>`;
-      setCortexViewMode('images');
-      renderCortex();
-    }
-    function renderCortex(){
-      document.getElementById('cortexAge').textContent=cxAge.toFixed(1)+' years';
-      document.getElementById('cortexSlider').value=cxAge;
-      document.getElementById('cortexSlider').setAttribute('aria-valuetext',cxAge.toFixed(1)+' years');
-      document.getElementById('cortexStage').textContent=cxAge<10?'Childhood':cxAge<13?'Late childhood':cxAge<18?'Adolescence':'Early adulthood';
-      blendContinuousSideImages(cxAge);
-      let v=0;
-      for(const id of cxIds){
-        let t=cxThickness(id,cxAge);
-        v+=t/4;
-        const lobeEl=document.getElementById('cx-'+id);
-        if(lobeEl) lobeEl.setAttribute('fill',cxColour(t));
-      }
-      let w=9+22*v;
-      let ribbon=`M12 ${96-w} C40 ${32-w} 68 ${32-w} 94 ${84-w} S145 ${130-w} 172 ${70-w} S224 ${29-w} 249 ${82-w} S290 ${120-w} 308 ${75-w} L308 75 C290 120 274 135 249 82 C224 29 199 10 172 70 C145 130 120 136 94 84 C68 32 40 32 12 96 Z`;
-      document.getElementById('cortexRibbon').setAttribute('d',ribbon);
-      document.getElementById('cortexRibbon').setAttribute('fill',cxColour(v));
-      document.getElementById('cortexMeasure').setAttribute('d',`M308 ${75-w} H315 M312 ${75-w} V75 M308 75 H315`);
-      document.getElementById('cortexMeasureLabel').setAttribute('y',Math.max(15,65-w));
-    }
-    function stopCortex(){if(cxFrame!==null)cancelAnimationFrame(cxFrame);cxFrame=null;cxPrevious=null;document.getElementById('cortexPlay').textContent='▶ Play animation';}
-    function cortexStep(now){
-      if(cxPrevious!==null){
-        let speed=Number(document.getElementById('cortexSpeed').value);
-        cxAge+=Math.min(100,now-cxPrevious)/1000*1.25*speed;
-        if(cxAge>=25){
-          if(document.getElementById('cortexLoop').checked) cxAge=5+(cxAge-25);
-          else {cxAge=25;renderCortex();stopCortex();return;}
-        }
-      }
-      cxPrevious=now;
-      renderCortex();
-      cxFrame=requestAnimationFrame(cortexStep);
-    }
-    function setCortexAge(age){stopCortex();cxAge=Number(age);renderCortex();}
-    document.getElementById('cortexSlider').oninput=e=>setCortexAge(e.target.value);
-    document.querySelectorAll('[data-cortex-age]').forEach(b=>b.onclick=()=>setCortexAge(b.dataset.cortexAge));
-    document.getElementById('cortexReset').onclick=()=>setCortexAge(5);
-    document.getElementById('cortexPlay').onclick=()=>{
-      if(cxFrame!==null){stopCortex();return;}
-      if(cxAge>=25)cxAge=5;
-      renderCortex();
-      document.getElementById('cortexPlay').textContent='Ⅱ Pause animation';
-      cxPrevious=null;
-      cxFrame=requestAnimationFrame(cortexStep);
-    };
-    document.getElementById('cortexJump').onclick=()=>document.getElementById('cortical').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});
     initCortex();
+    renderAge(5.0, { forceCanvas: true });
 
     try {
       if (window.self !== window.top) document.body.classList.add('in-embed');
@@ -760,9 +1269,6 @@
     const initialPage=params.get('page');
     if(['home','explore','development','quiz'].includes(initialPage)){
       navigate(initialPage);
-      if(initialPage==='development'&&params.get('section')==='cortical'){
-        setTimeout(()=>document.getElementById('cortical')?.scrollIntoView({behavior:'instant',block:'start'}),40);
-      }
     }else{
       navigate('explore');
     }
