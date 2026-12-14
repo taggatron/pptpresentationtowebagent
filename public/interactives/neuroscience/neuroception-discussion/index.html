@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neuroception Discussion — Interactive Group Notes</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #dad9d8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;
+    }
+
+    /* Exact 16:9 stage matching slide_35.png edge-to-edge inside the web-embed frame */
+    .slide-canvas {
+      position: relative;
+      width: min(100vw, calc(100vh * 16 / 9));
+      height: min(100vh, calc(100vw * 9 / 16));
+      aspect-ratio: 16 / 9;
+      container-type: size;
+      overflow: hidden;
+      background: #dad9d8;
+      user-select: none;
+    }
+
+    .slide-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: fill;
+      display: block;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    /*
+     * Exact pixel-matched overlay over the light-blue "Group notes:" container on slide_35.png (3840x2160):
+     * x = 261..3573 (left: 6.7969%, width: 86.2760%)
+     * y = 1398..1881 (top: 64.7222%, height: 22.4074%)
+     */
+    .group-notes-zone {
+      position: absolute;
+      left: 6.7969%;
+      top: 64.7222%;
+      width: 86.2760%;
+      height: 22.4074%;
+      display: flex;
+      flex-direction: column;
+      background: transparent;
+      cursor: text;
+      transition: box-shadow 0.16s ease;
+    }
+
+    body:not(.is-presentation) .group-notes-zone:hover {
+      box-shadow: inset 0 0 0 1.5px rgba(37, 99, 235, 0.28);
+    }
+
+    body:not(.is-presentation) .group-notes-zone:focus-within {
+      box-shadow: inset 0 0 0 2px rgba(37, 99, 235, 0.48);
+    }
+
+    /*
+     * Transparent top header band leaves the crisp original "Group notes:" text from slide_35.png untouched
+     * ("Group notes:" spans y = 1438..1541 -> ends at ~29.5% of the blue container height).
+     */
+    .group-notes-header {
+      flex: 0 0 31.5%;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 0 0.9cqw 0 22%;
+      cursor: text;
+    }
+
+    /* Subtle hover/focus micro-toolbar (completely hidden when idle or in audience presentation mode) */
+    .notes-toolbar {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4cqw;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s ease;
+      user-select: none;
+    }
+
+    body:not(.is-presentation) .group-notes-zone:hover .notes-toolbar,
+    body:not(.is-presentation) .group-notes-zone:focus-within .notes-toolbar,
+    body:not(.is-presentation) .notes-toolbar.has-status {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    body.is-presentation .notes-toolbar {
+      display: none !important;
+    }
+
+    .tb-btn {
+      appearance: none;
+      border: 1px solid rgba(30, 64, 175, 0.22);
+      background: rgba(255, 255, 255, 0.72);
+      color: #1e3a5f;
+      font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;
+      font-size: clamp(10px, 1.05cqw, 15px);
+      font-weight: 600;
+      line-height: 1;
+      padding: 0.35cqw 0.65cqw;
+      border-radius: 0.35cqw;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+
+    .tb-btn:hover {
+      background: rgba(255, 255, 255, 0.96);
+      border-color: rgba(37, 99, 235, 0.5);
+      color: #0f172a;
+    }
+
+    .tb-btn:active {
+      transform: translateY(0.5px);
+    }
+
+    .tb-btn.is-danger:hover {
+      border-color: rgba(220, 38, 38, 0.45);
+      color: #b91c1c;
+    }
+
+    .tb-status {
+      font-size: clamp(10px, 0.98cqw, 14px);
+      font-weight: 600;
+      color: #1d4ed8;
+      margin-right: 0.25cqw;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+
+    .tb-status.visible {
+      opacity: 1;
+    }
+
+    /*
+     * Live editable text input filling the remaining light-blue area directly below "Group notes:".
+     * Left padding (0.885cqw) matches the exact 34px left indent of "Group notes:" on the original 3840px slide.
+     */
+    .group-notes-input {
+      flex: 1 1 auto;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      outline: none;
+      resize: none;
+      background: transparent;
+      color: #000000;
+      caret-color: #1d4ed8;
+      font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;
+      font-size: var(--notes-font-size, 2.05cqw);
+      font-weight: 400;
+      line-height: 1.32;
+      padding: 0.25cqh 1.1cqw 0.7cqh 0.885cqw;
+      overflow-y: auto;
+      overflow-x: hidden;
+      user-select: text;
+      -webkit-user-select: text;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(30, 64, 175, 0.28) transparent;
+    }
+
+    .group-notes-input::placeholder {
+      color: rgba(15, 42, 68, 0.34);
+      font-style: italic;
+      transition: opacity 0.15s ease;
+    }
+
+    .group-notes-input:focus::placeholder {
+      opacity: 0.55;
+    }
+
+    body.is-presentation .group-notes-input::placeholder {
+      color: transparent;
+    }
+
+    .group-notes-input::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .group-notes-input::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .group-notes-input::-webkit-scrollbar-thumb {
+      background: rgba(30, 64, 175, 0.25);
+      border-radius: 999px;
+    }
+
+    .group-notes-input::-webkit-scrollbar-thumb:hover {
+      background: rgba(30, 64, 175, 0.42);
+    }
+  </style>
+</head>
+<body>
+  <main class="slide-canvas" aria-label="Neuroception Discussion interactive slide">
+    <img
+      class="slide-bg"
+      src="/decks/guest_lectures/The_Neuroscience_of_Behaviour_ITE_Level_5_Apprenticeship/slides/slide_35.png"
+      alt="Neuroception Discussion"
+      draggable="false"
+    />
+
+    <section class="group-notes-zone" id="groupNotesZone" aria-label="Group notes">
+      <div class="group-notes-header" id="groupNotesHeader">
+        <div class="notes-toolbar" id="notesToolbar" role="toolbar" aria-label="Group notes tools">
+          <span class="tb-status" id="tbStatus" aria-live="polite"></span>
+          <button type="button" class="tb-btn" id="btnBullet" title="Insert bullet point">• Bullet</button>
+          <button type="button" class="tb-btn" id="btnSmaller" title="Decrease text size">A−</button>
+          <button type="button" class="tb-btn" id="btnLarger" title="Increase text size">A+</button>
+          <button type="button" class="tb-btn" id="btnCopy" title="Copy group notes">Copy</button>
+          <button type="button" class="tb-btn is-danger" id="btnClear" title="Clear group notes">Clear</button>
+        </div>
+      </div>
+      <textarea
+        id="groupNotesInput"
+        class="group-notes-input"
+        aria-label="Group notes"
+        placeholder="Click here to type group notes…"
+        spellcheck="true"
+      ></textarea>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "neuroception_discussion_group_notes_v1";
+      const INTERACTIVE_ID = "neuroception-discussion-notes";
+      const MIN_FONT = 1.35;
+      const MAX_FONT = 3.05;
+      const DEFAULT_FONT = 2.05;
+      const FONT_STEP = 0.2;
+
+      const params = new URLSearchParams(window.location.search);
+      const isPresentation = params.get("presentation") === "1";
+      if (isPresentation) {
+        document.body.classList.add("is-presentation");
+      }
+
+      const senderInstanceId = "nd_" + Math.random().toString(36).slice(2, 10);
+      const input = document.getElementById("groupNotesInput");
+      const header = document.getElementById("groupNotesHeader");
+      const toolbar = document.getElementById("notesToolbar");
+      const statusEl = document.getElementById("tbStatus");
+      const btnBullet = document.getElementById("btnBullet");
+      const btnSmaller = document.getElementById("btnSmaller");
+      const btnLarger = document.getElementById("btnLarger");
+      const btnCopy = document.getElementById("btnCopy");
+      const btnClear = document.getElementById("btnClear");
+
+      let fontSizeCqw = DEFAULT_FONT;
+      let statusTimer = null;
+      let suppressBroadcast = false;
+      let lastUndoValue = "";
+
+      function clampFont(val) {
+        const num = Number(val);
+        if (!Number.isFinite(num)) return DEFAULT_FONT;
+        return Math.round(Math.max(MIN_FONT, Math.min(MAX_FONT, num)) * 100) / 100;
+      }
+
+      function applyFontSize(val) {
+        fontSizeCqw = clampFont(val);
+        input.style.setProperty("--notes-font-size", fontSizeCqw + "cqw");
+      }
+
+      function showStatus(msg, durationMs = 1600) {
+        if (isPresentation) return;
+        statusEl.textContent = msg;
+        statusEl.classList.add("visible");
+        toolbar.classList.add("has-status");
+        clearTimeout(statusTimer);
+        statusTimer = setTimeout(() => {
+          statusEl.classList.remove("visible");
+          toolbar.classList.remove("has-status");
+        }, durationMs);
+      }
+
+      function saveLocal() {
+        try {
+          localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({
+              notes: input.value,
+              fontSize: fontSizeCqw,
+              updatedAt: Date.now()
+            })
+          );
+        } catch (_) {}
+      }
+
+      function loadLocal() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (typeof parsed.notes === "string") {
+            input.value = parsed.notes;
+          }
+          if (parsed.fontSize !== undefined) {
+            applyFontSize(parsed.fontSize);
+          }
+        } catch (_) {}
+      }
+
+      function broadcastState(action = "notes_update") {
+        if (suppressBroadcast) return;
+        if (window.parent && window.parent !== window) {
+          try {
+            window.parent.postMessage(
+              {
+                type: "INTERACTIVE_STATE_UPDATE",
+                interactiveId: INTERACTIVE_ID,
+                interactiveUrl: window.location.pathname,
+                action,
+                senderInstanceId,
+                state: {
+                  notes: input.value,
+                  fontSize: fontSizeCqw,
+                  scrollTop: input.scrollTop
+                },
+                timestamp: Date.now()
+              },
+              "*"
+            );
+          } catch (_) {}
+        }
+      }
+
+      function applyRemoteState(state) {
+        if (!state || typeof state !== "object") return;
+        suppressBroadcast = true;
+        try {
+          if (typeof state.notes === "string" && input.value !== state.notes) {
+            const prevStart = input.selectionStart;
+            const prevEnd = input.selectionEnd;
+            const wasFocused = document.activeElement === input;
+            input.value = state.notes;
+            if (wasFocused) {
+              input.setSelectionRange(
+                Math.min(prevStart, input.value.length),
+                Math.min(prevEnd, input.value.length)
+              );
+            }
+          }
+          if (state.fontSize !== undefined) {
+            applyFontSize(state.fontSize);
+          }
+          if (typeof state.scrollTop === "number" && isPresentation) {
+            input.scrollTop = state.scrollTop;
+          }
+          saveLocal();
+        } finally {
+          suppressBroadcast = false;
+        }
+      }
+
+      // Clicking the header area (except toolbar buttons) focuses the textarea
+      header.addEventListener("mousedown", (e) => {
+        if (e.target.closest(".notes-toolbar")) return;
+        e.preventDefault();
+        input.focus();
+      });
+
+      input.addEventListener("input", () => {
+        saveLocal();
+        broadcastState("notes_input");
+      });
+
+      input.addEventListener("scroll", () => {
+        if (!isPresentation) {
+          broadcastState("notes_scroll");
+        }
+      });
+
+      // Natural Enter-key bullet continuation + Escape to blur back to slide navigation
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          input.blur();
+          if (window.parent && window.parent !== window) {
+            try { window.parent.focus(); } catch (_) {}
+          }
+          return;
+        }
+        if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+          const pos = input.selectionStart;
+          const end = input.selectionEnd;
+          if (pos === end) {
+            const val = input.value;
+            const lineStart = val.lastIndexOf("\n", pos - 1) + 1;
+            const currentLine = val.slice(lineStart, pos);
+            const bulletMatch = currentLine.match(/^(\s*)(•\s+|-\s+)/);
+            if (bulletMatch) {
+              e.preventDefault();
+              const prefix = bulletMatch[1] + "• ";
+              if (currentLine.trim() === "•" || currentLine.trim() === "-") {
+                // Empty bullet line -> exit bullet list cleanly
+                input.value = val.slice(0, lineStart) + val.slice(pos);
+                input.setSelectionRange(lineStart, lineStart);
+              } else {
+                const insert = "\n" + prefix;
+                input.value = val.slice(0, pos) + insert + val.slice(pos);
+                const nextPos = pos + insert.length;
+                input.setSelectionRange(nextPos, nextPos);
+              }
+              saveLocal();
+              broadcastState("notes_input");
+            }
+          }
+        }
+      });
+
+      // When textarea is NOT focused, allow Left/Right/PageUp/PageDown to navigate parent slides
+      document.addEventListener("keydown", (e) => {
+        if (document.activeElement === input) return;
+        if (["ArrowLeft", "ArrowRight", "PageUp", "PageDown"].includes(e.key)) {
+          if (window.parent && window.parent !== window) {
+            try {
+              window.parent.focus();
+              window.parent.document.dispatchEvent(
+                new KeyboardEvent("keydown", { key: e.key, code: e.code, bubbles: true, cancelable: true })
+              );
+            } catch (_) {}
+          }
+        }
+      });
+
+      btnBullet.addEventListener("click", () => {
+        input.focus();
+        const val = input.value;
+        const pos = input.selectionStart;
+        const end = input.selectionEnd;
+        const needsNewline = pos > 0 && val[pos - 1] !== "\n";
+        const insert = (needsNewline ? "\n" : "") + "• ";
+        input.value = val.slice(0, pos) + insert + val.slice(end);
+        const nextPos = pos + insert.length;
+        input.setSelectionRange(nextPos, nextPos);
+        saveLocal();
+        broadcastState("notes_bullet");
+      });
+
+      btnSmaller.addEventListener("click", () => {
+        applyFontSize(fontSizeCqw - FONT_STEP);
+        saveLocal();
+        broadcastState("font_size");
+        input.focus();
+      });
+
+      btnLarger.addEventListener("click", () => {
+        applyFontSize(fontSizeCqw + FONT_STEP);
+        saveLocal();
+        broadcastState("font_size");
+        input.focus();
+      });
+
+      btnCopy.addEventListener("click", async () => {
+        const text = input.value.trim();
+        if (!text) {
+          showStatus("Nothing to copy");
+          return;
+        }
+        try {
+          await navigator.clipboard.writeText(text);
+          showStatus("Copied!");
+        } catch (_) {
+          input.select();
+          document.execCommand("copy");
+          input.setSelectionRange(input.value.length, input.value.length);
+          showStatus("Copied!");
+        }
+      });
+
+      btnClear.addEventListener("click", () => {
+        if (!input.value) {
+          if (lastUndoValue) {
+            input.value = lastUndoValue;
+            lastUndoValue = "";
+            saveLocal();
+            broadcastState("notes_undo");
+            showStatus("Restored");
+            input.focus();
+          }
+          return;
+        }
+        lastUndoValue = input.value;
+        input.value = "";
+        saveLocal();
+        broadcastState("notes_clear");
+        showStatus("Cleared (click Clear again to undo)", 2800);
+        input.focus();
+      });
+
+      // Cross-window Presenter <-> Audience sync
+      window.addEventListener("message", (event) => {
+        const data = event.data;
+        if (!data || typeof data !== "object") return;
+        if (data.type === "APPLY_INTERACTIVE_STATE") {
+          if (data.senderInstanceId && data.senderInstanceId === senderInstanceId) return;
+          applyRemoteState(data.state);
+        }
+      });
+
+      // Same-origin storage sync across tabs/windows
+      window.addEventListener("storage", (event) => {
+        if (event.key !== STORAGE_KEY || !event.newValue) return;
+        try {
+          const parsed = JSON.parse(event.newValue);
+          applyRemoteState(parsed);
+        } catch (_) {}
+      });
+
+      // Initialize state
+      applyFontSize(DEFAULT_FONT);
+      loadLocal();
+
+      if (window.parent && window.parent !== window) {
+        try {
+          window.parent.postMessage(
+            {
+              type: "REQUEST_INTERACTIVE_STATE",
+              interactiveId: INTERACTIVE_ID,
+              interactiveUrl: window.location.pathname
+            },
+            "*"
+          );
+        } catch (_) {}
+      }
+    })();
+  </script>
+</body>
+</html>
