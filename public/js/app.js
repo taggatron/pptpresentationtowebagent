@@ -1415,8 +1415,10 @@ function hideSlideVideo() {
   if (!slideVideo) return;
   slideVideo.pause();
   cleanupVideoSegmentHandler(slideVideo);
+  slideVideo.loop = false;
+  slideVideo.removeAttribute("loop");
   slideVideo.classList.add("hidden");
-  slideVideo.classList.remove("playback-blocked");
+  slideVideo.classList.remove("playback-blocked", "is-fill-cover");
   videoPlayFallback?.classList.add("hidden");
   stageVideoToggleBtn?.classList.add("hidden");
   videoControlsGroup?.classList.add("hidden");
@@ -1428,6 +1430,8 @@ function triggerSlide1VideoCompletionTransition() {
   const activeSlide = currentDeck.slides[0];
   const build = currentBuildForSlide(activeSlide);
   if (
+    build?.loop ||
+    activeSlide?.loop ||
     build?.holdFinalFrame ||
     activeSlide?.holdFinalFrame ||
     activeSlide?.autoAdvanceOnVideoEnd === false
@@ -1469,12 +1473,24 @@ function showVideoBuild(slide, build) {
     slide?.requireClickToPlay
   );
 
+  const isLooping = Boolean(build?.loop || slide?.loop);
+  const isFillCover = Boolean(
+    build?.fillSlide ||
+    slide?.fillSlide ||
+    build?.objectFit === "cover" ||
+    slide?.objectFit === "cover"
+  );
+
   const token = videoPlaybackToken;
   const fullUrl = new URL(build.videoUrl, window.location.href).href;
   const posterUrl = build.posterUrl || build.imageUrl || slide.imageUrl || "";
   if (posterUrl) slideVideo.poster = posterUrl;
   slideVideo.controls = false;
   slideVideo.removeAttribute("controls");
+  slideVideo.loop = isLooping;
+  if (isLooping) slideVideo.setAttribute("loop", "");
+  else slideVideo.removeAttribute("loop");
+  slideVideo.classList.toggle("is-fill-cover", isFillCover);
   slideVideo.classList.remove("hidden");
   if (!isPresentationWindow) {
     stageVideoToggleBtn?.classList.remove("hidden");
@@ -1508,6 +1524,14 @@ function showVideoBuild(slide, build) {
     }
   });
   addVideoListener(slideVideo, "ended", () => {
+    if (isLooping) {
+      try {
+        slideVideo.currentTime = startTime;
+        const replay = slideVideo.play();
+        if (replay?.catch) replay.catch(() => {});
+      } catch (_) {}
+      return;
+    }
     updateVideoPlaybackStateUI(false);
     if (isPresentationWindow) broadcastVideoStateFromPresentation();
     if (currentSlideIndex === 0) {
