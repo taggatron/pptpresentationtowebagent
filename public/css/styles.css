@@ -3177,6 +3177,31 @@ body.theme-dark .settings-link-pill {
   display: none;
 }
 
+/* Clickable hyperlink hotspots positioned over slide images */
+.slide-link-hotspot {
+  position: absolute;
+  display: block;
+  pointer-events: auto;
+  cursor: pointer;
+  border-radius: 6px;
+  background: transparent;
+  border: 2px solid transparent;
+  transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  z-index: 15;
+}
+
+.slide-link-hotspot:hover {
+  background: rgba(42, 97, 187, 0.12);
+  border-color: rgba(42, 97, 187, 0.45);
+  box-shadow: 0 2px 10px rgba(42, 97, 187, 0.18);
+}
+
+.slide-link-hotspot:focus-visible {
+  outline: 3px solid #2a61bb;
+  outline-offset: 2px;
+  background: rgba(42, 97, 187, 0.14);
+}
+
 /* Click-to-select editing layer */
 .edit-target-overlay {
   position: absolute;

@@ -1908,6 +1908,48 @@ function appendInteractiveGrid(slide) {
   return renderedCount > 0;
 }
 
+function appendSlideLinkHotspots(slide) {
+  if (!interactiveOverlay || !Array.isArray(slide?.links)) return false;
+  let renderedCount = 0;
+
+  slide.links.forEach((link, index) => {
+    const url = typeof link?.url === "string" ? link.url.trim() : "";
+    const b = link?.bounds;
+    if (
+      !url ||
+      !/^(?:https?:\/\/|\/)/i.test(url) ||
+      !b ||
+      !Number.isFinite(Number(b.x)) ||
+      !Number.isFinite(Number(b.y)) ||
+      !Number.isFinite(Number(b.w)) ||
+      !Number.isFinite(Number(b.h))
+    ) {
+      return;
+    }
+
+    const anchor = document.createElement("a");
+    anchor.className = "slide-link-hotspot";
+    anchor.id = `slide_link_${slide.number || "s"}_${index + 1}`;
+    anchor.href = url;
+    anchor.target = "_blank";
+    anchor.rel = "noopener noreferrer";
+    anchor.style.left = `${Number(b.x)}%`;
+    anchor.style.top = `${Number(b.y)}%`;
+    anchor.style.width = `${Number(b.w)}%`;
+    anchor.style.height = `${Number(b.h)}%`;
+    anchor.title = `Open ${link.label || url}`;
+    anchor.setAttribute("aria-label", `Open link: ${link.label || url}`);
+    anchor.addEventListener("click", (event) => {
+      event.stopPropagation();
+    });
+
+    interactiveOverlay.appendChild(anchor);
+    renderedCount++;
+  });
+
+  return renderedCount > 0;
+}
+
 function renderSlideStage(slide = currentDeck?.slides[currentSlideIndex]) {
   if (!slide) return;
 
@@ -1937,7 +1979,8 @@ function renderSlideStage(slide = currentDeck?.slides[currentSlideIndex]) {
   if (interactiveOverlay) {
     interactiveOverlay.innerHTML = "";
     const hasAnswers = appendInteractiveGrid(slide);
-    interactiveOverlay.classList.toggle("hidden", !hasAnswers);
+    const hasLinks = appendSlideLinkHotspots(slide);
+    interactiveOverlay.classList.toggle("hidden", !(hasAnswers || hasLinks));
   }
   updateStageControls(slide);
   if (typeof renderComponentEditorPanel === "function") renderComponentEditorPanel();
