@@ -270,6 +270,15 @@
       let statusTimer = null;
       let suppressBroadcast = false;
       let lastUndoValue = "";
+      let lastAppliedTs = 0;
+      let lastLocalEditAt = 0;
+      let localSeq = 0;
+      let isComposing = false;
+
+      if (isPresentation) {
+        input.readOnly = true;
+        input.tabIndex = -1;
+      }
 
       function clampFont(val) {
         const num = Number(val);
@@ -294,17 +303,29 @@
         }, durationMs);
       }
 
-      function saveLocal() {
+      function nextRevisionTimestamp() {
+        const ts = Math.max(Date.now(), lastAppliedTs + 1);
+        lastAppliedTs = ts;
+        lastLocalEditAt = Date.now();
+        localSeq += 1;
+        return ts;
+      }
+
+      function saveLocal(updatedAt = nextRevisionTimestamp()) {
+        if (isPresentation) return updatedAt;
         try {
           localStorage.setItem(
             STORAGE_KEY,
             JSON.stringify({
               notes: input.value,
               fontSize: fontSizeCqw,
-              updatedAt: Date.now()
+              senderInstanceId,
+              seq: localSeq,
+              updatedAt
             })
           );
         } catch (_) {}
+        return updatedAt;
       }
 
       function loadLocal() {
@@ -318,10 +339,13 @@
           if (parsed.fontSize !== undefined) {
             applyFontSize(parsed.fontSize);
           }
+          if (typeof parsed.updatedAt === "number" && Number.isFinite(parsed.updatedAt)) {
+            lastAppliedTs = Math.max(lastAppliedTs, parsed.updatedAt);
+          }
         } catch (_) {}
       }
 
-      function broadcastState(action = "notes_update") {
+      function broadcastState(action = "notes_update", updatedAt = lastAppliedTs || Date.now()) {
         if (suppressBroadcast) return;
         if (window.parent && window.parent !== window) {
           try {
@@ -335,9 +359,12 @@
                 state: {
                   notes: input.value,
                   fontSize: fontSizeCqw,
-                  scrollTop: input.scrollTop
+                  scrollTop: input.scrollTop,
+                  senderInstanceId,
+                  seq: localSeq,
+                  updatedAt
                 },
-                timestamp: Date.now()
+                timestamp: updatedAt
               },
               "*"
             );
@@ -345,11 +372,47 @@
         }
       }
 
+      function commitLocalChange(action = "notes_input") {
+        const ts = saveLocal();
+        broadcastState(action, ts);
+      }
+
       function applyRemoteState(state) {
         if (!state || typeof state !== "object") return;
+
+        // Ignore our own echoes arriving back via postMessage or localStorage storage events
+        if (state.senderInstanceId && state.senderInstanceId === senderInstanceId) return;
+
+        // Ignore stale or already-applied revisions so older keystrokes can never revert newer text
+        const remoteTs = typeof state.updatedAt === "number" && Number.isFinite(state.updatedAt)
+          ? state.updatedAt
+          : 0;
+        if (remoteTs > 0 && remoteTs <= lastAppliedTs) return;
+
+        // Never interrupt active IME/dictation composition or rapid local typing in the presenter textarea
+        const isLocallyEditing = !isPresentation && (
+          isComposing ||
+          (document.activeElement === input && (Date.now() - lastLocalEditAt) < 1500)
+        );
+        if (isLocallyEditing) return;
+
+        const nextFont = state.fontSize !== undefined ? clampFont(state.fontSize) : fontSizeCqw;
+        const notesChanged = typeof state.notes === "string" && input.value !== state.notes;
+        const fontChanged = nextFont !== fontSizeCqw;
+        const scrollChanged = typeof state.scrollTop === "number" && isPresentation && input.scrollTop !== state.scrollTop;
+
+        if (!notesChanged && !fontChanged && !scrollChanged) {
+          if (remoteTs > lastAppliedTs) lastAppliedTs = remoteTs;
+          return;
+        }
+
+        if (remoteTs > lastAppliedTs) lastAppliedTs = remoteTs;
+
+        // NOTE: Do NOT call saveLocal() here! Writing back to localStorage with a new
+        // timestamp creates an infinite cross-window storage ping-pong loop.
         suppressBroadcast = true;
         try {
-          if (typeof state.notes === "string" && input.value !== state.notes) {
+          if (notesChanged) {
             const prevStart = input.selectionStart;
             const prevEnd = input.selectionEnd;
             const wasFocused = document.activeElement === input;
@@ -361,13 +424,12 @@
               );
             }
           }
-          if (state.fontSize !== undefined) {
-            applyFontSize(state.fontSize);
+          if (fontChanged) {
+            applyFontSize(nextFont);
           }
-          if (typeof state.scrollTop === "number" && isPresentation) {
+          if (scrollChanged) {
             input.scrollTop = state.scrollTop;
           }
-          saveLocal();
         } finally {
           suppressBroadcast = false;
         }
@@ -375,14 +437,26 @@
 
       // Clicking the header area (except toolbar buttons) focuses the textarea
       header.addEventListener("mousedown", (e) => {
-        if (e.target.closest(".notes-toolbar")) return;
+        if (isPresentation || e.target.closest(".notes-toolbar")) return;
         e.preventDefault();
         input.focus();
       });
 
-      input.addEventListener("input", () => {
-        saveLocal();
-        broadcastState("notes_input");
+      input.addEventListener("compositionstart", () => {
+        isComposing = true;
+        lastLocalEditAt = Date.now();
+      });
+
+      input.addEventListener("compositionend", () => {
+        isComposing = false;
+        commitLocalChange("notes_input");
+      });
+
+      input.addEventListener("input", (e) => {
+        if (isPresentation) return;
+        lastLocalEditAt = Date.now();
+        if (e.isComposing || isComposing) return;
+        commitLocalChange("notes_input");
       });
 
       input.addEventListener("scroll", () => {
@@ -401,7 +475,7 @@
           }
           return;
         }
-        if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+        if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.isComposing && !isComposing) {
           const pos = input.selectionStart;
           const end = input.selectionEnd;
           if (pos === end) {
@@ -422,8 +496,7 @@
                 const nextPos = pos + insert.length;
                 input.setSelectionRange(nextPos, nextPos);
               }
-              saveLocal();
-              broadcastState("notes_input");
+              commitLocalChange("notes_input");
             }
           }
         }
@@ -454,21 +527,18 @@
         input.value = val.slice(0, pos) + insert + val.slice(end);
         const nextPos = pos + insert.length;
         input.setSelectionRange(nextPos, nextPos);
-        saveLocal();
-        broadcastState("notes_bullet");
+        commitLocalChange("notes_bullet");
       });
 
       btnSmaller.addEventListener("click", () => {
         applyFontSize(fontSizeCqw - FONT_STEP);
-        saveLocal();
-        broadcastState("font_size");
+        commitLocalChange("font_size");
         input.focus();
       });
 
       btnLarger.addEventListener("click", () => {
         applyFontSize(fontSizeCqw + FONT_STEP);
-        saveLocal();
-        broadcastState("font_size");
+        commitLocalChange("font_size");
         input.focus();
       });
 
@@ -494,8 +564,7 @@
           if (lastUndoValue) {
             input.value = lastUndoValue;
             lastUndoValue = "";
-            saveLocal();
-            broadcastState("notes_undo");
+            commitLocalChange("notes_undo");
             showStatus("Restored");
             input.focus();
           }
@@ -503,8 +572,7 @@
         }
         lastUndoValue = input.value;
         input.value = "";
-        saveLocal();
-        broadcastState("notes_clear");
+        commitLocalChange("notes_clear");
         showStatus("Cleared (click Clear again to undo)", 2800);
         input.focus();
       });
@@ -524,6 +592,7 @@
         if (event.key !== STORAGE_KEY || !event.newValue) return;
         try {
           const parsed = JSON.parse(event.newValue);
+          if (parsed && parsed.senderInstanceId === senderInstanceId) return;
           applyRemoteState(parsed);
         } catch (_) {}
       });

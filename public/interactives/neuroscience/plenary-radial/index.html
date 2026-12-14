@@ -463,6 +463,10 @@
       let suppressBroadcast = false;
       let statusTimer = null;
       let undoSnapshot = null;
+      let lastAppliedTs = 0;
+      let lastLocalEditAt = 0;
+      let localSeq = 0;
+      let isComposing = false;
 
       function createDefaultCallouts() {
         return [
@@ -530,17 +534,29 @@
         }
       }
 
-      function saveLocal() {
+      function nextRevisionTimestamp() {
+        const ts = Math.max(Date.now(), lastAppliedTs + 1);
+        lastAppliedTs = ts;
+        lastLocalEditAt = Date.now();
+        localSeq += 1;
+        return ts;
+      }
+
+      function saveLocal(updatedAt = nextRevisionTimestamp()) {
+        if (isPresentation) return updatedAt;
         try {
           localStorage.setItem(
             STORAGE_KEY,
             JSON.stringify({
               callouts,
               nextIdCounter,
-              updatedAt: Date.now()
+              senderInstanceId,
+              seq: localSeq,
+              updatedAt
             })
           );
         } catch (_) {}
+        return updatedAt;
       }
 
       function loadLocal() {
@@ -559,10 +575,13 @@
               callouts.length + 1
             );
           }
+          if (typeof parsed.updatedAt === "number" && Number.isFinite(parsed.updatedAt)) {
+            lastAppliedTs = Math.max(lastAppliedTs, parsed.updatedAt);
+          }
         } catch (_) {}
       }
 
-      function broadcastState(action = "callouts_update") {
+      function broadcastState(action = "callouts_update", updatedAt = lastAppliedTs || Date.now()) {
         if (suppressBroadcast) return;
         if (window.parent && window.parent !== window) {
           try {
@@ -575,9 +594,12 @@
                 senderInstanceId,
                 state: {
                   callouts,
-                  nextIdCounter
+                  nextIdCounter,
+                  senderInstanceId,
+                  seq: localSeq,
+                  updatedAt
                 },
-                timestamp: Date.now()
+                timestamp: updatedAt
               },
               "*"
             );
@@ -646,7 +668,29 @@
             editor.setAttribute("aria-label", "Callout " + (idx + 1));
             editor.setAttribute("data-placeholder", "Click to add...");
 
-            editor.addEventListener("input", () => {
+            editor.addEventListener("compositionstart", () => {
+              isComposing = true;
+              lastLocalEditAt = Date.now();
+            });
+
+            editor.addEventListener("compositionend", () => {
+              isComposing = false;
+              const target = callouts.find((c) => c.id === item.id);
+              if (!target) return;
+              const rawText = editor.innerText.replace(/\r/g, "");
+              const cleanText = rawText === "\n" ? "" : rawText;
+              target.text = cleanText;
+              const { d: curD } = getLayoutForCount(callouts.length);
+              fitEditorText(editor, curD);
+              undoSnapshot = null;
+              const ts = saveLocal();
+              broadcastState("callout_edit", ts);
+            });
+
+            editor.addEventListener("input", (e) => {
+              if (isPresentation) return;
+              lastLocalEditAt = Date.now();
+              if (e.isComposing || isComposing) return;
               const target = callouts.find((c) => c.id === item.id);
               if (!target) return;
               // Normalize empty <br> left by browsers in contenteditable
@@ -659,8 +703,8 @@
               const { d: curD } = getLayoutForCount(callouts.length);
               fitEditorText(editor, curD);
               undoSnapshot = null;
-              saveLocal();
-              broadcastState("callout_edit");
+              const ts = saveLocal();
+              broadcastState("callout_edit", ts);
             });
 
             editor.addEventListener("paste", (e) => {
@@ -787,17 +831,39 @@
 
       function applyRemoteState(state) {
         if (!state || !Array.isArray(state.callouts) || state.callouts.length < 1) return;
+        if (state.senderInstanceId && state.senderInstanceId === senderInstanceId) return;
+
+        const remoteTs = typeof state.updatedAt === "number" && Number.isFinite(state.updatedAt)
+          ? state.updatedAt
+          : 0;
+        if (remoteTs > 0 && remoteTs <= lastAppliedTs) return;
+
+        const active = document.activeElement;
+        const isLocallyEditing = !isPresentation && (
+          isComposing ||
+          (active && active.isContentEditable && (Date.now() - lastLocalEditAt) < 1500)
+        );
+        if (isLocallyEditing) return;
+
+        const normalized = state.callouts.slice(0, MAX_CALLOUTS).map((c, idx) => ({
+          id: typeof c.id === "string" ? c.id : "c" + (idx + 1),
+          text: typeof c.text === "string" ? c.text : "",
+          colorIndex: Number.isInteger(c.colorIndex) ? c.colorIndex % PALETTE.length : idx % PALETTE.length
+        }));
+        const nextCounter = Number.isFinite(Number(state.nextIdCounter))
+          ? Math.max(Number(state.nextIdCounter), normalized.length + 1)
+          : nextIdCounter;
+
+        const unchanged = JSON.stringify(normalized) === JSON.stringify(callouts) && nextCounter === nextIdCounter;
+        if (remoteTs > lastAppliedTs) lastAppliedTs = remoteTs;
+        if (unchanged) return;
+
+        // NOTE: Do NOT call saveLocal() here! Writing back to localStorage with a new
+        // timestamp creates an infinite cross-window storage ping-pong loop.
         suppressBroadcast = true;
         try {
-          callouts = state.callouts.slice(0, MAX_CALLOUTS).map((c, idx) => ({
-            id: typeof c.id === "string" ? c.id : "c" + (idx + 1),
-            text: typeof c.text === "string" ? c.text : "",
-            colorIndex: Number.isInteger(c.colorIndex) ? c.colorIndex % PALETTE.length : idx % PALETTE.length
-          }));
-          if (Number.isFinite(Number(state.nextIdCounter))) {
-            nextIdCounter = Math.max(Number(state.nextIdCounter), callouts.length + 1);
-          }
-          saveLocal();
+          callouts = normalized;
+          nextIdCounter = nextCounter;
           renderDiagram();
         } finally {
           suppressBroadcast = false;
@@ -888,7 +954,9 @@
       window.addEventListener("storage", (event) => {
         if (event.key !== STORAGE_KEY || !event.newValue) return;
         try {
-          applyRemoteState(JSON.parse(event.newValue));
+          const parsed = JSON.parse(event.newValue);
+          if (parsed && parsed.senderInstanceId === senderInstanceId) return;
+          applyRemoteState(parsed);
         } catch (_) {}
       });
 
