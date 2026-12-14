@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Plenary Question — Editable Brain Radial Callouts</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #d9d9d9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: Calibri, Arial, "Helvetica Neue", Helvetica, sans-serif;
+    }
+
+    /* Exact 16:9 stage matching slide_45.png edge-to-edge */
+    .slide-canvas {
+      position: relative;
+      width: min(100vw, calc(100vh * 16 / 9));
+      height: min(100vh, calc(100vw * 9 / 16));
+      aspect-ratio: 16 / 9;
+      container-type: size;
+      overflow: hidden;
+      background: #d9d9d9;
+      user-select: none;
+    }
+
+    /* Top 33.5% of the exact original 3840x2160 slide (header bar + brain icon + Plenary Question box) */
+    .slide-top-chrome {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: fill;
+      clip-path: inset(0 0 66.5% 0);
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-drag: none;
+      z-index: 1;
+    }
+
+    /* SVG connector layer in 100 x 56.25 coordinate space (1 unit = 1cqw) */
+    .connectors-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .connector-line {
+      stroke: #de8343;
+      stroke-width: 0.145;
+      stroke-linecap: round;
+      transition: opacity 0.2s ease;
+    }
+
+    /* Exact center graduation-cap brain ("Class responses") cropped cleanly from slide_45.png */
+    .center-hub {
+      position: absolute;
+      left: 45.1562%;
+      top: 59.6296%;
+      width: 7.7344%;
+      height: 14.1667%;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      border-radius: 50%;
+      transition: transform 0.18s ease, filter 0.18s ease;
+    }
+
+    body:not(.is-presentation) .center-hub:hover {
+      transform: scale(1.04);
+      filter: drop-shadow(0 0.3cqw 0.7cqw rgba(0, 0, 0, 0.18));
+    }
+
+    body.is-presentation .center-hub {
+      cursor: default;
+      pointer-events: none;
+    }
+
+    .center-hub img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .hub-add-hint {
+      position: absolute;
+      bottom: -1.45cqw;
+      left: 50%;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      font-size: 0.85cqw;
+      font-weight: 600;
+      color: #475569;
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      padding: 0.18cqw 0.55cqw;
+      border-radius: 999px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s ease;
+    }
+
+    body:not(.is-presentation) .center-hub:hover .hub-add-hint {
+      opacity: 1;
+    }
+
+    body.is-presentation .hub-add-hint {
+      display: none !important;
+    }
+
+    /* Callout nodes container */
+    .callouts-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    /*
+     * PowerPoint SmartArt 3D Polished Bevel Circle styling
+     * Matches the exact glossy rim highlight, inner bevel shadow, and crisp perimeter of slide_45.png
+     */
+    .callout-node {
+      position: absolute;
+      transform: translate(-50%, -50%) scale(1);
+      border-radius: 50%;
+      pointer-events: auto;
+      cursor: text;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.55cqw;
+      background:
+        radial-gradient(circle at 36% 26%, var(--c-hi) 0%, transparent 56%),
+        radial-gradient(circle at 50% 50%, var(--c-base) 58%, var(--c-lo) 96%);
+      border: 0.12cqw solid var(--c-edge);
+      box-shadow:
+        inset 0.22cqw 0.28cqw 0.42cqw rgba(255, 255, 255, 0.62),
+        inset -0.26cqw -0.34cqw 0.48cqw rgba(0, 0, 0, 0.24),
+        inset 0 0 0 0.22cqw rgba(255, 255, 255, 0.18),
+        0 0.22cqw 0.5cqw rgba(0, 0, 0, 0.13);
+      transition:
+        left 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+        top 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+        width 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+        height 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.16s ease,
+        transform 0.18s ease;
+    }
+
+    .callout-node.is-entering {
+      animation: calloutPopIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes calloutPopIn {
+      from {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.62);
+      }
+      to {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+      }
+    }
+
+    body:not(.is-presentation) .callout-node:hover {
+      box-shadow:
+        inset 0.22cqw 0.28cqw 0.42cqw rgba(255, 255, 255, 0.7),
+        inset -0.26cqw -0.34cqw 0.48cqw rgba(0, 0, 0, 0.24),
+        0 0 0 0.18cqw rgba(37, 99, 235, 0.34),
+        0 0.32cqw 0.7cqw rgba(0, 0, 0, 0.16);
+    }
+
+    body:not(.is-presentation) .callout-node:focus-within {
+      z-index: 6;
+      box-shadow:
+        inset 0.22cqw 0.28cqw 0.42cqw rgba(255, 255, 255, 0.72),
+        inset -0.26cqw -0.34cqw 0.48cqw rgba(0, 0, 0, 0.22),
+        0 0 0 0.24cqw rgba(37, 99, 235, 0.62),
+        0 0.42cqw 0.9cqw rgba(0, 0, 0, 0.18);
+    }
+
+    .callout-editor {
+      width: 82%;
+      max-height: 68%;
+      overflow: hidden;
+      outline: none;
+      border: 0;
+      background: transparent;
+      color: #111827;
+      font-family: Calibri, Arial, "Helvetica Neue", Helvetica, sans-serif;
+      font-size: var(--callout-font, 1.15cqw);
+      font-weight: 600;
+      line-height: 1.16;
+      text-align: center;
+      word-break: normal;
+      overflow-wrap: normal;
+      hyphens: none;
+      white-space: pre-wrap;
+      caret-color: #1d4ed8;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    /* Subtle placeholder shown only on hover or focus (invisible when idle or in audience presentation mode) */
+    .callout-editor:empty::before {
+      content: attr(data-placeholder);
+      color: rgba(17, 24, 39, 0.42);
+      font-weight: 500;
+      font-style: italic;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+    }
+
+    body:not(.is-presentation) .callout-node:hover .callout-editor:empty::before,
+    body:not(.is-presentation) .callout-node:focus-within .callout-editor:empty::before {
+      opacity: 1;
+    }
+
+    body.is-presentation .callout-editor:empty::before {
+      content: "";
+    }
+
+    /* Hover delete button on top-right edge of each callout (hidden in audience mode) */
+    .callout-remove {
+      position: absolute;
+      top: 4%;
+      right: 4%;
+      width: 1.45cqw;
+      height: 1.45cqw;
+      min-width: 18px;
+      min-height: 18px;
+      border-radius: 50%;
+      border: 1px solid rgba(15, 23, 42, 0.18);
+      background: rgba(255, 255, 255, 0.92);
+      color: #475569;
+      font-size: clamp(10px, 0.95cqw, 14px);
+      font-weight: 700;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.15);
+      transition: opacity 0.14s ease, background 0.12s ease, color 0.12s ease, transform 0.12s ease;
+    }
+
+    body:not(.is-presentation) .callout-node:hover .callout-remove,
+    body:not(.is-presentation) .callout-node:focus-within .callout-remove {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .callout-remove:hover {
+      background: #fee2e2;
+      color: #b91c1c;
+      border-color: rgba(185, 28, 28, 0.35);
+      transform: scale(1.08);
+    }
+
+    body.is-presentation .callout-remove {
+      display: none !important;
+    }
+
+    /* Subtle floating control bar in bottom-right corner (hidden in audience mode) */
+    .diagram-controls {
+      position: absolute;
+      right: 1.6cqw;
+      bottom: 1.4cqw;
+      z-index: 10;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.42cqw;
+      padding: 0.36cqw 0.5cqw;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      backdrop-filter: blur(6px);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+      opacity: 0.62;
+      transition: opacity 0.18s ease, background 0.18s ease;
+      user-select: none;
+    }
+
+    .diagram-controls:hover,
+    .diagram-controls.has-status {
+      opacity: 1;
+      background: rgba(255, 255, 255, 0.94);
+    }
+
+    body.is-presentation .diagram-controls {
+      display: none !important;
+    }
+
+    .ctrl-btn {
+      appearance: none;
+      border: 1px solid rgba(15, 23, 42, 0.15);
+      background: #ffffff;
+      color: #1e293b;
+      font-family: Calibri, Arial, "Helvetica Neue", Helvetica, sans-serif;
+      font-size: clamp(11px, 1.02cqw, 15px);
+      font-weight: 600;
+      line-height: 1;
+      padding: 0.42cqw 0.78cqw;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+
+    .ctrl-btn:hover {
+      background: #f1f5f9;
+      border-color: rgba(37, 99, 235, 0.42);
+      color: #0f172a;
+    }
+
+    .ctrl-btn.is-primary {
+      background: #de8343;
+      border-color: #c67035;
+      color: #ffffff;
+    }
+
+    .ctrl-btn.is-primary:hover {
+      background: #cf7435;
+      border-color: #b76127;
+      color: #ffffff;
+    }
+
+    .ctrl-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .ctrl-btn.is-danger:hover {
+      background: #fef2f2;
+      border-color: rgba(220, 38, 38, 0.42);
+      color: #b91c1c;
+    }
+
+    .ctrl-status {
+      font-size: clamp(10px, 0.95cqw, 14px);
+      font-weight: 600;
+      color: #1d4ed8;
+      padding: 0 0.25cqw;
+      display: none;
+    }
+
+    .ctrl-status.visible {
+      display: inline;
+    }
+  </style>
+</head>
+<body>
+  <main class="slide-canvas" id="slideCanvas" aria-label="Plenary Question interactive brain diagram">
+    <img
+      class="slide-top-chrome"
+      src="/decks/guest_lectures/The_Neuroscience_of_Behaviour_ITE_Level_5_Apprenticeship/slides/slide_45.png"
+      alt="Brains and behaviour — Plenary Question"
+      draggable="false"
+    />
+
+    <svg class="connectors-svg" id="connectorsSvg" viewBox="0 0 100 56.25" preserveAspectRatio="none" aria-hidden="true"></svg>
+
+    <div class="callouts-layer" id="calloutsLayer"></div>
+
+    <div class="center-hub" id="centerHub" role="button" tabindex="0" title="Click to add a new callout" aria-label="Class responses — click to add a new callout">
+      <img src="./center-brain.png" alt="Class responses" draggable="false" />
+      <span class="hub-add-hint">+ Add callout</span>
+    </div>
+
+    <div class="diagram-controls" id="diagramControls" role="toolbar" aria-label="Brain diagram controls">
+      <span class="ctrl-status" id="ctrlStatus" aria-live="polite"></span>
+      <button type="button" class="ctrl-btn is-primary" id="btnAddCallout" title="Add a new circular callout">+ Add callout</button>
+      <button type="button" class="ctrl-btn" id="btnCopyAll" title="Copy all class responses">Copy all</button>
+      <button type="button" class="ctrl-btn is-danger" id="btnReset" title="Reset to default 4 callouts">Reset</button>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "plenary_radial_responses_v1";
+      const INTERACTIVE_ID = "plenary-radial-brain-callouts";
+      const MAX_CALLOUTS = 12;
+
+      // Exact center of the SmartArt radial diagram in 100 x 56.25 cqw space (matches slide_45.png)
+      const CX = 49.19;
+      const CY = 37.71; // 67.04% of 56.25
+      const HUB_CLEARANCE_RX = 4.65;
+      const HUB_CLEARANCE_RY = 4.65;
+
+      // Exact PowerPoint SmartArt 3D beveled palette: first 4 match slide_45.png (top, right, bottom, left)
+      const PALETTE = [
+        { name: "orange",   base: "#de9e73", hi: "#f5cfb2", lo: "#bc7a4d", edge: "#c38356" },
+        { name: "silver",   base: "#b5b5bc", hi: "#e5e5ea", lo: "#92929a", edge: "#9c9ca4" },
+        { name: "gold",     base: "#ecca70", hi: "#fce6a8", lo: "#caa64a", edge: "#d1ae53" },
+        { name: "blue",     base: "#7a92ce", hi: "#adc1ec", lo: "#5972af", edge: "#647db8" },
+        { name: "sage",     base: "#89ba88", hi: "#badcb9", lo: "#649563", edge: "#6e9f6d" },
+        { name: "teal",     base: "#6cb2b8", hi: "#a1d6db", lo: "#4b8e94", edge: "#55989e" },
+        { name: "lavender", base: "#a08dc6", hi: "#cabce6", lo: "#7b68a2", edge: "#8673ac" },
+        { name: "coral",    base: "#db898d", hi: "#f3b8bb", lo: "#b66569", edge: "#c17074" },
+        { name: "sky",      base: "#75b1dd", hi: "#abd5f2", lo: "#548db9", edge: "#5f98c3" },
+        { name: "amber",    base: "#dcb37d", hi: "#f3d6ae", lo: "#b78d57", edge: "#c29862" },
+        { name: "olive",    base: "#a6b675", hi: "#cdd9a7", lo: "#829253", edge: "#8d9d5d" },
+        { name: "slate",    base: "#90a1b9", hi: "#becbdc", lo: "#6d7f98", edge: "#788aa3" }
+      ];
+
+      // Adaptive radial geometry: N<=4 is pixel-locked to slide_45.png; N=5..12 expands generously across widescreen
+      const LAYOUT_PRESETS = {
+        1:  { rx: 11.95, ry: 11.95, d: 9.22 },
+        2:  { rx: 11.95, ry: 11.95, d: 9.22 },
+        3:  { rx: 11.95, ry: 11.95, d: 9.22 },
+        4:  { rx: 11.95, ry: 11.95, d: 9.22 },
+        5:  { rx: 16.50, ry: 12.60, d: 9.80 },
+        6:  { rx: 19.60, ry: 13.00, d: 9.65 },
+        7:  { rx: 22.80, ry: 13.20, d: 9.45 },
+        8:  { rx: 25.40, ry: 13.40, d: 9.15 },
+        9:  { rx: 28.20, ry: 13.60, d: 8.65 },
+        10: { rx: 30.80, ry: 13.80, d: 8.25 },
+        11: { rx: 33.20, ry: 13.90, d: 7.90 },
+        12: { rx: 35.40, ry: 14.00, d: 7.60 }
+      };
+
+      const params = new URLSearchParams(window.location.search);
+      const isPresentation = params.get("presentation") === "1";
+      if (isPresentation) {
+        document.body.classList.add("is-presentation");
+      }
+
+      const senderInstanceId = "pr_" + Math.random().toString(36).slice(2, 10);
+      const connectorsSvg = document.getElementById("connectorsSvg");
+      const calloutsLayer = document.getElementById("calloutsLayer");
+      const centerHub = document.getElementById("centerHub");
+      const controlsBar = document.getElementById("diagramControls");
+      const statusEl = document.getElementById("ctrlStatus");
+      const btnAdd = document.getElementById("btnAddCallout");
+      const btnCopyAll = document.getElementById("btnCopyAll");
+      const btnReset = document.getElementById("btnReset");
+
+      let callouts = createDefaultCallouts();
+      let nextIdCounter = 5;
+      let suppressBroadcast = false;
+      let statusTimer = null;
+      let undoSnapshot = null;
+
+      function createDefaultCallouts() {
+        return [
+          { id: "c1", text: "", colorIndex: 0 },
+          { id: "c2", text: "", colorIndex: 1 },
+          { id: "c3", text: "", colorIndex: 2 },
+          { id: "c4", text: "", colorIndex: 3 }
+        ];
+      }
+
+      function showStatus(msg, durationMs = 1800) {
+        if (isPresentation) return;
+        statusEl.textContent = msg;
+        statusEl.classList.add("visible");
+        controlsBar.classList.add("has-status");
+        clearTimeout(statusTimer);
+        statusTimer = setTimeout(() => {
+          statusEl.classList.remove("visible");
+          controlsBar.classList.remove("has-status");
+        }, durationMs);
+      }
+
+      function getLayoutForCount(count) {
+        const clamped = Math.max(1, Math.min(MAX_CALLOUTS, count));
+        return LAYOUT_PRESETS[clamped] || LAYOUT_PRESETS[12];
+      }
+
+      function computeNodePositions(list) {
+        const n = list.length;
+        const { rx, ry, d } = getLayoutForCount(n);
+        return list.map((item, idx) => {
+          // Start at 12 o'clock (-PI/2) and step clockwise — exact match to slide_45.png for N=4
+          const angle = -Math.PI / 2 + (idx * 2 * Math.PI) / n;
+          const x = CX + rx * Math.cos(angle);
+          const y = CY + ry * Math.sin(angle);
+          return { item, x, y, d, angle };
+        });
+      }
+
+      function fitEditorText(editor, diameterCqw) {
+        if (!editor) return;
+        const scale = diameterCqw / 9.22;
+        const maxFont = Math.round(1.26 * scale * 100) / 100;
+        const minFont = Math.max(0.56, Math.round(0.60 * scale * 100) / 100);
+        const text = (editor.innerText || "").trim();
+        if (!text) {
+          editor.style.setProperty("--callout-font", maxFont + "cqw");
+          editor.style.overflowWrap = "normal";
+          return;
+        }
+        // Step down smoothly until every word fits intact without clipping horizontally or vertically
+        editor.style.overflowWrap = "normal";
+        let size = maxFont;
+        editor.style.setProperty("--callout-font", size.toFixed(2) + "cqw");
+        while (
+          size > minFont &&
+          (editor.scrollHeight > editor.clientHeight + 1 || editor.scrollWidth > editor.clientWidth + 1)
+        ) {
+          size = Math.max(minFont, Math.round((size - 0.04) * 100) / 100);
+          editor.style.setProperty("--callout-font", size.toFixed(2) + "cqw");
+        }
+        // Only enable break-word as an absolute fallback for an abnormally long single token
+        if (editor.scrollWidth > editor.clientWidth + 1) {
+          editor.style.overflowWrap = "anywhere";
+        }
+      }
+
+      function saveLocal() {
+        try {
+          localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({
+              callouts,
+              nextIdCounter,
+              updatedAt: Date.now()
+            })
+          );
+        } catch (_) {}
+      }
+
+      function loadLocal() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.callouts) && parsed.callouts.length >= 1) {
+            callouts = parsed.callouts.slice(0, MAX_CALLOUTS).map((c, idx) => ({
+              id: typeof c.id === "string" ? c.id : "c" + (idx + 1),
+              text: typeof c.text === "string" ? c.text : "",
+              colorIndex: Number.isInteger(c.colorIndex) ? c.colorIndex % PALETTE.length : idx % PALETTE.length
+            }));
+            nextIdCounter = Math.max(
+              Number(parsed.nextIdCounter) || callouts.length + 1,
+              callouts.length + 1
+            );
+          }
+        } catch (_) {}
+      }
+
+      function broadcastState(action = "callouts_update") {
+        if (suppressBroadcast) return;
+        if (window.parent && window.parent !== window) {
+          try {
+            window.parent.postMessage(
+              {
+                type: "INTERACTIVE_STATE_UPDATE",
+                interactiveId: INTERACTIVE_ID,
+                interactiveUrl: window.location.pathname,
+                action,
+                senderInstanceId,
+                state: {
+                  callouts,
+                  nextIdCounter
+                },
+                timestamp: Date.now()
+              },
+              "*"
+            );
+          } catch (_) {}
+        }
+      }
+
+      function renderConnectors(positions) {
+        const frag = document.createDocumentFragment();
+        const svgNS = "http://www.w3.org/2000/svg";
+        positions.forEach(({ x, y, d }) => {
+          const dx = x - CX;
+          const dy = y - CY;
+          const dist = Math.hypot(dx, dy) || 1;
+          const ux = dx / dist;
+          const uy = dy / dist;
+
+          // Match exact PowerPoint connector gap from center brain and circle rim
+          const startDist = Math.hypot(HUB_CLEARANCE_RX * ux, HUB_CLEARANCE_RY * uy);
+          const endDist = Math.max(startDist + 0.5, dist - d / 2 - 0.2);
+
+          const line = document.createElementNS(svgNS, "line");
+          line.setAttribute("class", "connector-line");
+          line.setAttribute("x1", (CX + ux * startDist).toFixed(3));
+          line.setAttribute("y1", (CY + uy * startDist).toFixed(3));
+          line.setAttribute("x2", (CX + ux * endDist).toFixed(3));
+          line.setAttribute("y2", (CY + uy * endDist).toFixed(3));
+          frag.appendChild(line);
+        });
+        connectorsSvg.innerHTML = "";
+        connectorsSvg.appendChild(frag);
+      }
+
+      function renderDiagram({ focusId = null, enteringId = null } = {}) {
+        const positions = computeNodePositions(callouts);
+        renderConnectors(positions);
+
+        // Reuse existing DOM nodes by data-id so typing focus & CSS transitions remain silky smooth
+        const existingMap = new Map();
+        calloutsLayer.querySelectorAll(".callout-node").forEach((el) => {
+          existingMap.set(el.dataset.id, el);
+        });
+
+        const keepIds = new Set(positions.map((p) => p.item.id));
+        existingMap.forEach((el, id) => {
+          if (!keepIds.has(id)) el.remove();
+        });
+
+        positions.forEach(({ item, x, y, d }, idx) => {
+          const palette = PALETTE[((item.colorIndex % PALETTE.length) + PALETTE.length) % PALETTE.length];
+          let node = existingMap.get(item.id);
+          let editor;
+          let removeBtn;
+
+          if (!node) {
+            node = document.createElement("div");
+            node.className = "callout-node" + (enteringId === item.id ? " is-entering" : "");
+            node.dataset.id = item.id;
+
+            editor = document.createElement("div");
+            editor.className = "callout-editor";
+            editor.contentEditable = isPresentation ? "false" : "true";
+            editor.spellcheck = true;
+            editor.setAttribute("role", "textbox");
+            editor.setAttribute("aria-multiline", "true");
+            editor.setAttribute("aria-label", "Callout " + (idx + 1));
+            editor.setAttribute("data-placeholder", "Click to add...");
+
+            editor.addEventListener("input", () => {
+              const target = callouts.find((c) => c.id === item.id);
+              if (!target) return;
+              // Normalize empty <br> left by browsers in contenteditable
+              const rawText = editor.innerText.replace(/\r/g, "");
+              const cleanText = rawText === "\n" ? "" : rawText;
+              if (cleanText === "" && editor.innerHTML !== "") {
+                editor.innerHTML = "";
+              }
+              target.text = cleanText;
+              const { d: curD } = getLayoutForCount(callouts.length);
+              fitEditorText(editor, curD);
+              undoSnapshot = null;
+              saveLocal();
+              broadcastState("callout_edit");
+            });
+
+            editor.addEventListener("paste", (e) => {
+              e.preventDefault();
+              const plain = (e.clipboardData || window.clipboardData).getData("text/plain");
+              document.execCommand("insertText", false, plain);
+            });
+
+            editor.addEventListener("keydown", (e) => {
+              if (e.key === "Escape") {
+                e.preventDefault();
+                editor.blur();
+                if (window.parent && window.parent !== window) {
+                  try { window.parent.focus(); } catch (_) {}
+                }
+              }
+            });
+
+            // Clicking anywhere inside the circular callout focuses the editor
+            node.addEventListener("mousedown", (e) => {
+              if (isPresentation || e.target === removeBtn || e.target === editor) return;
+              e.preventDefault();
+              focusEditorAtEnd(editor);
+            });
+
+            removeBtn = document.createElement("button");
+            removeBtn.type = "button";
+            removeBtn.className = "callout-remove";
+            removeBtn.title = "Remove callout";
+            removeBtn.setAttribute("aria-label", "Remove callout");
+            removeBtn.textContent = "×";
+            removeBtn.addEventListener("click", (e) => {
+              e.stopPropagation();
+              removeCallout(item.id);
+            });
+
+            node.appendChild(editor);
+            node.appendChild(removeBtn);
+            calloutsLayer.appendChild(node);
+          } else {
+            editor = node.querySelector(".callout-editor");
+            removeBtn = node.querySelector(".callout-remove");
+            editor.setAttribute("aria-label", "Callout " + (idx + 1));
+          }
+
+          node.style.left = x.toFixed(3) + "%";
+          node.style.top = (y / 56.25 * 100).toFixed(3) + "%";
+          node.style.width = d.toFixed(3) + "cqw";
+          node.style.height = d.toFixed(3) + "cqw";
+          node.style.setProperty("--c-base", palette.base);
+          node.style.setProperty("--c-hi", palette.hi);
+          node.style.setProperty("--c-lo", palette.lo);
+          node.style.setProperty("--c-edge", palette.edge);
+
+          if (document.activeElement !== editor && editor.innerText !== item.text) {
+            editor.textContent = item.text;
+          }
+          fitEditorText(editor, d);
+          if (removeBtn) {
+            removeBtn.style.display = callouts.length <= 1 ? "none" : "";
+          }
+        });
+
+        btnAdd.disabled = callouts.length >= MAX_CALLOUTS;
+
+        // Re-fit every callout after circle size transition settles
+        clearTimeout(renderDiagram._refitTimer);
+        renderDiagram._refitTimer = setTimeout(() => {
+          const { d: settledD } = getLayoutForCount(callouts.length);
+          calloutsLayer.querySelectorAll(".callout-editor").forEach((ed) => fitEditorText(ed, settledD));
+        }, 380);
+
+        if (focusId && !isPresentation) {
+          const targetNode = calloutsLayer.querySelector(`.callout-node[data-id="${focusId}"]`);
+          const targetEditor = targetNode?.querySelector(".callout-editor");
+          if (targetEditor) {
+            focusEditorAtEnd(targetEditor);
+          }
+        }
+      }
+
+      function focusEditorAtEnd(editor) {
+        editor.focus();
+        try {
+          const range = document.createRange();
+          range.selectNodeContents(editor);
+          range.collapse(false);
+          const sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(range);
+        } catch (_) {}
+      }
+
+      function addCallout() {
+        if (isPresentation || callouts.length >= MAX_CALLOUTS) {
+          showStatus("Maximum 12 callouts reached");
+          return;
+        }
+        undoSnapshot = null;
+        // Pick next unused color index cleanly
+        const usedColors = new Set(callouts.map((c) => c.colorIndex));
+        let chosenColor = callouts.length % PALETTE.length;
+        for (let i = 0; i < PALETTE.length; i++) {
+          if (!usedColors.has(i)) {
+            chosenColor = i;
+            break;
+          }
+        }
+        const id = "c" + (nextIdCounter++);
+        callouts.push({ id, text: "", colorIndex: chosenColor });
+        saveLocal();
+        renderDiagram({ focusId: id, enteringId: id });
+        broadcastState("callout_add");
+      }
+
+      function removeCallout(id) {
+        if (isPresentation || callouts.length <= 1) return;
+        undoSnapshot = JSON.parse(JSON.stringify(callouts));
+        callouts = callouts.filter((c) => c.id !== id);
+        saveLocal();
+        renderDiagram();
+        broadcastState("callout_remove");
+      }
+
+      function applyRemoteState(state) {
+        if (!state || !Array.isArray(state.callouts) || state.callouts.length < 1) return;
+        suppressBroadcast = true;
+        try {
+          callouts = state.callouts.slice(0, MAX_CALLOUTS).map((c, idx) => ({
+            id: typeof c.id === "string" ? c.id : "c" + (idx + 1),
+            text: typeof c.text === "string" ? c.text : "",
+            colorIndex: Number.isInteger(c.colorIndex) ? c.colorIndex % PALETTE.length : idx % PALETTE.length
+          }));
+          if (Number.isFinite(Number(state.nextIdCounter))) {
+            nextIdCounter = Math.max(Number(state.nextIdCounter), callouts.length + 1);
+          }
+          saveLocal();
+          renderDiagram();
+        } finally {
+          suppressBroadcast = false;
+        }
+      }
+
+      btnAdd.addEventListener("click", addCallout);
+
+      centerHub.addEventListener("click", () => {
+        if (!isPresentation) addCallout();
+      });
+
+      centerHub.addEventListener("keydown", (e) => {
+        if (!isPresentation && (e.key === "Enter" || e.key === " ")) {
+          e.preventDefault();
+          addCallout();
+        }
+      });
+
+      btnCopyAll.addEventListener("click", async () => {
+        const filled = callouts.map((c) => c.text.trim()).filter(Boolean);
+        if (!filled.length) {
+          showStatus("No responses yet");
+          return;
+        }
+        const formatted = filled.map((t) => "• " + t).join("\n");
+        try {
+          await navigator.clipboard.writeText(formatted);
+          showStatus("Copied " + filled.length + " response" + (filled.length === 1 ? "" : "s") + "!");
+        } catch (_) {
+          const ta = document.createElement("textarea");
+          ta.value = formatted;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          ta.remove();
+          showStatus("Copied!");
+        }
+      });
+
+      btnReset.addEventListener("click", () => {
+        const isAlreadyDefault =
+          callouts.length === 4 && callouts.every((c, i) => c.text === "" && c.colorIndex === i);
+        if (isAlreadyDefault && undoSnapshot) {
+          callouts = undoSnapshot;
+          undoSnapshot = null;
+          saveLocal();
+          renderDiagram();
+          broadcastState("callout_undo");
+          showStatus("Restored");
+          return;
+        }
+        undoSnapshot = JSON.parse(JSON.stringify(callouts));
+        callouts = createDefaultCallouts();
+        nextIdCounter = 5;
+        saveLocal();
+        renderDiagram();
+        broadcastState("callout_reset");
+        showStatus("Reset (click Reset again to undo)", 2800);
+      });
+
+      // Forward slide navigation keys to parent when not editing inside a callout
+      document.addEventListener("keydown", (e) => {
+        const active = document.activeElement;
+        if (active && active.isContentEditable) return;
+        if (["ArrowLeft", "ArrowRight", "PageUp", "PageDown"].includes(e.key)) {
+          if (window.parent && window.parent !== window) {
+            try {
+              window.parent.focus();
+              window.parent.document.dispatchEvent(
+                new KeyboardEvent("keydown", { key: e.key, code: e.code, bubbles: true, cancelable: true })
+              );
+            } catch (_) {}
+          }
+        }
+      });
+
+      // Presenter <-> Audience live sync
+      window.addEventListener("message", (event) => {
+        const data = event.data;
+        if (!data || typeof data !== "object") return;
+        if (data.type === "APPLY_INTERACTIVE_STATE") {
+          if (data.senderInstanceId && data.senderInstanceId === senderInstanceId) return;
+          applyRemoteState(data.state);
+        }
+      });
+
+      window.addEventListener("storage", (event) => {
+        if (event.key !== STORAGE_KEY || !event.newValue) return;
+        try {
+          applyRemoteState(JSON.parse(event.newValue));
+        } catch (_) {}
+      });
+
+      // Re-fit text neatly after viewport resize or transition end
+      window.addEventListener("resize", () => {
+        const { d } = getLayoutForCount(callouts.length);
+        calloutsLayer.querySelectorAll(".callout-editor").forEach((ed) => fitEditorText(ed, d));
+      });
+
+      // Initialize
+      loadLocal();
+      renderDiagram();
+      requestAnimationFrame(() => {
+        const { d } = getLayoutForCount(callouts.length);
+        calloutsLayer.querySelectorAll(".callout-editor").forEach((ed) => fitEditorText(ed, d));
+      });
+
+      if (window.parent && window.parent !== window) {
+        try {
+          window.parent.postMessage(
+            {
+              type: "REQUEST_INTERACTIVE_STATE",
+              interactiveId: INTERACTIVE_ID,
+              interactiveUrl: window.location.pathname
+            },
+            "*"
+          );
+        } catch (_) {}
+      }
+    })();
+  </script>
+</body>
+</html>
