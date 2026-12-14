@@ -579,6 +579,14 @@ export const KNOWN_SLIDE_SETS = [
     description: "Alkali metals, halogens, halogen displacement, noble gases, reactivity of metals, metal displacement, metal extraction (blast furnace, bioleaching & phytomining), and electrolysis with half equations."
   },
   {
+    id: "gcse_combined_science",
+    title: "GCSE Combined Science · Quizzes & Challenges",
+    category: "Combined Science",
+    icon: "🏆",
+    folder: "powerpoints_gcse_combined_science",
+    description: "Cross-curricular GCSE Combined Science pub quizzes, physical modelling challenges, practicals, and end-of-term team lessons."
+  },
+  {
     id: "guest_lectures",
     title: "Guest Lectures",
     category: "Guest Lectures",
@@ -723,6 +731,9 @@ export function inferSlideSetId(deckId, manifest = null) {
   }
   if (/(?:States_of_Matter|Pressure|Archimedes|Density|Latent_Heat|Specific_Heat|Matter_Pressure|Thermal_Physics)/i.test(deckId)) {
     return "physics_matter_pressure_heat";
+  }
+  if (/(?:Big_Fat_Science_Quiz|Combined_Science_Quiz|gcse_combined_science)/i.test(deckId)) {
+    return "gcse_combined_science";
   }
   if (/(?:Guest_Lecture|Neuroscience_of_Behaviour|ITE_Level_5)/i.test(deckId)) {
     return "guest_lectures";

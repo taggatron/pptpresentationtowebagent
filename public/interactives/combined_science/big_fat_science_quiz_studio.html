@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Big Fat Science Quiz — 60s Physical Round Timer & Live Scoreboard</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-soft: #f1f5f9;
+      --ink: #0f172a;
+      --ink-muted: #475569;
+      --border: #dbe4ef;
+      --cobalt: #1d4ed8;
+      --cobalt-soft: #eff6ff;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --coral: #e11d48;
+      --coral-soft: #fff1f2;
+      --gold: #eab308;
+      --radius: 18px;
+      --shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: linear-gradient(145deg, #fffbeb 0%, #f8fafc 45%, #eff6ff 100%);
+      color: var(--ink);
+      overflow: hidden;
+    }
+
+    .studio-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 12px 18px 12px;
+      gap: 10px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 14px;
+      box-shadow: var(--shadow);
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      background: linear-gradient(135deg, #d97706, #eab308);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+
+    .brand h1 {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--ink);
+      letter-spacing: -0.02em;
+    }
+
+    .brand span {
+      font-size: 13px;
+      color: var(--ink-muted);
+      font-weight: 600;
+    }
+
+    .nav-tabs {
+      display: flex;
+      gap: 8px;
+      background: var(--surface-soft);
+      padding: 5px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-weight: 700;
+      font-size: 14px;
+      padding: 9px 18px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--cobalt);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(29, 78, 216, 0.28);
+    }
+
+    .sound-btn {
+      border: 2px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 13px;
+      padding: 8px 14px;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    .sound-btn.muted {
+      color: var(--ink-muted);
+      background: var(--surface-soft);
+    }
+
+    .panel {
+      flex: 1;
+      min-height: 0;
+      display: none;
+    }
+
+    .panel.active {
+      display: grid;
+    }
+
+    /* TIMER PANEL */
+    #panel-timer {
+      grid-template-columns: 1.05fr 1.25fr;
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .timer-card {
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+    }
+
+    .preset-row {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .pill-btn {
+      border: 2px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 13px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+
+    .pill-btn.active {
+      background: var(--amber);
+      border-color: var(--amber);
+      color: #ffffff;
+    }
+
+    .ring-wrap {
+      position: relative;
+      width: 225px;
+      height: 225px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 2px 0;
+    }
+
+    .ring-wrap svg {
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+    }
+
+    .ring-bg {
+      fill: none;
+      stroke: #e2e8f0;
+      stroke-width: 16;
+    }
+
+    .ring-fg {
+      fill: none;
+      stroke: var(--emerald);
+      stroke-width: 16;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.25s linear, stroke 0.25s ease;
+    }
+
+    .ring-fg.warn { stroke: var(--amber); }
+    .ring-fg.danger { stroke: var(--coral); }
+
+    .time-readout {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .time-digits {
+      font-size: 74px;
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .time-digits.danger { color: var(--coral); }
+
+    .time-status {
+      margin-top: 8px;
+      font-size: 14px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+    }
+
+    .timer-actions {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .btn-primary {
+      border: none;
+      background: var(--emerald);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 16px;
+      padding: 13px 26px;
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(5, 150, 105, 0.25);
+      min-width: 150px;
+    }
+
+    .btn-primary.running {
+      background: var(--amber);
+      box-shadow: 0 6px 16px rgba(217, 119, 6, 0.25);
+    }
+
+    .btn-secondary {
+      border: 2px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 800;
+      font-size: 15px;
+      padding: 12px 20px;
+      border-radius: 14px;
+      cursor: pointer;
+    }
+
+    .btn-buzzer {
+      border: 2px solid #fecdd3;
+      background: var(--coral-soft);
+      color: var(--coral);
+      font-weight: 800;
+      font-size: 15px;
+      padding: 12px 18px;
+      border-radius: 14px;
+      cursor: pointer;
+    }
+
+    /* CHALLENGE CARD */
+    .challenge-switcher {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .model-btn {
+      border: 2px solid var(--border);
+      background: var(--surface-soft);
+      border-radius: 12px;
+      padding: 8px 10px;
+      text-align: left;
+      cursor: pointer;
+      transition: 0.16s ease;
+    }
+
+    .model-btn strong {
+      display: block;
+      font-size: 14px;
+      color: var(--ink);
+      margin-bottom: 2px;
+    }
+
+    .model-btn small {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+
+    .model-btn.active {
+      background: var(--cobalt-soft);
+      border-color: var(--cobalt);
+      box-shadow: 0 4px 12px rgba(29, 78, 216, 0.14);
+    }
+
+    .challenge-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 14px;
+      border-radius: 12px;
+      background: var(--amber-soft);
+      border: 2px solid #fde68a;
+      margin-bottom: 8px;
+    }
+
+    .challenge-banner h2 {
+      font-size: 18px;
+      font-weight: 900;
+      color: #78350f;
+    }
+
+    .subject-tag {
+      background: #ffffff;
+      color: var(--cobalt);
+      border: 2px solid #bfdbfe;
+      font-weight: 800;
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .rubric-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .rubric-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 5px 10px;
+      border-radius: 10px;
+      border: 2px solid var(--border);
+      background: #ffffff;
+      cursor: pointer;
+      transition: 0.15s ease;
+      font-size: 12.5px;
+      line-height: 1.2;
+      font-weight: 600;
+    }
+
+    .rubric-item.checked {
+      background: var(--emerald-soft);
+      border-color: #6ee7b7;
+      color: #065f46;
+    }
+
+    .rubric-box {
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      border: 2px solid #94a3b8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 14px;
+      flex-shrink: 0;
+      margin-top: 1px;
+      background: #ffffff;
+    }
+
+    .rubric-item.checked .rubric-box {
+      background: var(--emerald);
+      border-color: var(--emerald);
+      color: #ffffff;
+    }
+
+    .scoring-strip {
+      margin-top: 8px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+
+    /* SCOREBOARD PANEL */
+    #panel-scores {
+      grid-template-columns: 1fr;
+    }
+
+    .score-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .score-header h2 {
+      font-size: 17px;
+      font-weight: 900;
+    }
+
+    .score-tools {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .score-table-wrap {
+      flex: 1;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #ffffff;
+    }
+
+    th {
+      background: #f1f5f9;
+      color: #334155;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 6px 8px;
+      text-align: center;
+      border-bottom: 2px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+
+    th:nth-child(2) { text-align: left; }
+
+    td {
+      padding: 3px 6px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    tr.rank-1 { background: #fefce8; }
+    tr.rank-2 { background: #f8fafc; }
+    tr.rank-3 { background: #fff7ed; }
+
+    .rank-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      font-weight: 900;
+      font-size: 14px;
+      background: #e2e8f0;
+      color: var(--ink);
+    }
+
+    .rank-1 .rank-badge { background: #facc15; color: #713f12; }
+    .rank-2 .rank-badge { background: #cbd5e1; color: #1e293b; }
+    .rank-3 .rank-badge { background: #fdba74; color: #7c2d12; }
+
+    .team-name-input {
+      width: 100%;
+      min-width: 165px;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--ink);
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 5px 8px;
+      background: transparent;
+    }
+
+    .team-name-input:focus {
+      outline: none;
+      border-color: var(--cobalt);
+      background: #ffffff;
+    }
+
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+    }
+
+    .stepper button {
+      width: 26px;
+      height: 26px;
+      border: none;
+      border-radius: 7px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: var(--ink);
+      font-weight: 900;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .stepper button:hover {
+      background: var(--cobalt-soft);
+      border-color: var(--cobalt);
+    }
+
+    .stepper span {
+      min-width: 26px;
+      font-weight: 800;
+      font-size: 15px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .joker-select {
+      font-weight: 800;
+      font-size: 12px;
+      padding: 5px 8px;
+      border-radius: 9px;
+      border: 2px solid var(--border);
+      background: #ffffff;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .joker-select.active {
+      background: var(--coral-soft);
+      border-color: var(--coral);
+      color: var(--coral);
+    }
+
+    .total-cell {
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--cobalt);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tie-box {
+      margin-top: 7px;
+      padding: 8px 14px;
+      border-radius: 12px;
+      background: var(--cobalt-soft);
+      border: 2px solid #bfdbfe;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .tie-answer {
+      background: #ffffff;
+      border: 2px solid var(--cobalt);
+      color: var(--cobalt);
+      font-weight: 900;
+      padding: 6px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="studio-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-badge">Live Quiz Studio</span>
+        <div>
+          <h1>The "Big Fat Science Quiz"</h1>
+          <span>GCSE Combined Science · 60-Second Physical Round &amp; Team Scoreboard</span>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Quiz Studio Views">
+        <button id="tabTimer" class="tab-btn active" type="button">⏱ 60s Modelling Timer</button>
+        <button id="tabScores" class="tab-btn" type="button">🏆 Live Scoreboard &amp; Jokers</button>
+      </nav>
+
+      <button id="soundToggle" class="sound-btn" type="button">🔊 Sound ON</button>
+    </header>
+
+    <!-- PANEL 1: 60s PHYSICAL MODELLING TIMER -->
+    <section id="panel-timer" class="panel active">
+      <div class="card timer-card">
+        <div class="preset-row">
+          <button class="pill-btn" data-sec="30" type="button">30s Sprint</button>
+          <button class="pill-btn active" data-sec="60" type="button">60s Official Build</button>
+          <button class="pill-btn" data-sec="90" type="button">90s Extended</button>
+        </div>
+
+        <div class="ring-wrap">
+          <svg viewBox="0 0 240 240" aria-hidden="true">
+            <circle class="ring-bg" cx="120" cy="120" r="102"></circle>
+            <circle id="ringFg" class="ring-fg" cx="120" cy="120" r="102"
+              stroke-dasharray="640.88" stroke-dashoffset="0"></circle>
+          </svg>
+          <div class="time-readout">
+            <div id="timeDigits" class="time-digits">60</div>
+            <div id="timeStatus" class="time-status">Ready to Sculpt!</div>
+          </div>
+        </div>
+
+        <div class="timer-actions">
+          <button id="startPauseBtn" class="btn-primary" type="button">▶ Start 60s</button>
+          <button id="resetTimerBtn" class="btn-secondary" type="button">↺ Reset</button>
+          <button id="buzzerTestBtn" class="btn-buzzer" type="button">🔔 Buzzer</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="challenge-switcher">
+          <button class="model-btn active" data-model="synapse" type="button">
+            <strong>2A · Synapse</strong>
+            <small>Biology · Foil &amp; Play-Doh</small>
+          </button>
+          <button class="model-btn" data-model="distillation" type="button">
+            <strong>2B · Fractionating Column</strong>
+            <small>Chemistry · Foil &amp; Play-Doh</small>
+          </button>
+          <button class="model-btn" data-model="wave" type="button">
+            <strong>2C · Transverse Wave</strong>
+            <small>Physics · Foil &amp; Play-Doh</small>
+          </button>
+        </div>
+
+        <div class="challenge-banner">
+          <h2 id="challengeTitle">Sculpt a Working Synapse!</h2>
+          <span id="challengeSubject" class="subject-tag">Biology · 5 Points</span>
+        </div>
+
+        <div id="rubricList" class="rubric-list"></div>
+
+        <div class="scoring-strip">
+          <span>Kit: 1 Foil Sheet + Play-Doh + Label Flags</span>
+          <span>Hands OFF at 00! · 3 pts features + 1 pt 10s demo + 1 pt flair</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 2: LIVE SCOREBOARD -->
+    <section id="panel-scores" class="panel">
+      <div class="card">
+        <div class="score-header">
+          <h2>🏆 Pub-Quiz Leaderboard (Auto-Ranked · Joker Doubles Chosen Round!)</h2>
+          <div class="score-tools">
+            <button id="addTeamBtn" class="pill-btn" type="button">＋ Add Team</button>
+            <button id="sortScoresBtn" class="pill-btn active" type="button">↕ Sort by Rank</button>
+            <button id="resetScoresBtn" class="pill-btn" type="button">↺ Reset Scores</button>
+          </div>
+        </div>
+
+        <div class="score-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Science Pun Team Name</th>
+                <th>Pun Bonus</th>
+                <th>R1: News</th>
+                <th>R2: Models</th>
+                <th>R3: Diagrams</th>
+                <th>🃏 Joker (2×)</th>
+                <th>Total</th>
+              </tr>
+            </thead>
+            <tbody id="scoreBody"></tbody>
+          </table>
+        </div>
+
+        <div class="tie-box">
+          <span>⚡ <strong>Sudden-Death Tie-Breaker:</strong> "To the nearest million, how many metres does light travel in a vacuum in 1 second?"</span>
+          <button id="tieRevealBtn" class="tie-answer" type="button">Click to Reveal Answer</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "big_fat_science_quiz_state_v1";
+    const CIRCUMFERENCE = 2 * Math.PI * 102;
+
+    const MODELS = {
+      synapse: {
+        title: "Sculpt a Working Synapse!",
+        subject: "Biology · 5 Points",
+        checks: [
+          "1 pt — Presynaptic & postsynaptic neurone endings clearly separated by a synaptic cleft (gap).",
+          "1 pt — Chemical neurotransmitter blobs shown diffusing across the synaptic gap.",
+          "1 pt — Receptors on the second neurone binding neurotransmitters to trigger a new electrical impulse.",
+          "1 pt — 10-second live 'working model' explanation by the team.",
+          "1 pt — Structural clarity & sculpting flair!"
+        ]
+      },
+      distillation: {
+        title: "Sculpt a Fractional Distillation Column!",
+        subject: "Chemistry · 5 Points",
+        checks: [
+          "1 pt — Tall vertical fractionating column clearly showing HOT bottom → COOL top temperature gradient.",
+          "1 pt — Heated crude oil vapour entering near the bottom of the column.",
+          "1 pt — Stacked outlets: long-chain high-boiling fractions condense low; short-chain low-boiling fractions exit high.",
+          "1 pt — 10-second live 'working model' explanation by the team.",
+          "1 pt — Structural clarity & sculpting flair!"
+        ]
+      },
+      wave: {
+        title: "Sculpt a Transverse Wave!",
+        subject: "Physics · 5 Points",
+        checks: [
+          "1 pt — Clear crests (peaks) and troughs positioned evenly above and below a central rest line.",
+          "1 pt — Wavelength (crest-to-crest) and amplitude (rest-to-crest) clearly shown or flagged.",
+          "1 pt — Working physical demo: oscillations move at 90° (perpendicular) to the direction of energy transfer.",
+          "1 pt — 10-second live 'working model' explanation (e.g. water ripples or electromagnetic waves).",
+          "1 pt — Structural clarity & sculpting flair!"
+        ]
+      }
+    };
+
+    const DEFAULT_TEAMS = [
+      { id: "t1", name: "The Mitochondri-Yahs", pun: 1, r1: 0, r2: 0, r3: 0, joker: "none" },
+      { id: "t2", name: "Ohm My Goodness", pun: 1, r1: 0, r2: 0, r3: 0, joker: "none" },
+      { id: "t3", name: "Avogadro's Toast", pun: 1, r1: 0, r2: 0, r3: 0, joker: "none" },
+      { id: "t4", name: "The Noble Gases", pun: 1, r1: 0, r2: 0, r3: 0, joker: "none" },
+      { id: "t5", name: "Absolute Zeros", pun: 1, r1: 0, r2: 0, r3: 0, joker: "none" },
+      { id: "t6", name: "Watt's Up?", pun: 1, r1: 0, r2: 0, r3: 0, joker: "none" }
+    ];
+
+    let state = {
+      activeTab: "timer",
+      soundOn: true,
+      durationSec: 60,
+      remainingSec: 60,
+      running: false,
+      activeModel: "synapse",
+      checkedRubric: {},
+      tieRevealed: false,
+      teams: structuredClone(DEFAULT_TEAMS)
+    };
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      if (saved && Array.isArray(saved.teams)) {
+        state = { ...state, ...saved, running: false };
+      }
+    } catch (_) {}
+
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const requestedView = params.get("view");
+      if (requestedView === "timer" || requestedView === "scores") {
+        state.activeTab = requestedView;
+      }
+      const requestedModel = params.get("model");
+      if (requestedModel && MODELS[requestedModel]) {
+        state.activeModel = requestedModel;
+      }
+    } catch (_) {}
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          activeTab: state.activeTab,
+          soundOn: state.soundOn,
+          durationSec: state.durationSec,
+          activeModel: state.activeModel,
+          checkedRubric: state.checkedRubric,
+          tieRevealed: state.tieRevealed,
+          teams: state.teams
+        }));
+      } catch (_) {}
+    }
+
+    let audioCtx = null;
+    function beep(freq = 880, durationMs = 110, type = "sine", volume = 0.14) {
+      if (!state.soundOn) return;
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.value = volume;
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        setTimeout(() => { osc.stop(); }, durationMs);
+      } catch (_) {}
+    }
+
+    function playBuzzer() {
+      if (!state.soundOn) return;
+      beep(220, 260, "sawtooth", 0.18);
+      setTimeout(() => beep(165, 520, "sawtooth", 0.2), 240);
+    }
+
+    // Tabs
+    const tabTimer = document.getElementById("tabTimer");
+    const tabScores = document.getElementById("tabScores");
+    const panelTimer = document.getElementById("panel-timer");
+    const panelScores = document.getElementById("panel-scores");
+
+    function renderTabs() {
+      const isTimer = state.activeTab === "timer";
+      tabTimer.classList.toggle("active", isTimer);
+      tabScores.classList.toggle("active", !isTimer);
+      panelTimer.classList.toggle("active", isTimer);
+      panelScores.classList.toggle("active", !isTimer);
+    }
+
+    tabTimer.addEventListener("click", () => { state.activeTab = "timer"; saveState(); renderTabs(); });
+    tabScores.addEventListener("click", () => { state.activeTab = "scores"; saveState(); renderTabs(); renderScores(); });
+
+    // Sound toggle
+    const soundBtn = document.getElementById("soundToggle");
+    function renderSound() {
+      soundBtn.textContent = state.soundOn ? "🔊 Sound ON" : "🔇 Sound OFF";
+      soundBtn.classList.toggle("muted", !state.soundOn);
+    }
+    soundBtn.addEventListener("click", () => {
+      state.soundOn = !state.soundOn;
+      saveState();
+      renderSound();
+      if (state.soundOn) beep(660, 80);
+    });
+
+    // Timer logic
+    let intervalId = null;
+    const ringFg = document.getElementById("ringFg");
+    const timeDigits = document.getElementById("timeDigits");
+    const timeStatus = document.getElementById("timeStatus");
+    const startPauseBtn = document.getElementById("startPauseBtn");
+
+    function renderTimer() {
+      const pct = Math.max(0, state.remainingSec / Math.max(1, state.durationSec));
+      ringFg.style.strokeDasharray = String(CIRCUMFERENCE);
+      ringFg.style.strokeDashoffset = String(CIRCUMFERENCE * (1 - pct));
+      ringFg.classList.toggle("warn", state.remainingSec <= 20 && state.remainingSec > 10);
+      ringFg.classList.toggle("danger", state.remainingSec <= 10);
+      timeDigits.classList.toggle("danger", state.remainingSec <= 10);
+      timeDigits.textContent = String(state.remainingSec).padStart(2, "0");
+
+      if (state.remainingSec === 0) {
+        timeStatus.textContent = "HANDS OFF! TIME'S UP!";
+      } else if (state.running) {
+        timeStatus.textContent = state.remainingSec <= 10 ? "FINAL 10 SECONDS!" : "SCULPTING IN PROGRESS…";
+      } else {
+        timeStatus.textContent = "Ready to Sculpt!";
+      }
+
+      startPauseBtn.textContent = state.running ? "⏸ Pause" : (state.remainingSec < state.durationSec && state.remainingSec > 0 ? "▶ Resume" : `▶ Start ${state.durationSec}s`);
+      startPauseBtn.classList.toggle("running", state.running);
+    }
+
+    function stopTimer() {
+      state.running = false;
+      if (intervalId) { clearInterval(intervalId); intervalId = null; }
+      renderTimer();
+    }
+
+    startPauseBtn.addEventListener("click", () => {
+      if (state.running) {
+        stopTimer();
+        return;
+      }
+      if (state.remainingSec <= 0) state.remainingSec = state.durationSec;
+      state.running = true;
+      beep(880, 90);
+      renderTimer();
+      intervalId = setInterval(() => {
+        state.remainingSec = Math.max(0, state.remainingSec - 1);
+        if (state.remainingSec > 0 && state.remainingSec <= 10) {
+          beep(state.remainingSec <= 3 ? 1046 : 784, 75);
+        } else if (state.remainingSec === 0) {
+          playBuzzer();
+          stopTimer();
+          return;
+        }
+        renderTimer();
+      }, 1000);
+    });
+
+    document.getElementById("resetTimerBtn").addEventListener("click", () => {
+      stopTimer();
+      state.remainingSec = state.durationSec;
+      renderTimer();
+    });
+
+    document.getElementById("buzzerTestBtn").addEventListener("click", () => playBuzzer());
+
+    document.querySelectorAll(".preset-row .pill-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        stopTimer();
+        state.durationSec = Number(btn.dataset.sec || 60);
+        state.remainingSec = state.durationSec;
+        document.querySelectorAll(".preset-row .pill-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        saveState();
+        renderTimer();
+      });
+    });
+
+    // Model selector & rubric
+    function renderChallenge() {
+      const m = MODELS[state.activeModel] || MODELS.synapse;
+      document.getElementById("challengeTitle").textContent = m.title;
+      document.getElementById("challengeSubject").textContent = m.subject;
+      document.querySelectorAll(".model-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.model === state.activeModel);
+      });
+
+      const list = document.getElementById("rubricList");
+      list.innerHTML = "";
+      m.checks.forEach((text, idx) => {
+        const key = `${state.activeModel}_${idx}`;
+        const checked = Boolean(state.checkedRubric[key]);
+        const row = document.createElement("div");
+        row.className = `rubric-item${checked ? " checked" : ""}`;
+        row.innerHTML = `<span class="rubric-box">${checked ? "✓" : ""}</span><span>${text}</span>`;
+        row.addEventListener("click", () => {
+          state.checkedRubric[key] = !state.checkedRubric[key];
+          saveState();
+          renderChallenge();
+        });
+        list.appendChild(row);
+      });
+    }
+
+    document.querySelectorAll(".model-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.activeModel = btn.dataset.model;
+        saveState();
+        renderChallenge();
+      });
+    });
+
+    // Scoreboard
+    function calcTotal(team) {
+      const r1 = team.r1 * (team.joker === "r1" ? 2 : 1);
+      const r2 = team.r2 * (team.joker === "r2" ? 2 : 1);
+      const r3 = team.r3 * (team.joker === "r3" ? 2 : 1);
+      return team.pun + r1 + r2 + r3;
+    }
+
+    function renderScores() {
+      const tbody = document.getElementById("scoreBody");
+      tbody.innerHTML = "";
+      const rankedIds = [...state.teams]
+        .sort((a, b) => calcTotal(b) - calcTotal(a))
+        .map((t) => t.id);
+
+      state.teams.forEach((team) => {
+        const rank = rankedIds.indexOf(team.id) + 1;
+        const total = calcTotal(team);
+        const tr = document.createElement("tr");
+        if (rank <= 3 && total > 0) tr.className = `rank-${rank}`;
+
+        tr.innerHTML = `
+          <td><span class="rank-badge">${rank}</span></td>
+          <td><input class="team-name-input" type="text" value="${team.name.replace(/"/g, "&quot;")}" aria-label="Team name" /></td>
+          <td>${stepperHtml("pun", team.pun)}</td>
+          <td>${stepperHtml("r1", team.r1)}</td>
+          <td>${stepperHtml("r2", team.r2)}</td>
+          <td>${stepperHtml("r3", team.r3)}</td>
+          <td>
+            <select class="joker-select ${team.joker !== "none" ? "active" : ""}" aria-label="Joker round">
+              <option value="none" ${team.joker === "none" ? "selected" : ""}>No Joker</option>
+              <option value="r1" ${team.joker === "r1" ? "selected" : ""}>🃏 2× Round 1</option>
+              <option value="r2" ${team.joker === "r2" ? "selected" : ""}>🃏 2× Round 2</option>
+              <option value="r3" ${team.joker === "r3" ? "selected" : ""}>🃏 2× Round 3</option>
+            </select>
+          </td>
+          <td class="total-cell">${total}</td>
+        `;
+
+        tr.querySelector(".team-name-input").addEventListener("input", (e) => {
+          team.name = e.target.value;
+          saveState();
+        });
+
+        tr.querySelectorAll(".stepper button").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const field = btn.dataset.field;
+            const delta = Number(btn.dataset.delta);
+            team[field] = Math.max(0, (team[field] || 0) + delta);
+            saveState();
+            renderScores();
+          });
+        });
+
+        tr.querySelector(".joker-select").addEventListener("change", (e) => {
+          team.joker = e.target.value;
+          saveState();
+          renderScores();
+        });
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    function stepperHtml(field, value) {
+      return `
+        <div class="stepper">
+          <button type="button" data-field="${field}" data-delta="-1">−</button>
+          <span>${value}</span>
+          <button type="button" data-field="${field}" data-delta="1">+</button>
+        </div>
+      `;
+    }
+
+    document.getElementById("addTeamBtn").addEventListener("click", () => {
+      state.teams.push({
+        id: `t_${Date.now()}`,
+        name: `Team ${state.teams.length + 1}`,
+        pun: 1,
+        r1: 0,
+        r2: 0,
+        r3: 0,
+        joker: "none"
+      });
+      saveState();
+      renderScores();
+    });
+
+    document.getElementById("sortScoresBtn").addEventListener("click", () => {
+      state.teams.sort((a, b) => calcTotal(b) - calcTotal(a));
+      saveState();
+      renderScores();
+    });
+
+    document.getElementById("resetScoresBtn").addEventListener("click", () => {
+      state.teams = structuredClone(DEFAULT_TEAMS);
+      state.tieRevealed = false;
+      saveState();
+      renderScores();
+      renderTieBreaker();
+    });
+
+    const tieBtn = document.getElementById("tieRevealBtn");
+    function renderTieBreaker() {
+      tieBtn.textContent = state.tieRevealed
+        ? "Answer: 300 million m/s (3 × 10⁸ m/s)"
+        : "Click to Reveal Answer";
+    }
+    tieBtn.addEventListener("click", () => {
+      state.tieRevealed = !state.tieRevealed;
+      saveState();
+      renderTieBreaker();
+    });
+
+    // Initial render
+    renderTabs();
+    renderSound();
+    renderTimer();
+    renderChallenge();
+    renderScores();
+    renderTieBreaker();
+  </script>
+</body>
+</html>
