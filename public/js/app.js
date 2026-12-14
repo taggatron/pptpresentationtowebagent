@@ -173,6 +173,13 @@ const pvCurrentSlideNum = document.getElementById("pvCurrentSlideNum");
 const pvTotalSlidesNum = document.getElementById("pvTotalSlidesNum");
 const pvSlideHiddenTag = document.getElementById("pvSlideHiddenTag");
 const pvCurrentSlideTitle = document.getElementById("pvCurrentSlideTitle");
+const slideDrawCanvas = document.getElementById("slideDrawCanvas");
+const pvDrawToggleBtn = document.getElementById("pvDrawToggleBtn");
+const pvDrawInkDot = document.getElementById("pvDrawInkDot");
+const pvDrawTools = document.getElementById("pvDrawTools");
+const pvDrawEraserBtn = document.getElementById("pvDrawEraserBtn");
+const pvDrawUndoBtn = document.getElementById("pvDrawUndoBtn");
+const pvDrawClearBtn = document.getElementById("pvDrawClearBtn");
 const presenterFilmstrip = document.getElementById("presenterFilmstrip");
 const presenterSidePane = document.getElementById("presenterSidePane");
 const pvNextSlideLabel = document.getElementById("pvNextSlideLabel");
@@ -3988,6 +3995,8 @@ function broadcastSlideshowSync(type = "SYNC_STATE", extra = {}) {
     interactiveUrl: embedUrl,
     interactiveState: interactiveState,
     blankMode: audienceBlankMode,
+    slideDrawKey: typeof getCurrentSlideDrawKey === "function" ? getCurrentSlideDrawKey() : "",
+    slideDrawings: typeof getSlideDrawingsSnapshotForCurrentSlide === "function" ? getSlideDrawingsSnapshotForCurrentSlide() : [],
     ...extra
   });
 }
@@ -4060,6 +4069,18 @@ function handleSlideshowSyncMessage(event) {
         break;
       }
 
+      case "SLIDE_DRAW_SYNC": {
+        if (Number.isFinite(data.slideIndex) && data.slideIndex !== currentSlideIndex) {
+          if (currentDeck?.slides?.[data.slideIndex] && !currentDeck.slides[data.slideIndex].hidden) {
+            renderSlide(data.slideIndex);
+          }
+        }
+        if (typeof applyRemoteSlideDrawSync === "function") {
+          applyRemoteSlideDrawSync(data.drawKey, data.strokes);
+        }
+        break;
+      }
+
       case "SYNC_STATE":
       case "SLIDE_CHANGE":
       case "GOTO_SLIDE": {
@@ -4101,6 +4122,12 @@ function handleSlideshowSyncMessage(event) {
 
           if (typeof data.blankMode === "string") {
             applyAudienceBlankOverlay(data.blankMode);
+          }
+
+          if (data.slideDrawKey && Array.isArray(data.slideDrawings) && typeof applyRemoteSlideDrawSync === "function") {
+            applyRemoteSlideDrawSync(data.slideDrawKey, data.slideDrawings);
+          } else if (typeof renderSlideDrawCanvas === "function") {
+            renderSlideDrawCanvas();
           }
 
           if (typeof data.videoPlaying === "boolean" && slideVideo && !slideVideo.classList.contains("hidden")) {
@@ -7173,12 +7200,17 @@ function enterDualPresenterView({ startTimer = true } = {}) {
   }
   renderPresenterFilmstrip();
   updatePresenterStageUI();
+  requestAnimationFrame(() => {
+    if (typeof syncSlideDrawCanvasResolution === "function") syncSlideDrawCanvasResolution();
+    if (typeof updateSlideDrawControlsUI === "function") updateSlideDrawControlsUI();
+  });
   return true;
 }
 
 function exitDualPresenterView({ keepSlideshowRunning = true } = {}) {
   if (isPresentationWindow) return false;
   flushPendingNotesSaves();
+  if (typeof setSlideDrawActive === "function") setSlideDrawActive(false);
   dualPresenterViewActive = false;
   document.body.classList.remove("dual-presenter-view");
   presenterTopBar?.classList.add("hidden");
@@ -7194,7 +7226,435 @@ function exitDualPresenterView({ keepSlideshowRunning = true } = {}) {
     updateStageControls(currentDeck.slides[currentSlideIndex]);
   }
   updateDualScreenPresenceUI();
+  requestAnimationFrame(() => {
+    if (typeof syncSlideDrawCanvasResolution === "function") syncSlideDrawCanvasResolution();
+  });
   return true;
+}
+
+// =========================================================================
+// Presenter Mode Freeform Pen / Highlighter / Eraser Annotation Layer
+// =========================================================================
+let slideDrawActive = false;
+let slideDrawTool = "pen"; // "pen" | "highlighter" | "eraser"
+let slideDrawColor = "#ef4444";
+let slideDrawSizeNorm = 0.0042;
+const slideDrawingsByKey = new Map();
+const slideDrawUndoStacks = new Map();
+let activeDrawStroke = null;
+let activeDrawPointerId = null;
+let eraseDragSnapshotTaken = false;
+let eraseDragChanged = false;
+let lastDrawLiveBroadcastMs = 0;
+
+function getCurrentSlideDrawKey() {
+  const deckId = currentDeck?.id || "deck";
+  const slide = currentDeck?.slides?.[currentSlideIndex];
+  const slideTag = slide?.imageFileName || slide?.number || currentSlideIndex;
+  return `${deckId}::${slideTag}`;
+}
+
+function getSlideDrawStrokes(key = getCurrentSlideDrawKey()) {
+  if (!key) return [];
+  let list = slideDrawingsByKey.get(key);
+  if (!list) {
+    list = [];
+    slideDrawingsByKey.set(key, list);
+  }
+  return list;
+}
+
+function getSlideDrawingsSnapshotForCurrentSlide() {
+  const key = getCurrentSlideDrawKey();
+  const committed = getSlideDrawStrokes(key);
+  return activeDrawStroke ? [...committed, activeDrawStroke] : [...committed];
+}
+
+function pushSlideDrawUndoSnapshot(key = getCurrentSlideDrawKey()) {
+  const current = getSlideDrawStrokes(key);
+  let stack = slideDrawUndoStacks.get(key);
+  if (!stack) {
+    stack = [];
+    slideDrawUndoStacks.set(key, stack);
+  }
+  stack.push(current.map((s) => ({ ...s, points: s.points.map((pt) => ({ ...pt })) })));
+  if (stack.length > 40) stack.shift();
+}
+
+function syncSlideDrawCanvasResolution() {
+  if (!slideDrawCanvas || !slideWrapper) return;
+  const rect = slideWrapper.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  const targetW = Math.max(1, Math.round(rect.width * dpr));
+  const targetH = Math.max(1, Math.round(rect.height * dpr));
+  if (slideDrawCanvas.width !== targetW || slideDrawCanvas.height !== targetH) {
+    slideDrawCanvas.width = targetW;
+    slideDrawCanvas.height = targetH;
+  }
+  renderSlideDrawCanvas();
+}
+
+function drawFreeformStroke(ctx, stroke, widthPx, heightPx) {
+  if (!stroke || !Array.isArray(stroke.points) || stroke.points.length === 0) return;
+  const isHighlighter = stroke.mode === "highlighter";
+  const baseWidth = Math.max(1.5, (Number(stroke.widthNorm) || 0.0042) * widthPx * (isHighlighter ? 3.2 : 1));
+
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = stroke.color || "#ef4444";
+  ctx.fillStyle = stroke.color || "#ef4444";
+  ctx.globalAlpha = isHighlighter ? 0.34 : 1.0;
+  ctx.lineWidth = baseWidth;
+
+  const pts = stroke.points;
+  if (pts.length === 1) {
+    ctx.beginPath();
+    ctx.arc(pts[0].x * widthPx, pts[0].y * heightPx, baseWidth * 0.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    return;
+  }
+
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x * widthPx, pts[0].y * heightPx);
+  for (let i = 1; i < pts.length - 1; i++) {
+    const cx = pts[i].x * widthPx;
+    const cy = pts[i].y * heightPx;
+    const nx = pts[i + 1].x * widthPx;
+    const ny = pts[i + 1].y * heightPx;
+    ctx.quadraticCurveTo(cx, cy, (cx + nx) * 0.5, (cy + ny) * 0.5);
+  }
+  const last = pts[pts.length - 1];
+  ctx.lineTo(last.x * widthPx, last.y * heightPx);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function renderSlideDrawCanvas() {
+  if (!slideDrawCanvas) return;
+  const ctx = slideDrawCanvas.getContext("2d");
+  if (!ctx) return;
+  const w = slideDrawCanvas.width;
+  const h = slideDrawCanvas.height;
+  ctx.clearRect(0, 0, w, h);
+  if (!w || !h) return;
+
+  const strokes = getSlideDrawStrokes(getCurrentSlideDrawKey());
+  for (let i = 0; i < strokes.length; i++) {
+    drawFreeformStroke(ctx, strokes[i], w, h);
+  }
+  if (activeDrawStroke) {
+    drawFreeformStroke(ctx, activeDrawStroke, w, h);
+  }
+}
+
+function broadcastSlideDrawSync({ liveOnly = false } = {}) {
+  if (isPresentationWindow || !currentDeck) return;
+  const drawKey = getCurrentSlideDrawKey();
+  const strokes = getSlideDrawingsSnapshotForCurrentSlide();
+  const payload = {
+    type: "SLIDE_DRAW_SYNC",
+    deckId: currentDeck.id,
+    slideIndex: currentSlideIndex,
+    drawKey,
+    strokes,
+    senderId: windowClientId,
+    messageId: `${windowClientId}_draw_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
+  };
+
+  if (liveOnly) {
+    if (slideshowChannel) {
+      try { slideshowChannel.postMessage(payload); } catch (_) { }
+    }
+    if (presentationWindowRef && !presentationWindowRef.closed) {
+      try { presentationWindowRef.postMessage(payload, "*"); } catch (_) { }
+    }
+    return;
+  }
+  broadcastSlideshowMessage(payload);
+}
+
+function applyRemoteSlideDrawSync(drawKey, strokes) {
+  if (!drawKey || !Array.isArray(strokes)) return;
+  slideDrawingsByKey.set(drawKey, strokes);
+  if (drawKey === getCurrentSlideDrawKey()) {
+    syncSlideDrawCanvasResolution();
+  }
+}
+
+function updateSlideDrawCursorClass() {
+  if (!slideDrawCanvas) return;
+  const canDraw = slideDrawActive && dualPresenterViewActive && !isPresentationWindow;
+  slideDrawCanvas.classList.toggle("is-drawing", canDraw && slideDrawTool !== "eraser");
+  slideDrawCanvas.classList.toggle("is-erasing", canDraw && slideDrawTool === "eraser");
+}
+
+function updateSlideDrawControlsUI() {
+  const key = getCurrentSlideDrawKey();
+  const strokes = getSlideDrawStrokes(key);
+  const undoStack = slideDrawUndoStacks.get(key) || [];
+  const hasInk = strokes.length > 0;
+
+  if (pvDrawToggleBtn) {
+    pvDrawToggleBtn.classList.toggle("is-active", slideDrawActive);
+    pvDrawToggleBtn.setAttribute("aria-pressed", String(slideDrawActive));
+  }
+  if (pvDrawInkDot) {
+    pvDrawInkDot.classList.toggle("hidden", !hasInk);
+  }
+  if (pvDrawTools) {
+    pvDrawTools.classList.toggle("hidden", !slideDrawActive);
+  }
+  if (pvDrawEraserBtn) {
+    const erasing = slideDrawTool === "eraser";
+    pvDrawEraserBtn.classList.toggle("is-active", erasing);
+    pvDrawEraserBtn.setAttribute("aria-pressed", String(erasing));
+  }
+  if (pvDrawUndoBtn) {
+    pvDrawUndoBtn.disabled = undoStack.length === 0;
+  }
+  if (pvDrawClearBtn) {
+    pvDrawClearBtn.disabled = !hasInk;
+  }
+
+  document.querySelectorAll("#pvDrawTools .pv-color-swatch").forEach((btn) => {
+    const color = btn.dataset.drawColor;
+    const mode = btn.dataset.drawMode || "pen";
+    const active = slideDrawTool !== "eraser" && slideDrawColor === color && slideDrawTool === mode;
+    btn.classList.toggle("is-active", active);
+    btn.setAttribute("aria-checked", String(active));
+  });
+
+  document.querySelectorAll("#pvDrawTools .pv-size-btn").forEach((btn) => {
+    const sz = Number(btn.dataset.drawSize);
+    const active = Math.abs(sz - slideDrawSizeNorm) < 0.0005;
+    btn.classList.toggle("is-active", active);
+    btn.setAttribute("aria-checked", String(active));
+  });
+
+  document.body.classList.toggle("pv-draw-active", slideDrawActive && dualPresenterViewActive);
+  updateSlideDrawCursorClass();
+}
+
+function setSlideDrawActive(active) {
+  if (isPresentationWindow) return;
+  const next = Boolean(active) && dualPresenterViewActive;
+  if (!next) {
+    finishActiveDrawStroke({ commit: true });
+  }
+  slideDrawActive = next;
+  if (slideDrawActive) {
+    syncSlideDrawCanvasResolution();
+  }
+  updateSlideDrawControlsUI();
+}
+
+function undoSlideDraw() {
+  const key = getCurrentSlideDrawKey();
+  const stack = slideDrawUndoStacks.get(key);
+  if (!stack || stack.length === 0) return;
+  const prev = stack.pop();
+  slideDrawingsByKey.set(key, prev);
+  renderSlideDrawCanvas();
+  updateSlideDrawControlsUI();
+  broadcastSlideDrawSync({ liveOnly: false });
+}
+
+function clearSlideDraw() {
+  const key = getCurrentSlideDrawKey();
+  const current = getSlideDrawStrokes(key);
+  if (current.length === 0) return;
+  pushSlideDrawUndoSnapshot(key);
+  slideDrawingsByKey.set(key, []);
+  renderSlideDrawCanvas();
+  updateSlideDrawControlsUI();
+  broadcastSlideDrawSync({ liveOnly: false });
+}
+
+function pointToSegmentDistSqAspect(px, py, ax, ay, bx, by, aspect) {
+  const apx = (px - ax) * aspect;
+  const apy = py - ay;
+  const abx = (bx - ax) * aspect;
+  const aby = by - ay;
+  const abLenSq = abx * abx + aby * aby;
+  const t = abLenSq > 0 ? Math.max(0, Math.min(1, (apx * abx + apy * aby) / abLenSq)) : 0;
+  const dx = apx - abx * t;
+  const dy = apy - aby * t;
+  return dx * dx + dy * dy;
+}
+
+function eraseStrokesAtNormalizedPoint(nx, ny) {
+  const key = getCurrentSlideDrawKey();
+  const strokes = getSlideDrawStrokes(key);
+  if (strokes.length === 0) return false;
+  const rect = slideDrawCanvas?.getBoundingClientRect();
+  const aspect = rect && rect.height ? rect.width / rect.height : 16 / 9;
+  const hitRadius = 0.028; // normalized against height (~2.8% of slide height)
+  const hitRadSq = hitRadius * hitRadius;
+
+  const remaining = [];
+  let removed = false;
+  for (const stroke of strokes) {
+    let hit = false;
+    const pts = stroke.points || [];
+    if (pts.length === 1) {
+      const dx = (nx - pts[0].x) * aspect;
+      const dy = ny - pts[0].y;
+      if (dx * dx + dy * dy <= hitRadSq) hit = true;
+    } else {
+      for (let i = 1; i < pts.length; i++) {
+        if (pointToSegmentDistSqAspect(nx, ny, pts[i - 1].x, pts[i - 1].y, pts[i].x, pts[i].y, aspect) <= hitRadSq) {
+          hit = true;
+          break;
+        }
+      }
+    }
+    if (hit) removed = true;
+    else remaining.push(stroke);
+  }
+
+  if (removed) {
+    if (!eraseDragSnapshotTaken) {
+      pushSlideDrawUndoSnapshot(key);
+      eraseDragSnapshotTaken = true;
+    }
+    eraseDragChanged = true;
+    slideDrawingsByKey.set(key, remaining);
+    renderSlideDrawCanvas();
+    updateSlideDrawControlsUI();
+    const now = performance.now();
+    if (now - lastDrawLiveBroadcastMs > 32) {
+      lastDrawLiveBroadcastMs = now;
+      broadcastSlideDrawSync({ liveOnly: true });
+    }
+  }
+  return removed;
+}
+
+function getNormalizedCanvasPoint(event) {
+  const rect = slideDrawCanvas.getBoundingClientRect();
+  if (!rect.width || !rect.height) return null;
+  const x = Math.round(Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)) * 10000) / 10000;
+  const y = Math.round(Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height)) * 10000) / 10000;
+  return { x, y };
+}
+
+function finishActiveDrawStroke({ commit = true } = {}) {
+  if (activeDrawStroke) {
+    if (commit && activeDrawStroke.points.length > 0) {
+      const key = getCurrentSlideDrawKey();
+      pushSlideDrawUndoSnapshot(key);
+      getSlideDrawStrokes(key).push(activeDrawStroke);
+      activeDrawStroke = null;
+      renderSlideDrawCanvas();
+      updateSlideDrawControlsUI();
+      broadcastSlideDrawSync({ liveOnly: false });
+    } else {
+      activeDrawStroke = null;
+      renderSlideDrawCanvas();
+    }
+  } else if (eraseDragChanged) {
+    broadcastSlideDrawSync({ liveOnly: false });
+  }
+  activeDrawPointerId = null;
+  eraseDragSnapshotTaken = false;
+  eraseDragChanged = false;
+}
+
+function initSlideDrawCanvasListeners() {
+  if (!slideDrawCanvas) return;
+
+  if (typeof ResizeObserver === "function" && slideWrapper) {
+    const drawResizeObserver = new ResizeObserver(() => {
+      syncSlideDrawCanvasResolution();
+    });
+    drawResizeObserver.observe(slideWrapper);
+  }
+  window.addEventListener("resize", syncSlideDrawCanvasResolution);
+  document.addEventListener("fullscreenchange", () => {
+    setTimeout(syncSlideDrawCanvasResolution, 60);
+  });
+
+  slideDrawCanvas.addEventListener("pointerdown", (event) => {
+    if (!slideDrawActive || !dualPresenterViewActive || isPresentationWindow) return;
+    if (event.button !== 0 && event.pointerType === "mouse") return;
+    event.preventDefault();
+    event.stopPropagation();
+
+    syncSlideDrawCanvasResolution();
+    const pt = getNormalizedCanvasPoint(event);
+    if (!pt) return;
+
+    activeDrawPointerId = event.pointerId;
+    try { slideDrawCanvas.setPointerCapture(event.pointerId); } catch (_) { }
+
+    if (slideDrawTool === "eraser") {
+      eraseDragSnapshotTaken = false;
+      eraseDragChanged = false;
+      eraseStrokesAtNormalizedPoint(pt.x, pt.y);
+      return;
+    }
+
+    activeDrawStroke = {
+      id: `stk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      mode: slideDrawTool === "highlighter" ? "highlighter" : "pen",
+      color: slideDrawColor,
+      widthNorm: slideDrawSizeNorm,
+      points: [pt]
+    };
+    renderSlideDrawCanvas();
+    lastDrawLiveBroadcastMs = performance.now();
+    broadcastSlideDrawSync({ liveOnly: true });
+  });
+
+  slideDrawCanvas.addEventListener("pointermove", (event) => {
+    if (activeDrawPointerId === null || event.pointerId !== activeDrawPointerId) return;
+    event.preventDefault();
+
+    const pt = getNormalizedCanvasPoint(event);
+    if (!pt) return;
+
+    if (slideDrawTool === "eraser") {
+      eraseStrokesAtNormalizedPoint(pt.x, pt.y);
+      return;
+    }
+
+    if (!activeDrawStroke) return;
+    const pts = activeDrawStroke.points;
+    const prev = pts[pts.length - 1];
+    const dist = Math.hypot(pt.x - prev.x, pt.y - prev.y);
+    if (dist < 0.0018) return; // Filter microscopic jitter for crisp curves
+    pts.push(pt);
+    renderSlideDrawCanvas();
+
+    const now = performance.now();
+    if (now - lastDrawLiveBroadcastMs > 32) {
+      lastDrawLiveBroadcastMs = now;
+      broadcastSlideDrawSync({ liveOnly: true });
+    }
+  });
+
+  const endPointer = (event) => {
+    if (activeDrawPointerId === null || event.pointerId !== activeDrawPointerId) return;
+    event.preventDefault();
+    try { slideDrawCanvas.releasePointerCapture(event.pointerId); } catch (_) { }
+    finishActiveDrawStroke({ commit: true });
+  };
+
+  slideDrawCanvas.addEventListener("pointerup", endPointer);
+  slideDrawCanvas.addEventListener("pointercancel", endPointer);
+  slideDrawCanvas.addEventListener("mousedown", (event) => {
+    if (slideDrawActive && dualPresenterViewActive && !isPresentationWindow) {
+      event.stopPropagation();
+    }
+  });
+  slideDrawCanvas.addEventListener("click", (event) => {
+    if (slideDrawActive && dualPresenterViewActive && !isPresentationWindow) {
+      event.stopPropagation();
+    }
+  });
 }
 
 function toggleDualPresenterView() {
@@ -8023,6 +8483,7 @@ function renderSlide(index) {
   slideImage.classList.remove("hidden");
   if (answerLiveRegion) answerLiveRegion.textContent = "";
 
+  if (typeof finishActiveDrawStroke === "function") finishActiveDrawStroke({ commit: true });
   currentSlideIndex = index;
   const slide = currentDeck.slides[index];
 
@@ -8115,8 +8576,10 @@ function renderSlide(index) {
 
   if (activeSidebarTab === "editor") renderComponentEditorPanel();
   renderSelectedTargetSummary();
+  if (typeof syncSlideDrawCanvasResolution === "function") syncSlideDrawCanvasResolution();
   if (!isPresentationWindow) {
     updatePresenterStageUI();
+    if (typeof updateSlideDrawControlsUI === "function") updateSlideDrawControlsUI();
     broadcastSlideshowSync("SLIDE_CHANGE");
   }
 }
@@ -10222,6 +10685,33 @@ function setupEventListeners() {
   pvNextSlideBtn?.addEventListener("click", goToNextSlide);
   pvNextSlidePreviewBtn?.addEventListener("click", advanceFromNextPreviewCard);
 
+  // Presenter Mode Freeform Pen / Highlighter / Eraser Controls
+  initSlideDrawCanvasListeners();
+  pvDrawToggleBtn?.addEventListener("click", () => {
+    setSlideDrawActive(!slideDrawActive);
+  });
+  document.querySelectorAll("#pvDrawTools .pv-color-swatch").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      slideDrawColor = btn.dataset.drawColor || "#ef4444";
+      slideDrawTool = btn.dataset.drawMode === "highlighter" ? "highlighter" : "pen";
+      updateSlideDrawControlsUI();
+    });
+  });
+  document.querySelectorAll("#pvDrawTools .pv-size-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const sz = Number(btn.dataset.drawSize);
+      if (Number.isFinite(sz) && sz > 0) slideDrawSizeNorm = sz;
+      if (slideDrawTool === "eraser") slideDrawTool = "pen";
+      updateSlideDrawControlsUI();
+    });
+  });
+  pvDrawEraserBtn?.addEventListener("click", () => {
+    slideDrawTool = slideDrawTool === "eraser" ? "pen" : "eraser";
+    updateSlideDrawControlsUI();
+  });
+  pvDrawUndoBtn?.addEventListener("click", undoSlideDraw);
+  pvDrawClearBtn?.addEventListener("click", clearSlideDraw);
+
   pvNotesFontDecBtn?.addEventListener("click", () => {
     setPresenterNotesFontSize(presenterNotesFontSize - 2);
   });
@@ -10401,6 +10891,19 @@ function setupEventListeners() {
         toggleAudienceBlankMode(lowerKey === "w" ? "white" : "black");
         return;
       }
+      if (lowerKey === "d" && dualPresenterViewActive) {
+        event.preventDefault();
+        setSlideDrawActive(!slideDrawActive);
+        return;
+      }
+    }
+
+    if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === "z") {
+      if (dualPresenterViewActive && slideDrawActive && !isPresentationWindow) {
+        event.preventDefault();
+        undoSlideDraw();
+        return;
+      }
     }
 
     if (event.altKey && event.key.toLowerCase() === "p") {
@@ -10462,6 +10965,12 @@ function setupEventListeners() {
       sBtn?.setAttribute("aria-expanded", "false");
       sBtn?.classList.remove("active");
       sBtn?.focus();
+    } else if (
+      event.key === "Escape" &&
+      dualPresenterViewActive &&
+      slideDrawActive
+    ) {
+      setSlideDrawActive(false);
     } else if (
       event.key === "Escape" &&
       dualPresenterViewActive &&

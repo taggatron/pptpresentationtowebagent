@@ -518,6 +518,11 @@
               <span class="edit-resize-handle" aria-hidden="true"></span>
             </div>
           </div>
+          <canvas
+            id="slideDrawCanvas"
+            class="slide-draw-canvas"
+            aria-label="Freeform slide annotation ink layer"
+          ></canvas>
         </div>
 
         <div id="slideZoomBar" class="slide-zoom-bar" role="toolbar" aria-label="Slide magnification controls">
@@ -698,6 +703,39 @@
               <span>Next</span>
               <span aria-hidden="true">›</span>
             </button>
+            <span class="pv-bar-divider" aria-hidden="true"></span>
+            <button
+              id="pvDrawToggleBtn"
+              class="pv-nav-btn pv-draw-toggle-btn"
+              type="button"
+              aria-pressed="false"
+              title="Freeform pen draw on slide (D)"
+            >
+              <svg class="pv-draw-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M13.8 3.2a2.1 2.1 0 0 1 3 3L7.2 15.8l-4 1 1-4 9.6-9.6Z"></path>
+                <path d="M11.8 5.2l3 3"></path>
+              </svg>
+              <span>Draw</span>
+              <span id="pvDrawInkDot" class="pv-draw-ink-dot hidden" aria-hidden="true"></span>
+            </button>
+            <div id="pvDrawTools" class="pv-draw-tools hidden" role="group" aria-label="Pen drawing tools">
+              <div class="pv-draw-colors" role="radiogroup" aria-label="Pen color">
+                <button type="button" class="pv-color-swatch is-active" data-draw-color="#ef4444" data-draw-mode="pen" title="Red pen" aria-label="Red pen" aria-checked="true" role="radio" style="--swatch:#ef4444"></button>
+                <button type="button" class="pv-color-swatch" data-draw-color="#2563eb" data-draw-mode="pen" title="Blue pen" aria-label="Blue pen" aria-checked="false" role="radio" style="--swatch:#2563eb"></button>
+                <button type="button" class="pv-color-swatch" data-draw-color="#0f172a" data-draw-mode="pen" title="Black pen" aria-label="Black pen" aria-checked="false" role="radio" style="--swatch:#0f172a"></button>
+                <button type="button" class="pv-color-swatch" data-draw-color="#16a34a" data-draw-mode="pen" title="Green pen" aria-label="Green pen" aria-checked="false" role="radio" style="--swatch:#16a34a"></button>
+                <button type="button" class="pv-color-swatch is-light" data-draw-color="#ffffff" data-draw-mode="pen" title="White pen" aria-label="White pen" aria-checked="false" role="radio" style="--swatch:#ffffff"></button>
+                <button type="button" class="pv-color-swatch is-highlighter" data-draw-color="#facc15" data-draw-mode="highlighter" title="Yellow highlighter" aria-label="Yellow highlighter" aria-checked="false" role="radio" style="--swatch:#facc15"></button>
+              </div>
+              <div class="pv-draw-sizes" role="radiogroup" aria-label="Pen thickness">
+                <button type="button" class="pv-size-btn" data-draw-size="0.0024" title="Fine pen" aria-label="Fine pen" aria-checked="false" role="radio"><span class="pv-size-dot" style="width:4px;height:4px"></span></button>
+                <button type="button" class="pv-size-btn is-active" data-draw-size="0.0042" title="Medium pen" aria-label="Medium pen" aria-checked="true" role="radio"><span class="pv-size-dot" style="width:7px;height:7px"></span></button>
+                <button type="button" class="pv-size-btn" data-draw-size="0.0074" title="Bold pen" aria-label="Bold pen" aria-checked="false" role="radio"><span class="pv-size-dot" style="width:10px;height:10px"></span></button>
+              </div>
+              <button id="pvDrawEraserBtn" class="pv-draw-action-btn" type="button" aria-pressed="false" title="Stroke eraser (click or drag across strokes to erase)">Eraser</button>
+              <button id="pvDrawUndoBtn" class="pv-draw-action-btn" type="button" title="Undo last stroke (Ctrl/Cmd+Z)" disabled>Undo</button>
+              <button id="pvDrawClearBtn" class="pv-draw-action-btn is-danger" type="button" title="Clear all ink on this slide" disabled>Clear</button>
+            </div>
           </div>
           <div class="pv-stage-quick-meta">
             <span id="pvCurrentSlideTitle" class="pv-current-slide-title"></span>

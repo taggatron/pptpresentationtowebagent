@@ -10930,7 +10930,8 @@ body.dual-presenter-view .presenter-stage-controls {
   display: flex !important;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0.65rem 1rem;
   width: 100%;
   max-width: 960px;
   padding: 0.45rem 0.75rem;
@@ -10943,7 +10944,8 @@ body.dual-presenter-view .presenter-stage-controls {
 .pv-nav-cluster {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  flex-wrap: wrap;
+  gap: 0.55rem;
 }
 
 .pv-nav-btn {
@@ -11008,8 +11010,8 @@ body.dual-presenter-view .presenter-stage-controls {
 }
 
 .pv-stage-quick-meta {
-  min-width: 0;
-  flex: 1 1 auto;
+  min-width: 120px;
+  flex: 1 1 140px;
   text-align: right;
 }
 
@@ -11020,6 +11022,203 @@ body.dual-presenter-view .presenter-stage-controls {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* Freeform Slide Annotation Canvas & Presenter Draw Controls */
+.slide-draw-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 25;
+  pointer-events: none;
+  touch-action: none;
+  border-radius: inherit;
+}
+
+.slide-draw-canvas.is-drawing {
+  pointer-events: auto;
+  cursor: crosshair;
+}
+
+.slide-draw-canvas.is-erasing {
+  pointer-events: auto;
+  cursor: cell;
+}
+
+body.dual-presenter-view.pv-draw-active .slide-wrapper {
+  box-shadow: var(--shadow-lg), 0 0 0 2px rgba(244, 63, 94, 0.75);
+}
+
+.pv-bar-divider {
+  width: 1px;
+  height: 22px;
+  background: rgba(148, 163, 184, 0.24);
+  margin: 0 0.1rem;
+  flex-shrink: 0;
+}
+
+.pv-draw-toggle-btn {
+  position: relative;
+}
+
+.pv-draw-icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.pv-draw-toggle-btn.is-active {
+  background: linear-gradient(135deg, #e11d48, #f43f5e);
+  border-color: rgba(253, 164, 175, 0.8);
+  color: #ffffff;
+  box-shadow: 0 0 0 2px rgba(244, 63, 94, 0.25);
+}
+
+.pv-draw-toggle-btn.is-active:hover:not(:disabled) {
+  background: linear-gradient(135deg, #be123c, #e11d48);
+  border-color: rgba(253, 164, 175, 0.95);
+}
+
+.pv-draw-ink-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fb7185;
+  box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.85);
+  margin-left: 0.1rem;
+}
+
+.pv-draw-toggle-btn.is-active .pv-draw-ink-dot {
+  background: #ffffff;
+  box-shadow: none;
+}
+
+.pv-draw-ink-dot.hidden,
+.pv-draw-tools.hidden {
+  display: none !important;
+}
+
+.pv-draw-tools {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.42rem;
+  padding: 0.22rem 0.45rem;
+  border-radius: 9px;
+  background: rgba(30, 41, 59, 0.82);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+}
+
+.pv-draw-colors {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.pv-color-swatch {
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  background: var(--swatch, #ef4444);
+  cursor: pointer;
+  padding: 0;
+  position: relative;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+}
+
+.pv-color-swatch.is-light {
+  border-color: rgba(148, 163, 184, 0.7);
+}
+
+.pv-color-swatch.is-highlighter {
+  border-radius: 5px;
+  background: linear-gradient(135deg, #fde047, #facc15);
+}
+
+.pv-color-swatch:hover {
+  transform: scale(1.14);
+}
+
+.pv-color-swatch.is-active {
+  border-color: #ffffff;
+  box-shadow: 0 0 0 2px #6366f1;
+  transform: scale(1.12);
+}
+
+.pv-draw-sizes {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0 0.25rem;
+  border-left: 1px solid rgba(148, 163, 184, 0.22);
+  border-right: 1px solid rgba(148, 163, 184, 0.22);
+}
+
+.pv-size-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.pv-size-btn:hover {
+  background: rgba(71, 85, 105, 0.65);
+}
+
+.pv-size-btn.is-active {
+  background: rgba(99, 102, 241, 0.35);
+  border-color: rgba(129, 140, 248, 0.7);
+}
+
+.pv-size-dot {
+  display: block;
+  border-radius: 50%;
+  background: #f8fafc;
+}
+
+.pv-draw-action-btn {
+  padding: 0.26rem 0.56rem;
+  border-radius: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(15, 23, 42, 0.75);
+  color: #e2e8f0;
+  font-family: var(--font-family);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.pv-draw-action-btn:hover:not(:disabled) {
+  background: rgba(51, 65, 85, 0.95);
+  border-color: rgba(148, 163, 184, 0.55);
+  color: #ffffff;
+}
+
+.pv-draw-action-btn.is-active {
+  background: rgba(251, 191, 36, 0.22);
+  border-color: rgba(251, 191, 36, 0.75);
+  color: #fde68a;
+}
+
+.pv-draw-action-btn.is-danger:hover:not(:disabled) {
+  background: rgba(220, 38, 38, 0.28);
+  border-color: rgba(248, 113, 113, 0.65);
+  color: #fecaca;
+}
+
+.pv-draw-action-btn:disabled {
+  opacity: 0.36;
+  cursor: not-allowed;
 }
 
 /* Presenter View Bottom Slide Filmstrip */
