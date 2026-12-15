@@ -1,0 +1,790 @@
+{
+  "id": "Lesson_07_F173_Can_We_Trust_Our_Results",
+  "title": "7. Can We Trust Our Results?",
+  "subtitle": "Stage 2 · Practical Competence · Reliability, validity, accuracy, precision, repeatability, control variables, sample integrity & poor-technique effects.",
+  "slideSet": "f173_aaq_human_bio",
+  "filename": "Lesson_07_F173_Can_We_Trust_Our_Results.pptx",
+  "lessonNumber": 7,
+  "stage": "Stage 2 · Practical Competence",
+  "criteria": "P5, M3, D2 (D3 & D5 foundation)",
+  "priorityLesson": false,
+  "courseName": "OCR Level 3 Cambridge Advanced National (AAQ) in Human Biology · Unit F173: Biomedical Techniques",
+  "provenance": "gemini-notebook-slide-deck",
+  "sourceNotebookUrl": "https://notebook.google.com/notebook/2de0b311-3e7c-499a-81c8-68a43a8a8d8a",
+  "totalSlides": 15,
+  "slides": [
+    {
+      "number": 1,
+      "title": "Lesson 7: Can We Trust Our Results?",
+      "imageFileName": "slide_01.png",
+      "imageUrl": "/decks/f173_aaq_human_bio/Lesson_07_F173_Can_We_Trust_Our_Results/slides/slide_01.png",
+      "sourceMediaPath": "ppt/media/image1.png",
+      "isInteractive": false,
+      "interactiveType": null,
+      "lessonPhase": "direct_instruction",
+      "subtitle": "Stage 2 · Practical Competence · P5, M3, D2 (D3 & D5 foundation)",
+      "cognitiveGuide": {
+        "estimatedTimeSeconds": 7,
+        "timeGuideDisplay": "5–9s",
+        "vciScore": "2.9",
+        "complexityCategory": "Low",
+        "ragLevel": "low",
+        "ragColor": "green",
+        "ragLabel": "Low Processing",
+        "breakdown": {
+          "visualGistMs": 250,
+          "visualScanMs": 1050,
+          "readingMs": 2100,
+          "semanticProcessingMs": 3850,
+          "wordCount": 7,
+          "visualElementsCount": 3
+        },
+        "academicReferences": [
+          {
+            "citation": "Rosenholtz, R., Li, Y., & Nakano, L. (2007). Measuring visual clutter. Journal of Vision, 7(2), 17.",
+            "relevance": "Quantifies visual feature congestion & visual search scanning time."
+          },
+          {
+            "citation": "Donderi, D. C. (2006). Visual complexity and information processing. Canadian Psychology, 47(1), 71.",
+            "relevance": "Establishes relationship between visual complexity index and cognitive decision time."
+          },
+          {
+            "citation": "Sweller, J. (1988). Cognitive load during problem solving: Effects on learning. Cognitive Science, 12(2), 257.",
+            "relevance": "Models intrinsic and extraneous cognitive load during visual information integration."
+          }
+        ]
+      }
+    },
+    {
+      "number": 2,
+      "title": "Starter Activity: Knowledge Retrieval (Can We Trust Our Results?)",
+      "imageFileName": "slide_02.png",
+      "imageUrl": "/decks/f173_aaq_human_bio/Lesson_07_F173_Can_We_Trust_Our_Results/slides/slide_02.png",
+      "sourceMediaPath": "ppt/media/image2.png",
+      "isInteractive": true,
+      "interactiveType": "question_reveal",
+      "subtitle": "Do Now (5 mins) · Click each cell to reveal the answer (P5, M3, D2 (D3 & D5 foundation))",
+      "reveals": [
+        {
+          "id": "reveal_s2_cell_1",
+          "label": "Cell 1: L6 · D1",
+          "question": "1. Why does a colorimeter beat a strip for small gaps?",
+          "expectedAnswer": "Objective numerical precision & calibration curve",
+          "answer": "Objective numerical precision & calibration curve",
+          "bounds": {
+            "x": 5.4,
+            "y": 33.5,
+            "w": 25.8,
+            "h": 13.8
+          },
+          "answerBounds": {
+            "x": 5.4,
+            "y": 33.5,
+            "w": 25.8,
+            "h": 13.8
+          },
+          "revealMode": "overlay",
+          "confidence": 1,
+          "provenance": "user-adjusted",
+          "locked": true,
+          "answerVisibleInImage": false,
+          "answerIsBaked": false
+        },
+        {
+          "id": "reveal_s2_cell_2",
+          "label": "Cell 2: L6 · Lab skill",
+          "question": "2. Which sides of a cuvette must you hold?",
+          "expectedAnswer": "Frosted/ridged sides (never clear optical faces)",
+          "answer": "Frosted/ridged sides (never clear optical faces)",
+          "bounds": {
+            "x": 37.1,
+            "y": 33.5,
+            "w": 25.8,
+            "h": 13.8
+          },
+          "answerBounds": {
+            "x": 37.1,
+            "y": 33.5,
+            "w": 25.8,
+            "h": 13.8
+          },
+          "revealMode": "overlay",
+          "confidence": 1,
+          "provenance": "user-adjusted",
+          "locked": true,
+          "answerVisibleInImage": false,
+          "answerIsBaked": false
+        },
+        {
+          "id": "reveal_s2_cell_3",
+          "label": "Cell 3: L6 · Integrity",
+          "question": "3. Why label a specimen tube body rather than its lid?",
+          "expectedAnswer": "Lids can swap, causing patient mix-ups",
+          "answer": "Lids can swap, causing patient mix-ups",
+          "bounds": {
+            "x": 68.8,
+            "y": 33.5,
+            "w": 25.8,
+            "h": 13.8
+          },
+          "answerBounds": {
+            "x": 68.8,
+            "y": 33.5,
+            "w": 25.8,
+            "h": 13.8
+          },
+          "revealMode": "overlay",
+          "confidence": 1,
+          "provenance": "user-adjusted",
+          "locked": true,
+          "answerVisibleInImage": false,
+          "answerIsBaked": false
+        },
+        {
+          "id": "reveal_s2_cell_4",
+          "label": "Cell 4: Data quality",
+          "question": "4. Distinguish accuracy from precision.",
+          "expectedAnswer": "Accuracy = near true value; Precision = close repeats",
+          "answer": "Accuracy = near true value; Precision = close repeats",
+          "bounds": {
+            "x": 5.4,
+            "y": 78.8,
+            "w": 25.8,
+            "h": 13.8
+          },
+          "answerBounds": {
+            "x": 5.4,
+            "y": 78.8,
+            "w": 25.8,
+            "h": 13.8
+          },
+          "revealMode": "overlay",
+          "confidence": 1,
+          "provenance": "user-adjusted",
+          "locked": true,
+          "answerVisibleInImage": false,
+          "answerIsBaked": false
+        },
+        {
+          "id": "reveal_s2_cell_5",
+          "label": "Cell 5: Errors",
+          "question": "5. Define systematic error with one lab example.",
+          "expectedAnswer": "Consistent bias, e.g. unzeroed colorimeter",
+          "answer": "Consistent bias, e.g. unzeroed colorimeter",
+          "bounds": {
+            "x": 37.1,
+            "y": 78.8,
+            "w": 25.8,
+            "h": 13.8
+          },
+          "answerBounds": {
+            "x": 37.1,
+            "y": 78.8,
+            "w": 25.8,
+            "h": 13.8
+          },
+          "revealMode": "overlay",
+          "confidence": 1,
+          "provenance": "user-adjusted",
+          "locked": true,
+          "answerVisibleInImage": false,
+          "answerIsBaked": false
+        },
+        {
+          "id": "reveal_s2_cell_6",
+          "label": "Cell 6: Repeatability",
+          "question": "6. How do concordant repeats improve a mean?",
+          "expectedAnswer": "Reveal anomalies & reduce random error impact",
+          "answer": "Reveal anomalies & reduce random error impact",
+          "bounds": {
+            "x": 68.8,
+            "y": 78.8,
+            "w": 25.8,
+            "h": 13.8
+          },
+          "answerBounds": {
+            "x": 68.8,
+            "y": 78.8,
+            "w": 25.8,
+            "h": 13.8
+          },
+          "revealMode": "overlay",
+          "confidence": 1,
+          "provenance": "user-adjusted",
+          "locked": true,
+          "answerVisibleInImage": false,
+          "answerIsBaked": false
+        }
+      ],
+      "lessonPhase": "starter",
+      "cognitiveGuide": {
+        "estimatedTimeSeconds": 12,
+        "timeGuideDisplay": "10–14s",
+        "vciScore": "3.8",
+        "complexityCategory": "Low",
+        "ragLevel": "low",
+        "ragColor": "green",
+        "ragLabel": "Low Processing",
+        "breakdown": {
+          "visualGistMs": 250,
+          "visualScanMs": 1050,
+          "readingMs": 3150,
+          "semanticProcessingMs": 7200,
+          "wordCount": 9,
+          "visualElementsCount": 3
+        },
+        "academicReferences": [
+          {
+            "citation": "Rosenholtz, R., Li, Y., & Nakano, L. (2007). Measuring visual clutter. Journal of Vision, 7(2), 17.",
+            "relevance": "Quantifies visual feature congestion & visual search scanning time."
+          },
+          {
+            "citation": "Donderi, D. C. (2006). Visual complexity and information processing. Canadian Psychology, 47(1), 71.",
+            "relevance": "Establishes relationship between visual complexity index and cognitive decision time."
+          },
+          {
+            "citation": "Sweller, J. (1988). Cognitive load during problem solving: Effects on learning. Cognitive Science, 12(2), 257.",
+            "relevance": "Models intrinsic and extraneous cognitive load during visual information integration."
+          }
+        ]
+      }
+    },
+    {
+      "number": 3,
+      "title": "Slide 3",
+      "imageFileName": "slide_03.png",
+      "imageUrl": "/decks/f173_aaq_human_bio/Lesson_07_F173_Can_We_Trust_Our_Results/slides/slide_03.png",
+      "sourceMediaPath": "ppt/media/image3.png",
+      "isInteractive": false,
+      "interactiveType": null,
+      "lessonPhase": "direct_instruction",
+      "cognitiveGuide": {
+        "estimatedTimeSeconds": 13,
+        "timeGuideDisplay": "11–15s",
+        "vciScore": "2.8",
+        "complexityCategory": "Low",
+        "ragLevel": "low",
+        "ragColor": "green",
+        "ragLabel": "Low Processing",
+        "breakdown": {
+          "visualGistMs": 250,
+          "visualScanMs": 1050,
+          "readingMs": 600,
+          "semanticProcessingMs": 11000,
+          "wordCount": 2,
+          "visualElementsCount": 3
+        },
+        "academicReferences": [
+          {
+            "citation": "Rosenholtz, R., Li, Y., & Nakano, L. (2007). Measuring visual clutter. Journal of Vision, 7(2), 17.",
+            "relevance": "Quantifies visual feature congestion & visual search scanning time."
+          },
+          {
+            "citation": "Donderi, D. C. (2006). Visual complexity and information processing. Canadian Psychology, 47(1), 71.",
+            "relevance": "Establishes relationship between visual complexity index and cognitive decision time."
+          },
+          {
+            "citation": "Sweller, J. (1988). Cognitive load during problem solving: Effects on learning. Cognitive Science, 12(2), 257.",
+            "relevance": "Models intrinsic and extraneous cognitive load during visual information integration."
+          }
+        ]
+      }
+    },
+    {
+      "number": 4,
+      "title": "Slide 4",
+      "imageFileName": "slide_04.png",
+      "imageUrl": "/decks/f173_aaq_human_bio/Lesson_07_F173_Can_We_Trust_Our_Results/slides/slide_04.png",
+      "sourceMediaPath": "ppt/media/image4.png",
+      "isInteractive": false,
+      "interactiveType": null,
+      "lessonPhase": "direct_instruction",
+      "cognitiveGuide": {
+        "estimatedTimeSeconds": 8,
+        "timeGuideDisplay": "6–10s",
+        "vciScore": "2.8",
+        "complexityCategory": "Low",
+        "ragLevel": "low",
+        "ragColor": "green",
+        "ragLabel": "Low Processing",
+        "breakdown": {
+          "visualGistMs": 250,
+          "visualScanMs": 1050,
+          "readingMs": 600,
+          "semanticProcessingMs": 6000,
+          "wordCount": 2,
+          "visualElementsCount": 3
+        },
+        "academicReferences": [
+          {
+            "citation": "Rosenholtz, R., Li, Y., & Nakano, L. (2007). Measuring visual clutter. Journal of Vision, 7(2), 17.",
+            "relevance": "Quantifies visual feature congestion & visual search scanning time."
+          },
+          {
+            "citation": "Donderi, D. C. (2006). Visual complexity and information processing. Canadian Psychology, 47(1), 71.",
+            "relevance": "Establishes relationship between visual complexity index and cognitive decision time."
+          },
+          {
+            "citation": "Sweller, J. (1988). Cognitive load during problem solving: Effects on learning. Cognitive Science, 12(2), 257.",
+            "relevance": "Models intrinsic and extraneous cognitive load during visual information integration."
+          }
+        ]
+      }
+    },
+    {
+      "number": 5,
+      "title": "Slide 5",
+      "imageFileName": "slide_05.png",
+      "imageUrl": "/decks/f173_aaq_human_bio/Lesson_07_F173_Can_We_Trust_Our_Results/slides/slide_05.png",
+      "sourceMediaPath": "ppt/media/image5.png",
+      "isInteractive": false,
+      "interactiveType": null,
+      "lessonPhase": "direct_instruction",
+      "cognitiveGuide": {
+        "estimatedTimeSeconds": 8,
+        "timeGuideDisplay": "6–10s",
+        "vciScore": "2.8",
+        "complexityCategory": "Low",
+        "ragLevel": "low",
+        "ragColor": "green",
+        "ragLabel": "Low Processing",
+        "breakdown": {
+          "visualGistMs": 250,
+          "visualScanMs": 1050,
+          "readingMs": 600,
+          "semanticProcessingMs": 6000,
+          "wordCount": 2,
+          "visualElementsCount": 3
+        },
+        "academicReferences": [
+          {
+            "citation": "Rosenholtz, R., Li, Y., & Nakano, L. (2007). Measuring visual clutter. Journal of Vision, 7(2), 17.",
+            "relevance": "Quantifies visual feature congestion & visual search scanning time."
+          },
+          {
+            "citation": "Donderi, D. C. (2006). Visual complexity and information processing. Canadian Psychology, 47(1), 71.",
+            "relevance": "Establishes relationship between visual complexity index and cognitive decision time."
+          },
+          {
+            "citation": "Sweller, J. (1988). Cognitive load during problem solving: Effects on learning. Cognitive Science, 12(2), 257.",
+            "relevance": "Models intrinsic and extraneous cognitive load during visual information integration."
+          }
+        ]
+      }
+    },
+    {
+      "number": 6,
+      "title": "Slide 6",
+      "imageFileName": "slide_06.png",
+      "imageUrl": "/decks/f173_aaq_human_bio/Lesson_07_F173_Can_We_Trust_Our_Results/slides/slide_06.png",
+      "sourceMediaPath": "ppt/media/image6.png",
+      "isInteractive": false,
+      "interactiveType": null,
+      "lessonPhase": "modelling",
+      "cognitiveGuide": {
+        "estimatedTimeSeconds": 13,
+        "timeGuideDisplay": "11–15s",
+        "vciScore": "2.8",
+        "complexityCategory": "Low",
+        "ragLevel": "low",
+        "ragColor": "green",
+        "ragLabel": "Low Processing",
+        "breakdown": {
+          "visualGistMs": 250,
+          "visualScanMs": 1050,
+          "readingMs": 600,
+          "semanticProcessingMs": 11000,
+          "wordCount": 2,
+          "visualElementsCount": 3
+        },
+        "academicReferences": [
+          {
+            "citation": "Rosenholtz, R., Li, Y., & Nakano, L. (2007). Measuring visual clutter. Journal of Vision, 7(2), 17.",
+            "relevance": "Quantifies visual feature congestion & visual search scanning time."
+          },
+          {
+            "citation": "Donderi, D. C. (2006). Visual complexity and information processing. Canadian Psychology, 47(1), 71.",
+            "relevance": "Establishes relationship between visual complexity index and cognitive decision time."
+          },
+          {
+            "citation": "Sweller, J. (1988). Cognitive load during problem solving: Effects on learning. Cognitive Science, 12(2), 257.",
+            "relevance": "Models intrinsic and extraneous cognitive load during visual information integration."
+          }
+        ]
+      }
+    },
+    {
+      "number": 7,
+      "title": "Slide 7",
+      "imageFileName": "slide_07.png",
+      "imageUrl": "/decks/f173_aaq_human_bio/Lesson_07_F173_Can_We_Trust_Our_Results/slides/slide_07.png",
+      "sourceMediaPath": "ppt/media/image7.png",
+      "isInteractive": false,
+      "interactiveType": null,
+      "lessonPhase": "modelling",
+      "cognitiveGuide": {
+        "estimatedTimeSeconds": 8,
+        "timeGuideDisplay": "6–10s",
+        "vciScore": "2.8",
+        "complexityCategory": "Low",
+        "ragLevel": "low",
+        "ragColor": "green",
+        "ragLabel": "Low Processing",
+        "breakdown": {
+          "visualGistMs": 250,
+          "visualScanMs": 1050,
+          "readingMs": 600,
+          "semanticProcessingMs": 6000,
+          "wordCount": 2,
+          "visualElementsCount": 3
+        },
+        "academicReferences": [
+          {
+            "citation": "Rosenholtz, R., Li, Y., & Nakano, L. (2007). Measuring visual clutter. Journal of Vision, 7(2), 17.",
+            "relevance": "Quantifies visual feature congestion & visual search scanning time."
+          },
+          {
+            "citation": "Donderi, D. C. (2006). Visual complexity and information processing. Canadian Psychology, 47(1), 71.",
+            "relevance": "Establishes relationship between visual complexity index and cognitive decision time."
+          },
+          {
+            "citation": "Sweller, J. (1988). Cognitive load during problem solving: Effects on learning. Cognitive Science, 12(2), 257.",
+            "relevance": "Models intrinsic and extraneous cognitive load during visual information integration."
+          }
+        ]
+      }
+    },
+    {
+      "number": 8,
+      "title": "Slide 8",
+      "imageFileName": "slide_08.png",
+      "imageUrl": "/decks/f173_aaq_human_bio/Lesson_07_F173_Can_We_Trust_Our_Results/slides/slide_08.png",
+      "sourceMediaPath": "ppt/media/image8.png",
+      "isInteractive": false,
+      "interactiveType": null,
+      "lessonPhase": "modelling",
+      "cognitiveGuide": {
+        "estimatedTimeSeconds": 8,
+        "timeGuideDisplay": "6–10s",
+        "vciScore": "2.8",
+        "complexityCategory": "Low",
+        "ragLevel": "low",
+        "ragColor": "green",
+        "ragLabel": "Low Processing",
+        "breakdown": {
+          "visualGistMs": 250,
+          "visualScanMs": 1050,
+          "readingMs": 600,
+          "semanticProcessingMs": 6000,
+          "wordCount": 2,
+          "visualElementsCount": 3
+        },
+        "academicReferences": [
+          {
+            "citation": "Rosenholtz, R., Li, Y., & Nakano, L. (2007). Measuring visual clutter. Journal of Vision, 7(2), 17.",
+            "relevance": "Quantifies visual feature congestion & visual search scanning time."
+          },
+          {
+            "citation": "Donderi, D. C. (2006). Visual complexity and information processing. Canadian Psychology, 47(1), 71.",
+            "relevance": "Establishes relationship between visual complexity index and cognitive decision time."
+          },
+          {
+            "citation": "Sweller, J. (1988). Cognitive load during problem solving: Effects on learning. Cognitive Science, 12(2), 257.",
+            "relevance": "Models intrinsic and extraneous cognitive load during visual information integration."
+          }
+        ]
+      }
+    },
+    {
+      "number": 9,
+      "title": "Slide 9",
+      "imageFileName": "slide_09.png",
+      "imageUrl": "/decks/f173_aaq_human_bio/Lesson_07_F173_Can_We_Trust_Our_Results/slides/slide_09.png",
+      "sourceMediaPath": "ppt/media/image9.png",
+      "isInteractive": false,
+      "interactiveType": null,
+      "lessonPhase": "guided_practice",
+      "cognitiveGuide": {
+        "estimatedTimeSeconds": 13,
+        "timeGuideDisplay": "11–15s",
+        "vciScore": "2.8",
+        "complexityCategory": "Low",
+        "ragLevel": "low",
+        "ragColor": "green",
+        "ragLabel": "Low Processing",
+        "breakdown": {
+          "visualGistMs": 250,
+          "visualScanMs": 1050,
+          "readingMs": 600,
+          "semanticProcessingMs": 11000,
+          "wordCount": 2,
+          "visualElementsCount": 3
+        },
+        "academicReferences": [
+          {
+            "citation": "Rosenholtz, R., Li, Y., & Nakano, L. (2007). Measuring visual clutter. Journal of Vision, 7(2), 17.",
+            "relevance": "Quantifies visual feature congestion & visual search scanning time."
+          },
+          {
+            "citation": "Donderi, D. C. (2006). Visual complexity and information processing. Canadian Psychology, 47(1), 71.",
+            "relevance": "Establishes relationship between visual complexity index and cognitive decision time."
+          },
+          {
+            "citation": "Sweller, J. (1988). Cognitive load during problem solving: Effects on learning. Cognitive Science, 12(2), 257.",
+            "relevance": "Models intrinsic and extraneous cognitive load during visual information integration."
+          }
+        ]
+      }
+    },
+    {
+      "number": 10,
+      "title": "Slide 10",
+      "imageFileName": "slide_10.png",
+      "imageUrl": "/decks/f173_aaq_human_bio/Lesson_07_F173_Can_We_Trust_Our_Results/slides/slide_10.png",
+      "sourceMediaPath": "ppt/media/image10.png",
+      "isInteractive": false,
+      "interactiveType": null,
+      "lessonPhase": "guided_practice",
+      "cognitiveGuide": {
+        "estimatedTimeSeconds": 8,
+        "timeGuideDisplay": "6–10s",
+        "vciScore": "2.8",
+        "complexityCategory": "Low",
+        "ragLevel": "low",
+        "ragColor": "green",
+        "ragLabel": "Low Processing",
+        "breakdown": {
+          "visualGistMs": 250,
+          "visualScanMs": 1050,
+          "readingMs": 600,
+          "semanticProcessingMs": 6000,
+          "wordCount": 2,
+          "visualElementsCount": 3
+        },
+        "academicReferences": [
+          {
+            "citation": "Rosenholtz, R., Li, Y., & Nakano, L. (2007). Measuring visual clutter. Journal of Vision, 7(2), 17.",
+            "relevance": "Quantifies visual feature congestion & visual search scanning time."
+          },
+          {
+            "citation": "Donderi, D. C. (2006). Visual complexity and information processing. Canadian Psychology, 47(1), 71.",
+            "relevance": "Establishes relationship between visual complexity index and cognitive decision time."
+          },
+          {
+            "citation": "Sweller, J. (1988). Cognitive load during problem solving: Effects on learning. Cognitive Science, 12(2), 257.",
+            "relevance": "Models intrinsic and extraneous cognitive load during visual information integration."
+          }
+        ]
+      }
+    },
+    {
+      "number": 11,
+      "title": "Slide 11",
+      "imageFileName": "slide_11.png",
+      "imageUrl": "/decks/f173_aaq_human_bio/Lesson_07_F173_Can_We_Trust_Our_Results/slides/slide_11.png",
+      "sourceMediaPath": "ppt/media/image11.png",
+      "isInteractive": false,
+      "interactiveType": null,
+      "lessonPhase": "guided_practice",
+      "cognitiveGuide": {
+        "estimatedTimeSeconds": 8,
+        "timeGuideDisplay": "6–10s",
+        "vciScore": "2.8",
+        "complexityCategory": "Low",
+        "ragLevel": "low",
+        "ragColor": "green",
+        "ragLabel": "Low Processing",
+        "breakdown": {
+          "visualGistMs": 250,
+          "visualScanMs": 1050,
+          "readingMs": 600,
+          "semanticProcessingMs": 6000,
+          "wordCount": 2,
+          "visualElementsCount": 3
+        },
+        "academicReferences": [
+          {
+            "citation": "Rosenholtz, R., Li, Y., & Nakano, L. (2007). Measuring visual clutter. Journal of Vision, 7(2), 17.",
+            "relevance": "Quantifies visual feature congestion & visual search scanning time."
+          },
+          {
+            "citation": "Donderi, D. C. (2006). Visual complexity and information processing. Canadian Psychology, 47(1), 71.",
+            "relevance": "Establishes relationship between visual complexity index and cognitive decision time."
+          },
+          {
+            "citation": "Sweller, J. (1988). Cognitive load during problem solving: Effects on learning. Cognitive Science, 12(2), 257.",
+            "relevance": "Models intrinsic and extraneous cognitive load during visual information integration."
+          }
+        ]
+      }
+    },
+    {
+      "number": 12,
+      "title": "Slide 12",
+      "imageFileName": "slide_12.png",
+      "imageUrl": "/decks/f173_aaq_human_bio/Lesson_07_F173_Can_We_Trust_Our_Results/slides/slide_12.png",
+      "sourceMediaPath": "ppt/media/image12.png",
+      "isInteractive": false,
+      "interactiveType": null,
+      "lessonPhase": "independent_practice",
+      "cognitiveGuide": {
+        "estimatedTimeSeconds": 13,
+        "timeGuideDisplay": "11–15s",
+        "vciScore": "2.8",
+        "complexityCategory": "Low",
+        "ragLevel": "low",
+        "ragColor": "green",
+        "ragLabel": "Low Processing",
+        "breakdown": {
+          "visualGistMs": 250,
+          "visualScanMs": 1050,
+          "readingMs": 600,
+          "semanticProcessingMs": 11000,
+          "wordCount": 2,
+          "visualElementsCount": 3
+        },
+        "academicReferences": [
+          {
+            "citation": "Rosenholtz, R., Li, Y., & Nakano, L. (2007). Measuring visual clutter. Journal of Vision, 7(2), 17.",
+            "relevance": "Quantifies visual feature congestion & visual search scanning time."
+          },
+          {
+            "citation": "Donderi, D. C. (2006). Visual complexity and information processing. Canadian Psychology, 47(1), 71.",
+            "relevance": "Establishes relationship between visual complexity index and cognitive decision time."
+          },
+          {
+            "citation": "Sweller, J. (1988). Cognitive load during problem solving: Effects on learning. Cognitive Science, 12(2), 257.",
+            "relevance": "Models intrinsic and extraneous cognitive load during visual information integration."
+          }
+        ]
+      }
+    },
+    {
+      "number": 13,
+      "title": "Slide 13",
+      "imageFileName": "slide_13.png",
+      "imageUrl": "/decks/f173_aaq_human_bio/Lesson_07_F173_Can_We_Trust_Our_Results/slides/slide_13.png",
+      "sourceMediaPath": "ppt/media/image13.png",
+      "isInteractive": false,
+      "interactiveType": null,
+      "lessonPhase": "independent_practice",
+      "cognitiveGuide": {
+        "estimatedTimeSeconds": 8,
+        "timeGuideDisplay": "6–10s",
+        "vciScore": "2.8",
+        "complexityCategory": "Low",
+        "ragLevel": "low",
+        "ragColor": "green",
+        "ragLabel": "Low Processing",
+        "breakdown": {
+          "visualGistMs": 250,
+          "visualScanMs": 1050,
+          "readingMs": 600,
+          "semanticProcessingMs": 6000,
+          "wordCount": 2,
+          "visualElementsCount": 3
+        },
+        "academicReferences": [
+          {
+            "citation": "Rosenholtz, R., Li, Y., & Nakano, L. (2007). Measuring visual clutter. Journal of Vision, 7(2), 17.",
+            "relevance": "Quantifies visual feature congestion & visual search scanning time."
+          },
+          {
+            "citation": "Donderi, D. C. (2006). Visual complexity and information processing. Canadian Psychology, 47(1), 71.",
+            "relevance": "Establishes relationship between visual complexity index and cognitive decision time."
+          },
+          {
+            "citation": "Sweller, J. (1988). Cognitive load during problem solving: Effects on learning. Cognitive Science, 12(2), 257.",
+            "relevance": "Models intrinsic and extraneous cognitive load during visual information integration."
+          }
+        ]
+      }
+    },
+    {
+      "number": 14,
+      "title": "Slide 14",
+      "imageFileName": "slide_14.png",
+      "imageUrl": "/decks/f173_aaq_human_bio/Lesson_07_F173_Can_We_Trust_Our_Results/slides/slide_14.png",
+      "sourceMediaPath": "ppt/media/image14.png",
+      "isInteractive": false,
+      "interactiveType": null,
+      "lessonPhase": "plenary",
+      "cognitiveGuide": {
+        "estimatedTimeSeconds": 8,
+        "timeGuideDisplay": "6–10s",
+        "vciScore": "2.8",
+        "complexityCategory": "Low",
+        "ragLevel": "low",
+        "ragColor": "green",
+        "ragLabel": "Low Processing",
+        "breakdown": {
+          "visualGistMs": 250,
+          "visualScanMs": 1050,
+          "readingMs": 600,
+          "semanticProcessingMs": 6000,
+          "wordCount": 2,
+          "visualElementsCount": 3
+        },
+        "academicReferences": [
+          {
+            "citation": "Rosenholtz, R., Li, Y., & Nakano, L. (2007). Measuring visual clutter. Journal of Vision, 7(2), 17.",
+            "relevance": "Quantifies visual feature congestion & visual search scanning time."
+          },
+          {
+            "citation": "Donderi, D. C. (2006). Visual complexity and information processing. Canadian Psychology, 47(1), 71.",
+            "relevance": "Establishes relationship between visual complexity index and cognitive decision time."
+          },
+          {
+            "citation": "Sweller, J. (1988). Cognitive load during problem solving: Effects on learning. Cognitive Science, 12(2), 257.",
+            "relevance": "Models intrinsic and extraneous cognitive load during visual information integration."
+          }
+        ]
+      }
+    },
+    {
+      "number": 15,
+      "title": "Teacher & Technician Preparation (P5, M3, D2 (D3 & D5 foundation))",
+      "imageFileName": "slide_15.png",
+      "imageUrl": "/decks/f173_aaq_human_bio/Lesson_07_F173_Can_We_Trust_Our_Results/slides/slide_15.png",
+      "sourceMediaPath": "ppt/media/image15.png",
+      "isInteractive": false,
+      "interactiveType": null,
+      "lessonPhase": "plenary",
+      "speakerNotes": "65 min lab. Per pair: colorimeter + 4 cuvettes (1 fingerprinted demo), coloured standard solution + distilled water, 2 pipettes, glucose strips + timers, goggles. | Assessment prep: P5, M3, D2 (D3 & D5 foundation) | OCR Safeguard: Formative scenario only — never use live OCR set assignment data for practice.",
+      "notes": "65 min lab. Per pair: colorimeter + 4 cuvettes (1 fingerprinted demo), coloured standard solution + distilled water, 2 pipettes, glucose strips + timers, goggles. | Assessment prep: P5, M3, D2 (D3 & D5 foundation) | OCR Safeguard: Formative scenario only — never use live OCR set assignment data for practice.",
+      "cognitiveGuide": {
+        "estimatedTimeSeconds": 41,
+        "timeGuideDisplay": "34–48s",
+        "vciScore": "5.6",
+        "complexityCategory": "High",
+        "ragLevel": "high",
+        "ragColor": "red",
+        "ragLabel": "High Processing",
+        "breakdown": {
+          "visualGistMs": 250,
+          "visualScanMs": 1050,
+          "readingMs": 21300,
+          "semanticProcessingMs": 18200,
+          "wordCount": 62,
+          "visualElementsCount": 3
+        },
+        "academicReferences": [
+          {
+            "citation": "Rosenholtz, R., Li, Y., & Nakano, L. (2007). Measuring visual clutter. Journal of Vision, 7(2), 17.",
+            "relevance": "Quantifies visual feature congestion & visual search scanning time."
+          },
+          {
+            "citation": "Donderi, D. C. (2006). Visual complexity and information processing. Canadian Psychology, 47(1), 71.",
+            "relevance": "Establishes relationship between visual complexity index and cognitive decision time."
+          },
+          {
+            "citation": "Sweller, J. (1988). Cognitive load during problem solving: Effects on learning. Cognitive Science, 12(2), 257.",
+            "relevance": "Models intrinsic and extraneous cognitive load during visual information integration."
+          }
+        ]
+      }
+    }
+  ],
+  "shareUrl": "/slides/f173-aaq-human-bio/lesson-07-f173-can-we-trust-our-results.html",
+  "shortShareUrl": "/slides/f173-aaq-human-bio/lesson-07.html"
+}
